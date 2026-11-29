@@ -6,7 +6,7 @@ import { signOut, useSession } from "next-auth/react";
 import type { MonthData } from "@/lib/types";
 import { computeStats } from "@/lib/stats";
 import { addDays, mondayOf } from "@/lib/dates";
-import { periodOf, type StartOverrides } from "@/lib/period";
+import { periodOf, stepPeriod, type StartOverrides } from "@/lib/period";
 import { browserTz, todayStr } from "@/lib/clientTime";
 import { type Tab, TABS } from "@/lib/commandBar";
 import MobileTabBar from "./MobileTabBar";
@@ -99,6 +99,7 @@ function Main() {
       setSel(addDays(sel, n * (gmode === "DAY" ? 1 : 7)));
       return;
     }
+    if (tab === "expense") { setSel(stepPeriod(sel, n, startDay, overrides, todayStr())); return; } // its "month" may start on the 25th
     const next = shiftMonth(ym, n);
     setSel(next === todayStr().slice(0, 7) ? todayStr() : `${next}-01`);
   };

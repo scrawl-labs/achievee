@@ -1,4 +1,4 @@
-import { addMonths } from "./dates";
+import { addDays, addMonths } from "./dates";
 
 /** A pay day that differs from the usual one in a given month: "2026-10" → 23 means the period that starts in October starts on the 23rd. */
 export type StartOverrides = Record<string, number>;
@@ -21,6 +21,17 @@ export function periodOf(date: string, startDay: number, overrides?: StartOverri
   return date >= here
     ? { from: here, to: periodStart(shift(ym, 1), startDay, overrides) }
     : { from: periodStart(shift(ym, -1), startDay, overrides), to: here };
+}
+
+/**
+ * The day to show after stepping `n` periods from `date` (the spending tab's ‹ ›): the first day of that period,
+ * or `today` when it falls inside it. Steps period by period, so with a start day past the 1st none is skipped
+ * (stepping by calendar month landed on the 1st, which lies in the period before, and jumped over one).
+ */
+export function stepPeriod(date: string, n: number, startDay: number, overrides: StartOverrides | undefined, today: string) {
+  let p = periodOf(date, startDay, overrides);
+  for (let i = 0; i < Math.abs(n); i++) p = periodOf(n > 0 ? p.to : addDays(p.from, -1), startDay, overrides);
+  return today >= p.from && today < p.to ? today : p.from;
 }
 
 /** Keep only well-formed overrides: YYYY-MM keys with a day 1..28. */

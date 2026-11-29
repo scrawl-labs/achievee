@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanOverrides, periodOf, periodStart } from "../period";
+import { cleanOverrides, periodOf, periodStart, stepPeriod } from "../period";
 import { periodsBack } from "../moneyTrend";
 
 describe("periodOf", () => {
@@ -24,6 +24,28 @@ describe("periodOf", () => {
   it("periodsBack walks over the overridden boundary without a gap or an overlap", () => {
     const r = periodsBack("2026-11-30", 25, 3, { "2026-10": 23 });
     expect(r.map((x) => [x.from, x.to])).toEqual([["2026-09-25", "2026-10-23"], ["2026-10-23", "2026-11-25"], ["2026-11-25", "2026-12-25"]]);
+  });
+});
+
+describe("stepPeriod", () => {
+  it("goes back one period at a time, not by calendar month", () => {
+    // from Nov 29 with the 25th as start: the period before is Oct 25 – Nov 24, not Sep 25 – Oct 24
+    expect(stepPeriod("2026-11-29", -1, 25, {}, "2026-11-29")).toBe("2026-10-25");
+    expect(stepPeriod("2026-10-25", -1, 25, {}, "2026-11-29")).toBe("2026-09-25");
+    expect(stepPeriod("2026-09-25", 1, 25, {}, "2026-11-29")).toBe("2026-10-25");
+  });
+  it("lands on today when stepping into the current period", () => {
+    expect(stepPeriod("2026-10-25", 1, 25, {}, "2026-11-29")).toBe("2026-11-29");
+  });
+  it("does not skip the period that starts on an early pay day", () => {
+    const ov = { "2026-10": 22 };
+    expect(stepPeriod("2026-11-29", -1, 25, ov, "2026-11-29")).toBe("2026-10-22");
+    expect(stepPeriod("2026-10-22", -1, 25, ov, "2026-11-29")).toBe("2026-09-25");
+    expect(stepPeriod("2026-09-25", 1, 25, ov, "2026-11-29")).toBe("2026-10-22");
+  });
+  it("is the usual month with the 1st as start", () => {
+    expect(stepPeriod("2026-11-29", -1, 1, {}, "2026-11-29")).toBe("2026-10-01");
+    expect(stepPeriod("2026-11-29", 2, 1, {}, "2026-11-29")).toBe("2027-01-01");
   });
 });
 
