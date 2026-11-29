@@ -154,6 +154,10 @@ button.item:hover, button.item.on { border-color: var(--accent); }
 .hbar { display: grid; grid-template-columns: 48px 1fr auto; gap: var(--s3); align-items: center; }
 .hbar div { height: 8px; border-radius: 9px; background: var(--surface-2); overflow: hidden; } .hbar i { display: block; height: 100%; border-radius: 9px; background: var(--bar, var(--accent)); }
 .hbar em { font-style: normal; color: var(--fg-2); min-width: 80px; text-align: right; }
+/* category lists: rows share one label column as wide as the longest name (any language), so the bars still line up */
+.hbars { display: grid; grid-template-columns: minmax(48px, max-content) 1fr auto; gap: var(--s4) var(--s3); align-items: center; }
+.hbars > .hbar { grid-column: 1 / -1; grid-template-columns: subgrid; }
+.hbars .hbar span { white-space: nowrap; }
 
 /* Responsive -------------------------------------------------------- */
 @media (max-width: 1100px) {
@@ -857,7 +861,7 @@ button.note.open { display: block; -webkit-line-clamp: unset; overflow: visible;
 .spend-sum b { font-size: 18px; letter-spacing: -0.02em; }
 .spend-sum b.up { color: var(--sun); } .spend-sum b.down { color: var(--c3); }
 .spend-block { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s3); }
-.spend-block .hbar { grid-template-columns: 64px 1fr auto; }
+.spend-block .hbars { row-gap: var(--s2); }
 .spend-row { display: flex; justify-content: space-between; gap: var(--s3); font-size: 14px; }
 .spend-row span { min-width: 0; overflow-wrap: anywhere; color: var(--fg-2); }
 .spend-row span b { color: var(--fg); }

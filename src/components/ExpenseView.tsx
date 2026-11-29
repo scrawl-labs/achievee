@@ -330,9 +330,11 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
 
         <section className="panel">
           <h3>{t("exp.category")} {fmt.money(shownTotal)}</h3>
-          {byCat.map(({ c, v }) => (
-            <div className="hbar" key={c}><span>{catName(c)}</span><div><i style={{ width: `${(v / shownTotal) * 100}%`, ["--bar" as string]: BARS[CATEGORIES.indexOf(c)] }} /></div><em>{fmt.money(v)}</em></div>
-          ))}
+          <div className="hbars">
+            {byCat.map(({ c, v }) => (
+              <div className="hbar" key={c}><span>{catName(c)}</span><div><i style={{ width: `${(v / shownTotal) * 100}%`, ["--bar" as string]: BARS[CATEGORIES.indexOf(c)] }} /></div><em>{fmt.money(v)}</em></div>
+            ))}
+          </div>
           <details className="period">
             <summary>{t("inc.periodEdit")}</summary>
             {[from, to].map((edge) => {

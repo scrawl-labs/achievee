@@ -45,9 +45,11 @@ export default function SpendReview({ week }: { week: string }) {
           {byCat.length > 0 && (
             <div className="spend-block">
               <small>{t("wk.topCat")}</small>
-              {byCat.map(({ c, i, v }) => (
-                <div className="hbar" key={c}><span>{catName(c)}</span><div><i style={{ width: `${(v / varTotal) * 100}%`, ["--bar" as string]: BARS[i] }} /></div><em>{fmt.money(v)}</em></div>
-              ))}
+              <div className="hbars">
+                {byCat.map(({ c, i, v }) => (
+                  <div className="hbar" key={c}><span>{catName(c)}</span><div><i style={{ width: `${(v / varTotal) * 100}%`, ["--bar" as string]: BARS[i] }} /></div><em>{fmt.money(v)}</em></div>
+                ))}
+              </div>
             </div>
           )}
 
