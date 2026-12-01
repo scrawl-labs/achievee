@@ -1393,6 +1393,12 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
 .ev.own.plan { background: color-mix(in oklab, var(--accent) 12%, var(--surface)); color: var(--fg); border-left: 3px dashed color-mix(in oklab, var(--accent) 60%, transparent); }
 .ev.own.plan span { color: var(--fg-2); }
 .composer-kind { gap: 6px; }
+.composer-time { display: flex; align-items: center; gap: 6px; }
+.composer:has(.composer-time) { width: 264px; }
+.composer-time .ac-field { height: 36px; padding: 0 10px; font-variant-numeric: tabular-nums; min-width: 0; flex: 1; text-align: center; }
+/* typed, not picked: the clock button only squeezed the digits (phones still open their own picker on tap) */
+.composer-time .ac-field::-webkit-calendar-picker-indicator { display: none; }
+.composer-time > span { color: var(--fg-3); }
 .composer-same { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--fg-2); cursor: pointer; }
 .mev.own.plan { background: color-mix(in oklab, var(--accent) 12%, var(--surface)); color: var(--fg); border-left: 3px dashed color-mix(in oklab, var(--accent) 60%, transparent); font-weight: 500; }
 .mev.own.plan time { color: var(--fg-2); }

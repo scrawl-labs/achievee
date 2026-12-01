@@ -201,7 +201,6 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
     document.body.style.userSelect = "none";
   };
   const taskDragApi: TaskDrag = { onPointerDown: (ev, task) => startTaskDrag(ev, task), suppressClick: () => justDragged.current };
-  const when = (p: Pick) => `${fmt.monthDay(p.date)} ${hhmm(p.start)} - ${hhmm(p.end)}`;
   const side = (i: number) => (days.length > 2 && i >= days.length - 2 ? "right" : "left"); // keep the popover inside the grid
 
   return (
@@ -261,9 +260,15 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
                             onPointerDown={(ev) => beginGesture(ev, own, e, "resize")} onPointerMove={moveGesture} onPointerUp={endGesture} onPointerCancel={() => setGesture(null)} />}
                         </button>
                         {editing === own && (
-                          <EventComposer initial={e.title} kind={e.kind ?? "appointment"} offerSameTitle when={`${fmt.monthDay(e.date)} ${hhmm(e.startMin)} - ${hhmm(e.endMin)}`} align={side(i)} top={(e.startMin / 60) * H}
+                          <EventComposer initial={e.title} kind={e.kind ?? "appointment"} offerSameTitle when={fmt.monthDay(e.date)} span={{ start: e.startMin, end: e.endMin }} align={side(i)} top={(e.startMin / 60) * H}
                             onCancel={() => setEditing(null)}
-                            onSave={async (title, kind, sameTitle) => { const ok = (await onRename?.(own, title, kind, sameTitle)) ?? false; if (ok) setEditing(null); return ok; }}
+                            onSave={async (title, kind, sameTitle, span) => {
+                              let ok = (await onRename?.(own, title, kind, sameTitle)) ?? false;
+                              // a typed time moves the event like a drag would
+                              if (ok && span && onMove && (span.start !== e.startMin || span.end !== e.endMin)) ok = await onMove(own, { date: e.date, startMin: span.start, endMin: span.end });
+                              if (ok) setEditing(null);
+                              return ok;
+                            }}
                             onDelete={onRemove ? async () => { const ok = await onRemove(own); if (ok) setEditing(null); return ok; } : undefined} />
                         )}
                       </div>
@@ -277,9 +282,9 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
                     </div>
                   )}
                   {pick && pick.date === d && !drag && (
-                    <EventComposer when={when(pick)} kind={newKind} align={side(i)} top={(pick.start / 60) * H}
+                    <EventComposer when={fmt.monthDay(pick.date)} span={{ start: pick.start, end: pick.end }} kind={newKind} align={side(i)} top={(pick.start / 60) * H}
                       onCancel={() => setPick(null)}
-                      onSave={async (title, kind) => { const ok = (await onCreate?.({ date: pick.date, startMin: pick.start, endMin: pick.end, title, kind: kind ?? newKind })) ?? false; if (ok) setPick(null); return ok; }} />
+                      onSave={async (title, kind, _same, span) => { const at = span ?? { start: pick.start, end: pick.end }; const ok = (await onCreate?.({ date: pick.date, startMin: at.start, endMin: at.end, title, kind: kind ?? newKind })) ?? false; if (ok) setPick(null); return ok; }} />
                   )}
                   {d === today && nowMin >= 0 && <div className="nowline" style={{ top: (nowMin / 60) * H }} />}
                 </div>
