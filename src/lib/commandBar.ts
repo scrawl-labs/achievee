@@ -10,12 +10,13 @@ export type TabIcon = "home" | "calendar" | "chart" | "book" | "wallet" | "activ
 
 /** Single source for the sidebar and the command list. */
 export const TABS: readonly { key: Tab; label: Key; icon: TabIcon }[] = [
+  // the phone tab bar's order first (home, schedule, diary, spending), then the rest as in its "more" menu
   { key: "calendar", label: "nav.calendar", icon: "home" },
-  { key: "stats", label: "nav.stats", icon: "chart" },
+  { key: "google", label: "nav.google", icon: "calendar" },
   { key: "diary", label: "nav.diary", icon: "book" },
   { key: "expense", label: "nav.expense", icon: "wallet" },
+  { key: "stats", label: "nav.stats", icon: "chart" },
   { key: "workout", label: "nav.workout", icon: "activity" },
-  { key: "google", label: "nav.google", icon: "calendar" },
   { key: "integrations", label: "nav.integrations", icon: "plug" },
   { key: "settings", label: "nav.settings", icon: "user" },
 ];

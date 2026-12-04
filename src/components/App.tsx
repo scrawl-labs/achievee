@@ -1,7 +1,7 @@
 "use client";
 import type { EventKind } from "@/lib/nativeEvents";
 import { Button, IconButton } from "@achievee/ui";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
 import type { MonthData } from "@/lib/types";
 import { computeStats } from "@/lib/stats";
@@ -110,7 +110,10 @@ function Main() {
   const title = tab === "integrations" ? t("nav.integrations")
     : tab === "settings" ? t("nav.settings")
     : tab === "expense" && (startDay > 1 || Object.keys(overrides).length > 0) ? range(per.from, addDays(per.to, -1))
-    : fmt.monthYear(ym); // the schedule too: its day and week views show the date inside the grid
+    // the schedule's arrows step a day or a week there, so the title names that day or week, not the month
+    : tab === "google" && gmode === "DAY" ? fmt.full(sel)
+    : tab === "google" && gmode === "WEEK" ? range(mondayOf(sel), addDays(mondayOf(sel), 6))
+    : fmt.monthYear(ym);
 
   useEffect(() => { if (tab !== "integrations") gret.dismiss(); }, [tab, gret.dismiss]); // the message is shown once, then it is gone
 
@@ -139,9 +142,13 @@ function Main() {
         <div className="brand"><Logo height={24} /></div>
         <nav className="nav">
           {TABS.map((tb) => (
-            <button key={tb.key} className={tab === tb.key ? "on" : ""} onClick={() => setTab(tb.key)}>
-              <Icon name={tb.icon} /><span>{t(tb.label)}</span>
-            </button>
+            <Fragment key={tb.key}>
+              {/* the groups of the phone's tab bar: daily four, then the "more" pages, then account */}
+              {(tb.key === "stats" || tb.key === "integrations") && <hr className="nav-sep" />}
+              <button className={tab === tb.key ? "on" : ""} onClick={() => setTab(tb.key)}>
+                <Icon name={tb.icon} /><span>{t(tb.label)}</span>
+              </button>
+            </Fragment>
           ))}
         </nav>
         <div className="account">

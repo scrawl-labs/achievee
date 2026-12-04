@@ -14,6 +14,8 @@ import CategoryGlyph from "./CategoryGlyph";
 import BudgetCard, { useBudget } from "./BudgetCard";
 import { todayStr } from "@/lib/clientTime";
 
+/** Days of spending listed before "show more": a week of them keeps the page short on a phone. */
+const DAYS_SHOWN = 7;
 type Row = { id: number; date: string; category: string; memo: string; amount: number; need: number };
 type Inc = { id: number; date: string; memo: string; amount: number };
 type Sav = { id: number; date: string; kind: "saving" | "invest"; memo: string; amount: number };
@@ -133,7 +135,10 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
   const byCat = CATEGORIES.map((c) => ({ c, v: sum(shown.filter((r) => categoryOf(r.category) === c)) })).filter((x) => x.v).sort((a, b) => b.v - a.v);
   const usedCats = CATEGORIES.map((c) => ({ c, v: sum(rows.filter((r) => categoryOf(r.category) === c)) })).filter((x) => x.v).sort((a, b) => b.v - a.v).map((x) => x.c);
   const chips: [Filter, string][] = [["all", t("exp.all")], ...(wasteSum > 0 ? [["waste", t("exp.wasteOnly")] as [Filter, string]] : []), ...usedCats.map((c) => [c, catName(c)] as [Filter, string])];
-  // the list by day, newest first, each day with its total
+  // the list by day, newest first, each day with its total; a week of days first, the rest on request
+  const [allDays, setAllDays] = useState(false);
+  useEffect(() => { setAllDays(false); }, [from, filter]);
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const days: { date: string; rows: Row[] }[] = [];
   for (const r of [...shown].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)) {
     const last = days[days.length - 1];
@@ -143,10 +148,10 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
   return (
     <>
       <Summary items={[
-        [t("inc.income"), fmt.money(incomeTotal)], [t("cal.spent"), fmt.money(total)],
-        [t("sav.title"), fmt.money(savedTotal)], [t("inc.balance"), fmt.money(left)],
+        [t("inc.income"), fmt.money(incomeTotal), () => jump("ex-income")], [t("cal.spent"), fmt.money(total), () => jump("ex-history")],
+        [t("sav.title"), fmt.money(savedTotal), () => jump("ex-savings")], [t("inc.balance"), fmt.money(left)],
       ]} />
-      <div className="two wide-left">
+      <div className="two wide-left ex-layout">
         <div className="stack-l">
           <BudgetCard b={budget} today={todayStr()} nextPeriod={periodOf(todayStr(), startDay, overrides).to} />
           {alert && (
@@ -177,7 +182,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
             )}
           </section>
 
-          <section>
+          <section id="ex-history" className="ex-sec">
             <div className="sechead"><h3>{t("exp.history")}</h3></div>
             {total > 0 && (
               <Surface className="ex-sum">
@@ -193,7 +198,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
               </ChipRow>
             )}
             <div className="ex-days">
-              {days.map((d) => (
+              {(allDays ? days : days.slice(0, DAYS_SHOWN)).map((d) => (
                 <div key={d.date}>
                   <DayHeader day={`${fmt.monthDay(d.date)} (${fmt.weekdayShort(dow(d.date))})`} total={`−${fmt.money(sum(d.rows))}`} />
                   <List className="ex-card">
@@ -231,9 +236,12 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
                 </div>
               ))}
             </div>
+            {!allDays && days.length > DAYS_SHOWN && (
+              <Button className="ex-more" onClick={() => setAllDays(true)}>{t("exp.moreDays", { n: days.length - DAYS_SHOWN })}</Button>
+            )}
           </section>
 
-          <section>
+          <section id="ex-income" className="ex-sec">
             <div className={`sechead${iOpen ? "" : " flush"}`}>
               <h3>{t("inc.income")}</h3>
               <IconButton variant="soft" className={`add${iOpen ? " open" : ""}`} aria-expanded={iOpen} label={iOpen ? t("common.close") : t("inc.addAria")} icon={<Icon name="plus" />} onClick={() => setIOpen(!iOpen)} />
@@ -276,7 +284,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
             </div>
           </section>
 
-          <section>
+          <section id="ex-savings" className="ex-sec">
             <div className={`sechead${sOpen ? "" : " flush"}`}>
               <h3>{t("sav.title")}{incomeTotal > 0 && savedTotal > 0 && <small className="sav-rate">{t("sav.rate", { p: Math.round((savedTotal / incomeTotal) * 100) })}</small>}</h3>
               <IconButton variant="soft" className={`add${sOpen ? " open" : ""}`} aria-expanded={sOpen} label={sOpen ? t("common.close") : t("sav.addAria")} icon={<Icon name="plus" />} onClick={() => setSOpen(!sOpen)} />
@@ -328,7 +336,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
           </section>
         </div>
 
-        <section className="panel">
+        <section className="panel ex-cats">
           <h3>{t("exp.category")} {fmt.money(shownTotal)}</h3>
           <div className="hbars">
             {byCat.map(({ c, v }) => (

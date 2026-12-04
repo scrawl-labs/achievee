@@ -93,18 +93,17 @@ function DayTasks({ date, tasks, onToggle, onAdd, drag }: {
 }
 
 /**
- * One day. Phones: the week strip, the date, the to-dos as one row of chips, then the grid.
- * Wide screens: the date over the grid, and a side panel with a small month and the to-do list.
+ * One day (the page title names it). Phones: the week strip, the to-dos as one row of chips, then the grid.
+ * Wide screens: the grid, and a side panel with a small month and the to-do list.
  */
 export default function DayView({ date, newKind, onPickDay }: { date: string; newKind?: EventKind; onPickDay?: (d: string) => void }) {
-  const { fmt } = useI18n();
   const wide = useWide();
   const { events, error } = useEvents(date, addDays(date, 1));
   const { byDate, toggle, add } = useTasksRange(date, date);
   const own = useNativeEvents();
-  const label = <div className="daylabel">{fmt.full(date)}</div>;
+  // the page title names the day, so only the phone's week strip sits above the grid
   return <TimeGrid days={[date]} events={events} error={error} tasks={byDate} onToggleTask={toggle} onAddTask={add} badge
-    header={wide || !onPickDay ? label : <><WeekStrip date={date} onPick={onPickDay} />{label}</>}
+    header={wide || !onPickDay ? undefined : <WeekStrip date={date} onPick={onPickDay} />}
     taskRow={wide ? "none" : "chips"}
     aside={wide ? (drag) => (
       <>
