@@ -1709,7 +1709,6 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
 }
 
 /* ===== Diary: the month as a calendar and one line per entry; on phones a day card and a full-screen editor ===== */
-.diary-side { min-width: 0; }
 .diary-month { display: flex; flex-direction: column; gap: var(--s3); }
 .dm-head { display: flex; align-items: baseline; justify-content: space-between; }
 .dm-head h3 { font-size: 18px; font-weight: 800; color: var(--fg); letter-spacing: -.01em; }
@@ -1759,3 +1758,7 @@ body:has(.diary-editor.sheet) { overflow: hidden; }
 
 /* the box that opens for a new to-do or goal stands off the list above it */
 ul + .goal-input { margin-top: var(--s3); }
+
+/* diary on wide screens: the editor alone, at a width that reads like a page, with room to write */
+.diary-wide { max-width: 760px; }
+.diary-wide .ac-paper { min-height: max(320px, calc(100vh - 380px)); }

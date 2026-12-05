@@ -89,11 +89,11 @@ function DayDiary({ ym, sel, setSel }: Props) {
         labels={{ saved: t("wk.saved"), saving: t("diary.saving"), retry: t("diary.retry") }} onRetry={save} />
     </section>
   );
-  const month = <DiaryMonth ym={ym} rows={rows} sel={sel} onPick={(d) => { setSel(d); if (!wide) window.scrollTo({ top: 0, behavior: "smooth" }); }} />;
+  const month = <DiaryMonth ym={ym} rows={rows} sel={sel} onPick={(d) => { setSel(d); window.scrollTo({ top: 0, behavior: "smooth" }); }} />;
   const fab = <BoriFab beforeOpen={saved ? undefined : save} onSaved={() => { setSel(todayStr()); void reload(); }} />;
 
-  // wide screens: the editor and, beside it, the month (a calendar and one line per entry)
-  if (wide) return <div className="two wide-left">{editor}{fab}<aside className="diary-side">{month}</aside></div>;
+  // wide screens: the editor alone; its date picker (with written days marked) is how you move between days
+  if (wide) return <div className="diary-wide">{editor}{fab}</div>;
 
   // phones: the chosen day as one card (open it to write), then the month; the editor opens over everything
   const has = body.trim() !== "" || emotions.length > 0;
