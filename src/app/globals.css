@@ -1756,3 +1756,6 @@ body:has(.diary-editor.sheet) { overflow: hidden; }
 .ex-views { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-bottom: var(--s4); }
 .t-expense .ex-layout > .stack-l > .ex-budget[hidden] + * { border-top: 0; }
 .t-expense .ex-layout > .stack-l > .ex-sum { padding-top: var(--s4); }
+
+/* the box that opens for a new to-do or goal stands off the list above it */
+ul + .goal-input { margin-top: var(--s3); }
