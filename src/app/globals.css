@@ -1694,3 +1694,17 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
 /* tiles that are buttons line up with the plain ones */
 .page .summary > div.tap button { padding-top: 0; padding-bottom: 0; }
 .page .summary { margin-bottom: var(--s5); }
+
+/* month cells: the full "To-dos 3/4" where there is room, just "3/4" in a phone's narrow cells */
+.mtasks .mt-short { display: none; }
+@media (max-width: 560px) {
+  .mtasks { gap: 3px; padding: 2px 2px 0; font-size: 10.5px; overflow: hidden; }
+  .mtasks .mt-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mtasks .mt-short { display: inline; }
+  .mtasks .check { width: 10px; height: 10px; }
+}
+/* phones: the tab bar is always on top of the page, Mallow included */
+@media (max-width: 860px) {
+  .side { z-index: 50; }
+  .bori-fab { z-index: auto; }
+}

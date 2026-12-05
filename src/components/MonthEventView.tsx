@@ -42,7 +42,7 @@ export default function MonthEventView({ date, onPickDay }: { date: string; onPi
                 </span>
               ))}
               {c.hidden > 0 && <span className="more">{t("g.more", { n: c.hidden })}</span>}
-              {c.total > 0 && <span className={`mtasks${c.done === c.total ? " all" : ""}`}><span className="check" aria-hidden="true" />{t("g.tasksTally", { d: c.done, n: c.total })}</span>}
+              {c.total > 0 && <span className={`mtasks${c.done === c.total ? " all" : ""}`}><span className="check" aria-hidden="true" /><span className="mt-full">{t("g.tasksTally", { d: c.done, n: c.total })}</span><span className="mt-short" aria-hidden="true">{c.done}/{c.total}</span></span>}
             </button>
           );
         })}
