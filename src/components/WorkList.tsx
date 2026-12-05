@@ -53,8 +53,11 @@ export default function WorkList({ items }: { items: WorkItem[] }) {
       {sorted.map((w) => (
         <li key={w.id}>
           {(() => { const M = MARKS[w.source]; return <M />; })()}
-          <span className={`kind k-${w.kind}`}>{t(KIND[w.kind], { n: w.count ?? 0 })}</span>
-          <a href={w.url} target="_blank" rel="noreferrer">{w.ref && <b>{w.ref}</b>}{w.ref && w.title && " "}{w.title}</a>
+          {/* two lines: what happened and where (kind, repository or key), then the title itself */}
+          <a href={w.url} target="_blank" rel="noreferrer">
+            <span className="wl-top"><span className={`kind k-${w.kind}`}>{t(KIND[w.kind], { n: w.count ?? 0 })}</span>{w.ref && <span className="wl-ref">{w.ref}</span>}</span>
+            {w.title && <span className="wl-title">{w.title}</span>}
+          </a>
         </li>
       ))}
     </ul>
