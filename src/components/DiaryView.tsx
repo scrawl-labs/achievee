@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Key } from "@/lib/i18n";
 import { useI18n } from "./I18n";
 import { useApi } from "./useApi";
 import DatePicker from "./DatePicker";
@@ -9,13 +8,13 @@ import EmotionPicker from "./EmotionPicker";
 import EmotionDictionary from "./EmotionDictionary";
 import EmotionStats from "./EmotionStats";
 import BoriFab from "./BoriFab";
-import { Button, EntryCard, Paper, SaveStatus, Tabs, Tag, TagRow } from "@achievee/ui";
+import { Button, Paper, SaveStatus, Tabs, Tag, TagRow } from "@achievee/ui";
+import { useWide } from "./useWide";
 import { emoLang, wordText } from "@/lib/emotions";
 import { dow, mondayOf } from "@/lib/dates";
 import { todayStr } from "@/lib/clientTime";
 
 type Row = { date: string; mood: string | null; body: string; emotions?: string[] };
-const MOODS: Key[] = ["diary.m1", "diary.m2", "diary.m3", "diary.m4", "diary.m5"];
 const moodOf = (v: string | null) => (Number(v) > 0 ? Number(v) : null);
 
 type Props = { ym: string; sel: string; setSel: (d: string) => void };
@@ -30,8 +29,8 @@ function DayDiary({ ym, sel, setSel }: Props) {
   const [emotions, setEmotions] = useState<string[]>([]);
   const [hadEmotions, setHadEmotions] = useState(false);
   const [saved, setSaved] = useState(true);
-  const [open, setOpen] = useState<Set<string>>(new Set()); // days shown in full in the list
-  const toggle = (d: string) => setOpen((o) => { const n = new Set(o); if (n.has(d)) n.delete(d); else n.add(d); return n; });
+  const wide = useWide(861);
+  const [writing, setWriting] = useState(false); // phones: the editor is a full-screen sheet, opened from the day's card
 
   // load the day's entry; after a save the list reloads, but what is being typed stays as it is
   const shownDay = useRef<string | null>(null);
@@ -77,34 +76,86 @@ function DayDiary({ ym, sel, setSel }: Props) {
     void put(e).then(() => reload());
   }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps -- runs when the day changes
 
-  const Dots = ({ n }: { n: number }) => (
-    <span className="dots" aria-label={t(MOODS[n - 1])}>{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= n ? "on" : ""} />)}</span>
-  );
 
+  const today = todayStr();
+  const editor = (
+    <section className={`panel diary-editor${wide ? "" : " sheet"}`} aria-label={fmt.full(sel)}>
+      {wide ? <DatePicker value={sel} onChange={setSel} marksUrl={(m) => `/api/diary?ym=${m}`} /> : (
+        <div className="sheet-head"><b>{fmt.full(sel)}</b><Button variant="primary" type="button" onClick={async () => { if (!saved) await save(); setWriting(false); }}>{t("diary.done")}</Button></div>
+      )}
+      <EmotionPicker value={emotions} onChange={(v) => { setEmotions(v); edit(); }} />
+      <Paper aria-label={t("nav.diary")} placeholder={t("diary.placeholder")} value={body} onChange={(e) => { setBody(e.target.value); edit(); }} autoFocus={!wide} />
+      <SaveStatus count={t("diary.chars", { n: [...body].length })} state={state === "failed" ? "failed" : state === "saving" || !saved ? "saving" : "saved"}
+        labels={{ saved: t("wk.saved"), saving: t("diary.saving"), retry: t("diary.retry") }} onRetry={save} />
+    </section>
+  );
+  const month = <DiaryMonth ym={ym} rows={rows} sel={sel} onPick={(d) => { setSel(d); if (!wide) window.scrollTo({ top: 0, behavior: "smooth" }); }} />;
+  const fab = <BoriFab beforeOpen={saved ? undefined : save} onSaved={() => { setSel(todayStr()); void reload(); }} />;
+
+  // wide screens: the editor and, beside it, the month (a calendar and one line per entry)
+  if (wide) return <div className="two wide-left">{editor}{fab}<aside className="diary-side">{month}</aside></div>;
+
+  // phones: the chosen day as one card (open it to write), then the month; the editor opens over everything
+  const has = body.trim() !== "" || emotions.length > 0;
   return (
-    <div className="two wide-left">
-      <section className="panel diary-editor">
-        <DatePicker value={sel} onChange={setSel} marksUrl={(m) => `/api/diary?ym=${m}`} />
-        <EmotionPicker value={emotions} onChange={(v) => { setEmotions(v); edit(); }} />
-        <Paper aria-label={t("nav.diary")} placeholder={t("diary.placeholder")} value={body} onChange={(e) => { setBody(e.target.value); edit(); }} />
-        <SaveStatus count={t("diary.chars", { n: [...body].length })} state={state === "failed" ? "failed" : state === "saving" || !saved ? "saving" : "saved"}
-          labels={{ saved: t("wk.saved"), saving: t("diary.saving"), retry: t("diary.retry") }} onRetry={save} />
+    <div className="diary-phone">
+      <section className="diary-day">
+        <h3>{sel === today ? t("diary.today") : fmt.full(sel)}</h3>
+        {emotions.length > 0 && <TagRow>{emotions.map((id) => <Tag key={id}>{wordText(id, lang)}</Tag>)}</TagRow>}
+        {body.trim() ? <p className="diary-pre">{body}</p> : !has && <p className="muted">{sel === today ? t("diary.placeholder") : t("diary.empty")}</p>}
+        <Button variant="primary" type="button" className="diary-open" onClick={() => setWriting(true)}>{has ? t("diary.continue") : t("diary.write")}</Button>
       </section>
-      <BoriFab beforeOpen={saved ? undefined : save} onSaved={() => { setSel(todayStr()); void reload(); }} />
-      <section className="list">
-        {rows.map((r) => {
-          const isOpen = open.has(r.date);
+      {fab}
+      {month}
+      {writing && editor}
+    </div>
+  );
+}
+
+/** The month at a glance: which days have an entry (a calendar) and one line per entry; picking one shows that day. */
+function DiaryMonth({ ym, rows, sel, onPick }: { ym: string; rows: { date: string; mood: number | null; body: string; emotions?: string[] }[]; sel: string; onPick: (d: string) => void }) {
+  const { t, fmt, locale } = useI18n();
+  const lang = emoLang(locale);
+  const [all, setAll] = useState(false);
+  useEffect(() => { setAll(false); }, [ym]);
+  const today = todayStr();
+  const first = `${ym}-01`;
+  const lead = (dow(first) + 6) % 7;
+  const count = new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5)), 0)).getUTCDate();
+  const written = new Set(rows.filter((r) => r.body.trim() || (r.emotions?.length ?? 0) > 0).map((r) => r.date));
+  const list = [...rows].filter((r) => written.has(r.date)).sort((a, b) => b.date.localeCompare(a.date));
+  const shown = all ? list : list.slice(0, 5);
+  return (
+    <section className="diary-month" aria-label={fmt.monthYear(ym)}>
+      <div className="dm-head"><h3>{fmt.monthYear(ym)}</h3><small>{t("diary.monthCount", { n: list.length })}</small></div>
+      <div className="dm-grid">
+        {[1, 2, 3, 4, 5, 6, 0].map((d) => <span key={d} className="dm-wd">{fmt.weekdayShort(d)}</span>)}
+        {Array.from({ length: lead }, (_, i) => <span key={`e${i}`} />)}
+        {Array.from({ length: count }, (_, i) => {
+          const date = `${ym}-${String(i + 1).padStart(2, "0")}`;
           return (
-            <EntryCard key={r.date} open={isOpen} onToggle={() => toggle(r.date)} current={r.date === sel}
-              title={fmt.monthDay(r.date)} aside={r.mood && <Dots n={r.mood} />}
-              extra={r.emotions && r.emotions.length > 0 && <TagRow>{r.emotions.map((id) => <Tag key={id}>{wordText(id, lang)}</Tag>)}</TagRow>}
-              preview={r.body}>
-              <div className="row end"><Button type="button" onClick={() => { setSel(r.date); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{t("common.edit")}</Button></div>
-            </EntryCard>
+            <button key={date} type="button" className={`dm-day${date === sel ? " sel" : ""}${date === today ? " today" : ""}${written.has(date) ? " has" : ""}`}
+              aria-label={fmt.full(date)} aria-pressed={date === sel} onClick={() => onPick(date)}>
+              <span>{i + 1}</span>
+            </button>
           );
         })}
-      </section>
-    </div>
+      </div>
+      {list.length > 0 && (
+        <ul className="dm-list">
+          {shown.map((r) => (
+            <li key={r.date}>
+              <button type="button" className={r.date === sel ? "sel" : ""} onClick={() => onPick(r.date)}>
+                <span className="dm-top"><b>{fmt.monthDay(r.date)}</b><small>{fmt.weekdayShort(dow(r.date))}</small>
+                  {r.emotions && r.emotions.length > 0 && <em>{r.emotions.map((id) => wordText(id, lang)).join(" · ")}</em>}</span>
+                {r.body.trim() && <span className="dm-line">{r.body.trim().split("\n")[0]}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!all && list.length > shown.length && <Button className="dm-more" type="button" onClick={() => setAll(true)}>{t("diary.more", { n: list.length - shown.length })}</Button>}
+    </section>
   );
 }
 

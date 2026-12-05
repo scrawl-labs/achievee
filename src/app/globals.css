@@ -1708,3 +1708,52 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
   .side { z-index: 50; }
   .bori-fab { z-index: auto; }
 }
+
+/* ===== Diary: the month as a calendar and one line per entry; on phones a day card and a full-screen editor ===== */
+.diary-side { min-width: 0; }
+.diary-month { display: flex; flex-direction: column; gap: var(--s3); }
+.dm-head { display: flex; align-items: baseline; justify-content: space-between; }
+.dm-head h3 { font-size: 18px; font-weight: 800; color: var(--fg); letter-spacing: -.01em; }
+.dm-head small { font-size: 13px; font-weight: 600; color: var(--fg-3); }
+.dm-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px; text-align: center; }
+.dm-wd { font-size: 12px; font-weight: 600; color: var(--fg-3); padding-bottom: 4px; }
+.dm-day { position: relative; height: 38px; display: grid; place-items: center; border: 0; background: none; font: inherit; color: var(--fg-2); cursor: pointer; }
+.dm-day span { display: inline-block; text-align: center; width: 30px; height: 30px; line-height: 30px; border-radius: 50%; font-size: 13.5px; font-weight: 600; }
+.dm-day.has span { color: var(--fg); font-weight: 700; }
+.dm-day.has::after { content: ""; position: absolute; bottom: 1px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+.dm-day.today span { color: var(--accent); }
+.dm-day.sel span { background: var(--fg); color: var(--bg); }
+.dm-day:hover span { background: var(--surface-2); } .dm-day.sel:hover span { background: var(--fg); }
+.dm-list { list-style: none; margin: var(--s2) 0 0; padding: 0; border-top: 1px solid var(--line); }
+.dm-list li + li { border-top: 1px solid var(--line); }
+.dm-list button { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 10px 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.dm-top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.dm-top b { font-size: 14px; font-weight: 700; } .dm-top small { font-size: 12px; color: var(--fg-3); }
+.dm-top em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.dm-line { font-size: 14px; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-list button.sel .dm-top b { color: var(--accent); }
+.dm-list button:hover .dm-line { color: var(--fg); }
+.dm-more { width: 100%; }
+
+.diary-phone { display: flex; flex-direction: column; gap: var(--s5); }
+.diary-day { display: flex; flex-direction: column; gap: var(--s3); }
+.diary-day h3 { font-size: 22px; font-weight: 800; color: var(--fg); letter-spacing: -.01em; }
+.diary-pre { margin: 0; font-size: 16px; line-height: 1.7; color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.diary-open { align-self: stretch; height: 46px; }
+.diary-phone .diary-month { border-top: 1px solid var(--line); padding-top: var(--s4); }
+
+/* the phone editor: a sheet over the whole app, tab bar included */
+.t-diary .panel.diary-editor.sheet, .diary-editor.sheet { position: fixed; inset: 0; z-index: 80; margin: 0; border-radius: 0; background: var(--bg);
+  padding: calc(env(safe-area-inset-top) + var(--s3)) var(--s4) calc(env(safe-area-inset-bottom) + var(--s3)); display: flex; flex-direction: column; gap: var(--s3); overflow-y: auto; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding-bottom: var(--s2); border-bottom: 1px solid var(--line); }
+.sheet-head b { font-size: 17px; font-weight: 800; }
+.sheet-head .ac-btn { height: 36px; padding: 0 var(--s4); }
+.diary-editor.sheet .ac-paper { flex: 1; min-height: 40vh; }
+body:has(.diary-editor.sheet) { overflow: hidden; }
+
+/* hidden means hidden, whatever display a component sets */
+[hidden] { display: none !important; }
+/* spending on phones: the two views switch at the top */
+.ex-views { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-bottom: var(--s4); }
+.t-expense .ex-layout > .stack-l > .ex-budget[hidden] + * { border-top: 0; }
+.t-expense .ex-layout > .stack-l > .ex-sum { padding-top: var(--s4); }

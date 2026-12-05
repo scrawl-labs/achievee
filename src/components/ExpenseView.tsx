@@ -9,7 +9,8 @@ import { useI18n } from "./I18n";
 import { useApi } from "./useApi";
 import DatePicker from "./DatePicker";
 import { askConfirm } from "./Confirm";
-import { Button, Chip, ChipRow, DayHeader, Field, IconButton, List, ListRow, Select, Surface } from "@achievee/ui";
+import { Button, Chip, ChipRow, DayHeader, Field, IconButton, List, ListRow, Select, Surface, Tabs } from "@achievee/ui";
+import { useWide } from "./useWide";
 import CategoryGlyph from "./CategoryGlyph";
 import BudgetCard, { useBudget } from "./BudgetCard";
 import { todayStr } from "@/lib/clientTime";
@@ -145,15 +146,29 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
     if (last?.date === r.date) last.rows.push(r); else days.push({ date: r.date, rows: [r] });
   }
 
+  // phones: records and the look at them are two views (one long page was too much); wide screens show both side by side
+  const narrow = !useWide(861);
+  const [view, setView] = useState<"list" | "analysis">("list");
+  const off = (part: "list" | "analysis") => narrow && view !== part;
+  const split = total > 0 && (
+    <Surface className="ex-sum">
+      <small>{t("exp.periodSpent")}</small>
+      <b className="num">{fmt.money(total)}</b>
+      <div className="split" aria-hidden="true"><i style={{ width: `${(needSum / total) * 100}%` }} /><i style={{ width: `${(wasteSum / total) * 100}%` }} /></div>
+      <div className="ex-leg"><span>{t("exp.need")} {fmt.money(needSum)}</span><span>{t("exp.waste")} {fmt.money(wasteSum)} · {Math.round((wasteSum / total) * 100)}%</span></div>
+    </Surface>
+  );
   return (
     <>
-      <Summary items={[
+      {narrow && <Tabs variant="segment" className="ex-views" value={view} onChange={setView} items={[{ value: "list", label: t("exp.history") }, { value: "analysis", label: t("exp.analysis") }]} />}
+      <div hidden={off("list")}><Summary items={[
         [t("inc.income"), fmt.money(incomeTotal), () => jump("ex-income")], [t("cal.spent"), fmt.money(total), () => jump("ex-history")],
         [t("sav.title"), fmt.money(savedTotal), () => jump("ex-savings")], [t("inc.balance"), fmt.money(left)],
-      ]} />
+      ]} /></div>
       <div className="two wide-left ex-layout">
         <div className="stack-l">
-          <BudgetCard b={budget} today={todayStr()} nextPeriod={periodOf(todayStr(), startDay, overrides).to} />
+          <div hidden={off("analysis")} className="ex-budget"><BudgetCard b={budget} today={todayStr()} nextPeriod={periodOf(todayStr(), startDay, overrides).to} /></div>
+          {narrow && view === "analysis" && split}
           {alert && (
             <div className={`budget-alert ${alert.level}`} role="status">
               <span>{alert.level === "over"
@@ -162,7 +177,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
               <IconButton size="sm" label={t("common.close")} icon={<Icon name="close" size={14} />} onClick={() => setAlert(null)} />
             </div>
           )}
-          <section>
+          <section hidden={off("list")}>
             <div className={`sechead${open ? "" : " flush"}`}>
               <h3>{t("exp.new")}</h3>
               <IconButton variant="soft" className={`add${open ? " open" : ""}`} aria-expanded={open} label={open ? t("common.close") : t("exp.addAria")} icon={<Icon name="plus" />} onClick={() => setOpen(!open)} />
@@ -182,16 +197,9 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
             )}
           </section>
 
-          <section id="ex-history" className="ex-sec">
+          <section id="ex-history" className="ex-sec" hidden={off("list")}>
             <div className="sechead"><h3>{t("exp.history")}</h3></div>
-            {total > 0 && (
-              <Surface className="ex-sum">
-                <small>{t("exp.periodSpent")}</small>
-                <b className="num">{fmt.money(total)}</b>
-                <div className="split" aria-hidden="true"><i style={{ width: `${(needSum / total) * 100}%` }} /><i style={{ width: `${(wasteSum / total) * 100}%` }} /></div>
-                <div className="ex-leg"><span>{t("exp.need")} {fmt.money(needSum)}</span><span>{t("exp.waste")} {fmt.money(wasteSum)} · {Math.round((wasteSum / total) * 100)}%</span></div>
-              </Surface>
-            )}
+            {!narrow && split}
             {rows.length > 0 && (
               <ChipRow scroll className="ex-chips" role="group" aria-label={t("exp.filter")}>
                 {chips.map(([k, label]) => <Chip key={k} selected={filter === k} onClick={() => setFilter(k)}>{label}</Chip>)}
@@ -241,7 +249,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
             )}
           </section>
 
-          <section id="ex-income" className="ex-sec">
+          <section id="ex-income" className="ex-sec" hidden={off("list")}>
             <div className={`sechead${iOpen ? "" : " flush"}`}>
               <h3>{t("inc.income")}</h3>
               <IconButton variant="soft" className={`add${iOpen ? " open" : ""}`} aria-expanded={iOpen} label={iOpen ? t("common.close") : t("inc.addAria")} icon={<Icon name="plus" />} onClick={() => setIOpen(!iOpen)} />
@@ -284,7 +292,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
             </div>
           </section>
 
-          <section id="ex-savings" className="ex-sec">
+          <section id="ex-savings" className="ex-sec" hidden={off("list")}>
             <div className={`sechead${sOpen ? "" : " flush"}`}>
               <h3>{t("sav.title")}{incomeTotal > 0 && savedTotal > 0 && <small className="sav-rate">{t("sav.rate", { p: Math.round((savedTotal / incomeTotal) * 100) })}</small>}</h3>
               <IconButton variant="soft" className={`add${sOpen ? " open" : ""}`} aria-expanded={sOpen} label={sOpen ? t("common.close") : t("sav.addAria")} icon={<Icon name="plus" />} onClick={() => setSOpen(!sOpen)} />
@@ -336,7 +344,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
           </section>
         </div>
 
-        <section className="panel ex-cats">
+        <section className="panel ex-cats" hidden={off("analysis")}>
           <h3>{t("exp.category")} {fmt.money(shownTotal)}</h3>
           <div className="hbars">
             {byCat.map(({ c, v }) => (
