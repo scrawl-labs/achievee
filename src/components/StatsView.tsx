@@ -18,7 +18,7 @@ export default function StatsView({ stats, month, sel, startDay, goal }: { stats
   return (
     <>
       <Summary items={[
-        [t("cal.rate"), pct(stats.rate)], [t("stats.bestStreak"), t("cal.days", { n: stats.bestStreak })],
+        [t("cal.rate"), pct(stats.rate)], [t("stats.bestStreak"), t(stats.bestStreak === 1 ? "cal.day1" : "cal.days", { n: stats.bestStreak })],
         [t("stats.mostDone"), stats.bestDay ? t("stats.count", { n: stats.bestDay.done }) : "-"], [t("stats.events"), `${events}`],
       ]} />
       <div className="two">

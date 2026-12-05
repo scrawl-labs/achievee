@@ -106,7 +106,7 @@ export default function WeeklyReview({ sel, setSel }: { sel: string; setSel: (d:
 
       <Summary items={[
         [t("cal.rate"), stats.rate === null ? "-" : `${Math.round(stats.rate * 100)}%`],
-        [t("cal.streak"), t("cal.days", { n: stats.best })],
+        [t("cal.streak"), t(stats.best === 1 ? "cal.day1" : "cal.days", { n: stats.best })],
         [t("inc.income"), fmt.money(sum(earned))],
         [t("cal.spent"), fmt.money(sum(spent))],
         [t("wk.mood"), stats.mood === null ? "-" : stats.mood.toFixed(1)],

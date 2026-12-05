@@ -1681,3 +1681,16 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
 .t-integrations .intslot { border-bottom: 1px solid var(--line); }
 .t-integrations .intsec { margin-top: var(--s6); }
 .t-integrations .intslot .intstate, .t-integrations .intslot .intform { padding-left: 0; padding-right: 0; }
+
+/* the numbers at the top of a page: told apart by space alone, no vertical rules (the horizontal ones between sections stay) */
+.page .summary { gap: var(--s5); }
+.page .summary > div, .page .summary > div + div, .page .summary:has(> div:nth-child(4)) > div:nth-child(even) { border-left: 0; padding-left: 0; padding-right: 0; }
+.page .summary > div.tap button { padding-left: 0; padding-right: 0; }
+@media (max-width: 560px) {
+  .page .summary:has(> div:nth-child(4)) { gap: var(--s4) var(--s5); }
+  .page .summary:has(> div:nth-child(4)) > div:nth-child(n+3) { border-top: 0; }
+  .page .summary > div { padding-top: 0; padding-bottom: 0; }
+}
+/* tiles that are buttons line up with the plain ones */
+.page .summary > div.tap button { padding-top: 0; padding-bottom: 0; }
+.page .summary { margin-bottom: var(--s5); }
