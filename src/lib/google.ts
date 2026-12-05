@@ -92,9 +92,24 @@ export function isActiveEvent(e: EventStatusFields): boolean {
 type CalendarRow = { id: string; summary: string; summaryOverride?: string; backgroundColor?: string; selected?: boolean };
 
 /** The calendars checked in Google Calendar's sidebar. calendarList only sends `selected` when it is true (absent = unchecked), so require === true. */
+// The calendar list changes rarely, but every month and events read needed it first (one more Google round trip before the
+// events themselves). Kept per access token (it rotates hourly, so this never outlives the person's access) for a few minutes,
+// in memory only; concurrent reads (the home screen loads the month and the upcoming events at once) share one request.
+const CAL_TTL_MS = 5 * 60_000;
+const calCache = new Map<string, { at: number; rows: Promise<CalendarRow[]> }>();
+
+/** Tests swap the fake Google between cases under the same token. */
+export function resetCalendarCache() { calCache.clear(); }
+
 async function selectedCalendars(token: string): Promise<CalendarRow[]> {
-  const cals = await g<{ items?: CalendarRow[] }>("https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=250", token);
-  return (cals.items ?? []).filter((c) => c.selected === true);
+  const hit = calCache.get(token);
+  if (hit && Date.now() - hit.at < CAL_TTL_MS) return hit.rows;
+  const rows = g<{ items?: CalendarRow[] }>("https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=250", token)
+    .then((cals) => (cals.items ?? []).filter((c) => c.selected === true));
+  calCache.set(token, { at: Date.now(), rows });
+  rows.catch(() => { if (calCache.get(token)?.rows === rows) calCache.delete(token); }); // a failed read is not kept
+  if (calCache.size > 500) for (const [k, v] of calCache) if (Date.now() - v.at >= CAL_TTL_MS) calCache.delete(k);
+  return rows;
 }
 
 /** What the "calendars to show" setting lists: the calendars fetchRange reads from, before the person's own hiding. */

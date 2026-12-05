@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchCalendars, fetchMonth, fetchRange, isActiveEvent } from "@/lib/google";
+import { fetchCalendars, fetchMonth, fetchRange, isActiveEvent, resetCalendarCache } from "@/lib/google";
 import { calendarEvents, calendarList, emptyTasks, stubGoogle } from "./mockGoogle";
 
 const TZ = "Asia/Seoul";
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); resetCalendarCache(); });
 
 describe("isActiveEvent", () => {
   it("accepts a normal event", () => {
@@ -49,6 +49,15 @@ describe("fetchRange filtering", () => {
     stubCalendar();
     const out = await fetchRange("2026-03-01", "2026-04-01", "tok", TZ);
     expect(out.map((e) => e.title)).toEqual(["Standup", "Team sync"]);
+  });
+
+  it("asks Google for the calendar list once for reads that come together, and again for a new token", async () => {
+    const calls = stubCalendar();
+    await Promise.all([fetchRange("2026-03-01", "2026-04-01", "tok", TZ), fetchMonth("2026-03", "tok", TZ)]);
+    await fetchRange("2026-03-01", "2026-03-08", "tok", TZ);
+    expect(calls.filter((u) => u.includes("/calendarList")).length).toBe(1);
+    await fetchRange("2026-03-01", "2026-03-08", "tok2", TZ);
+    expect(calls.filter((u) => u.includes("/calendarList")).length).toBe(2);
   });
 
   it("skips calendars hidden in Achievee without even asking Google for their events", async () => {

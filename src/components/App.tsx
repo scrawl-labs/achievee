@@ -25,7 +25,7 @@ import { askConfirm, ConfirmHost } from "./Confirm";
 import Logo from "./Logo";
 import { useI18n } from "./I18n";
 import { type Currency, isCurrency } from "@/lib/i18n";
-import { invalidate, prefetch, useApi } from "./useApi";
+import { clearPersistedCache, invalidate, prefetch, useApi } from "./useApi";
 import { useGoogleReturn } from "./useGoogleReturn";
 
 const shiftMonth = (ym: string, n: number) => {
@@ -133,7 +133,7 @@ function Main() {
   const deleteData = async () => {
     if (!(await askConfirm({ title: t("account.deleteConfirm") }))) return;
     const r = await fetch("/api/account", { method: "DELETE" });
-    if (r.ok) signOut();
+    if (r.ok) { clearPersistedCache(); signOut(); }
   };
 
   return (
@@ -180,7 +180,7 @@ function Main() {
         {tab === "diary" && <DiaryView ym={ym} sel={sel} setSel={setSel} />}
         {tab === "google" && <ScheduleView sel={sel} setSel={setSel} mode={gmode} setMode={setGmode} newKind={newKind} />}
         {tab === "integrations" && <IntegrationsView googleReturn={gret.result} />}
-        {tab === "settings" && <SettingsView user={session?.user} currency={currency} onCurrency={changeCurrency} startDay={startDay} onStartDay={changeStartDay} workoutGoal={workoutGoal} onWorkoutGoal={changeGoal} intakeGoals={intakeGoals} onIntakeGoal={changeIntakeGoal} onOpen={setTab} onSignOut={() => signOut()} onDelete={deleteData} />}
+        {tab === "settings" && <SettingsView user={session?.user} currency={currency} onCurrency={changeCurrency} startDay={startDay} onStartDay={changeStartDay} workoutGoal={workoutGoal} onWorkoutGoal={changeGoal} intakeGoals={intakeGoals} onIntakeGoal={changeIntakeGoal} onOpen={setTab} onSignOut={() => { clearPersistedCache(); signOut(); }} onDelete={deleteData} />}
         {tab === "workout" && <WorkoutView sel={sel} setSel={setSel} goal={workoutGoal} onGoal={changeGoal} intakeGoals={intakeGoals} onIntakeGoal={changeIntakeGoal} />}
         {tab === "expense" && <ExpenseView sel={sel} setSel={setSel} startDay={startDay} overrides={overrides} onOverride={changeOverride} />}
         </div>

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { clearPersistedCache } from "./useApi";
 import { signIn } from "next-auth/react";
 import { Button, Tabs } from "@achievee/ui";
 import LandingBori from "./LandingBori";
@@ -178,6 +179,8 @@ export default function Landing() {
     <Button className="gbtn" onClick={go}><GoogleG size={18} />{t("login.cta")}</Button>
   );
 
+  // signed out: drop the schedule kept for quick launches, so the next account never sees it
+  useEffect(() => { clearPersistedCache(); }, []);
   // the page is light (cream), so the browser chrome around it must be too; the app's own dark/light colours come back when leaving
   useEffect(() => {
     const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];

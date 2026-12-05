@@ -3,9 +3,19 @@ import { useCallback, useEffect, useReducer, useState } from "react";
 import { signIn } from "next-auth/react";
 import { createFreshSet } from "@/lib/freshSet";
 import { planInvalidation } from "@/lib/invalidatePlan";
+import { clearPersisted, readPersisted, removePersisted, writePersisted, type Store } from "@/lib/persistedCache";
 
 // Stale-while-revalidate: show the last response for a URL instantly, refresh it in the background.
 const cache = new Map<string, unknown>();
+
+/** localStorage, when the browser allows it (private modes and blocked storage throw). */
+const disk = (): Store | null => { try { return typeof window === "undefined" ? null : window.localStorage; } catch { return null; } };
+
+/** Sign-out and account switches: nothing of this account may be shown to the next one. */
+export function clearPersistedCache() {
+  cache.clear();
+  const s = disk(); if (s) try { clearPersisted(s); } catch { /* storage blocked: nothing kept */ }
+}
 
 /**
  * URLs we dropped from `cache` after their data changed. The API sends `max-age`, so the browser's HTTP cache would still replay the
@@ -17,8 +27,10 @@ const stale = createFreshSet(200);
 
 /** Drop cached responses whose URL starts with `prefix` (e.g. after the data behind them changed). */
 export function forget(prefix: string) {
-  for (const k of [...cache.keys()]) if (k.startsWith(prefix)) { cache.delete(k); stale.mark(k); }
+  for (const k of [...cache.keys()]) if (k.startsWith(prefix)) { cache.delete(k); stale.mark(k); dropDisk(k); }
 }
+
+function dropDisk(url: string) { const s = disk(); if (s) try { removePersisted(s, url); } catch { /* ignore */ } }
 
 // Mounted useApi hooks, so invalidate() can refresh what is on screen instead of only dropping the cache.
 const live = new Set<{ url: string; reload: () => void; bump: () => void }>();
@@ -31,7 +43,7 @@ const live = new Set<{ url: string; reload: () => void; bump: () => void }>();
 export function invalidate(prefix: string, skip: readonly string[] = []) {
   const { reload, drop } = planInvalidation(prefix, [...live].map((l) => l.url), cache.keys(), skip);
   for (const u of reload) [...live].find((l) => l.url === u)?.reload();
-  for (const k of drop) { cache.delete(k); stale.mark(k); }
+  for (const k of drop) { cache.delete(k); stale.mark(k); dropDisk(k); }
 }
 
 /** Warm the cache (e.g. next month) so navigating there renders without waiting for Google. */
@@ -49,15 +61,26 @@ export function useApi<T>(url: string | null) {
     try {
       const bypass = stale.take(u) || fresh; // take() always runs: a load uses the mark up
       const r = await fetch(u, bypass ? { cache: "reload" } : undefined);
-      if (r.status === 401) { signIn("google"); return; }
+      if (r.status === 401) { clearPersistedCache(); signIn("google"); return; }
       const j = await r.json();
-      if (r.ok) { cache.set(u, j); setFailed(null); } else setFailed(u);
+      if (r.ok) {
+        cache.set(u, j); setFailed(null);
+        const s = disk(); if (s) try { writePersisted(s, u, j, Date.now()); } catch { /* storage blocked */ } // the next launch starts from this answer
+      } else setFailed(u);
     } catch { setFailed(u); }
     bump();
     for (const l of live) if (l.url === u) l.bump(); // other hooks on the same URL read the cache too: they must re-render
   }, []);
 
-  useEffect(() => { if (url) load(url); }, [url, load]);
+  useEffect(() => {
+    if (!url) return;
+    // after hydration (the server render had no data): show the answer kept from the last launch while the fresh one loads
+    if (!cache.has(url)) {
+      const s = disk(), kept = s ? (() => { try { return readPersisted(s, url, Date.now()); } catch { return undefined; } })() : undefined;
+      if (kept !== undefined) { cache.set(url, kept); bump(); }
+    }
+    load(url);
+  }, [url, load]);
   useEffect(() => {
     if (!url) return;
     const entry = { url, reload: () => { void load(url, true); }, bump };
