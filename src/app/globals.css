@@ -1664,7 +1664,7 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
 }
 
 /* ===== Flat screens, second set: stats, workout, settings, integrations ===== */
-.t-stats .panel, .t-workout .panel, .t-workout .ac-list, .t-workout .ex-card, .t-settings .panel, .t-integrations .intslot, .t-integrations .intcard {
+.t-stats .panel, .t-workout .panel, .t-workout .ac-list, .t-workout .ex-card, .t-settings .panel {
   background: none; box-shadow: none; border: 0; border-radius: 0; padding-left: 0; padding-right: 0;
 }
 /* sections are split by a hairline above them, as on the other screens */
@@ -1676,11 +1676,10 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
 }
 .t-workout .ac-list, .t-workout .ex-card { border-top: 1px solid var(--line); }
 .t-workout .ac-row__main { padding-left: 0; } /* no flag edge here: rows start at the page edge */
-/* integrations: each tool is a row in a list, the list split by hairlines */
-.t-integrations .intgrid { gap: 0 var(--s6); }
-.t-integrations .intslot { border-bottom: 1px solid var(--line); }
+/* integrations keep their cards: each tool is a thing you connect, a card fits it */
 .t-integrations .intsec { margin-top: var(--s6); }
-.t-integrations .intslot .intstate, .t-integrations .intslot .intform { padding-left: 0; padding-right: 0; }
+/* the page is a flex column with an --s5 gap; a heading sits closer to its own cards than to the section above */
+.t-integrations .intsec + .intgrid { margin-top: calc(var(--s3) - var(--s5)); }
 
 /* the numbers at the top of a page: told apart by space alone, no vertical rules (the horizontal ones between sections stay) */
 .page .summary { gap: var(--s5); }
