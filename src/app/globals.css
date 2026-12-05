@@ -1623,9 +1623,6 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
 }
 
 /* ===== Flat screens: content on the page, lists split by hairlines, one heading level (spending, diary, schedule list) ===== */
-/* the numbers at the top of a page: no box, a hairline between them */
-.page .summary { border: 0; background: none; box-shadow: none; border-radius: 0; }
-.page .summary > div:first-child, .page .summary > div.tap:first-child button { padding-left: 0; }
 
 /* spending */
 .t-expense .ac-surface, .t-expense .panel, .t-expense .ac-list, .t-expense .ex-sum { background: none; box-shadow: none; border: 0; border-radius: 0; padding-left: 0; padding-right: 0; }
@@ -1657,8 +1654,6 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
 .t-google .agenda li a.gcal b { font-weight: 600; }
 .t-google .agenda .tkc { background: none; border-radius: 0; border-bottom: 1px solid var(--line); padding: var(--s3) 0; }
 @media (max-width: 860px) {
-  /* two-by-two numbers: both rows start at the page edge */
-  .page .summary > div:nth-child(odd), .page .summary > div.tap:nth-child(odd) button { padding-left: 0; }
   /* spending on one column: the categories get the same divider as every other section */
   .t-expense .ex-layout > .ex-cats { border-top: 1px solid var(--line); padding-top: var(--s4); }
 }
@@ -1681,18 +1676,6 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
 /* the page is a flex column with an --s5 gap; a heading sits closer to its own cards than to the section above */
 .t-integrations .intsec + .intgrid { margin-top: calc(var(--s3) - var(--s5)); }
 
-/* the numbers at the top of a page: told apart by space alone, no vertical rules (the horizontal ones between sections stay) */
-.page .summary { gap: var(--s5); }
-.page .summary > div, .page .summary > div + div, .page .summary:has(> div:nth-child(4)) > div:nth-child(even) { border-left: 0; padding-left: 0; padding-right: 0; }
-.page .summary > div.tap button { padding-left: 0; padding-right: 0; }
-@media (max-width: 560px) {
-  .page .summary:has(> div:nth-child(4)) { gap: var(--s4) var(--s5); }
-  .page .summary:has(> div:nth-child(4)) > div:nth-child(n+3) { border-top: 0; }
-  .page .summary > div { padding-top: 0; padding-bottom: 0; }
-}
-/* tiles that are buttons line up with the plain ones */
-.page .summary > div.tap button { padding-top: 0; padding-bottom: 0; }
-.page .summary { margin-bottom: var(--s5); }
 
 /* month cells: the full "To-dos 3/4" where there is room, just "3/4" in a phone's narrow cells */
 .mtasks .mt-short { display: none; }
@@ -1762,3 +1745,21 @@ ul + .goal-input { margin-top: var(--s3); }
 /* diary on wide screens: the editor alone, at a width that reads like a page, with room to write */
 .diary-wide { max-width: 760px; }
 .diary-wide .ac-paper { min-height: max(320px, calc(100vh - 380px)); }
+
+/* the numbers at the top of a page: each on its own soft tile (no border, no shadow), so the totals read as one block apart from
+   the sections below. Label on top, number under it, the same in plain tiles and tappable ones. */
+.page .summary { border: 0; background: none; box-shadow: none; border-radius: 0; gap: var(--s2); margin-bottom: var(--s5); }
+.page .summary > div, .page .summary > div + div, .page .summary:has(> div:nth-child(4)) > div:nth-child(n) {
+  background: var(--surface-2); border: 0; border-radius: var(--r-m); padding: var(--s4); justify-content: flex-end;
+}
+.page .summary > div.tap, .page .summary:has(> div:nth-child(4)) > div.tap:nth-child(n) { padding: 0; } /* the button inside carries it */
+.page .summary > div.tap button { padding: var(--s4); justify-content: flex-end; border-radius: inherit; }
+.page .summary > div.tap button:hover { background: color-mix(in oklab, var(--fg) 4%, transparent); }
+@media (min-width: 561px) { .page .summary { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } } /* equal tiles */
+@media (max-width: 560px) {
+  .page .summary > div, .page .summary:has(> div:nth-child(4)) > div:nth-child(n), .page .summary > div.tap button { padding: var(--s3); }
+  .page .summary > div.tap, .page .summary:has(> div:nth-child(4)) > div.tap:nth-child(n) { padding: 0; }
+}
+
+/* spending: the goals start level with the categories beside them (the goals block no longer carries its card padding) */
+.t-expense .ex-budget > .budget { padding-top: 0; padding-bottom: 0; }
