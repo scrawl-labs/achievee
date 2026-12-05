@@ -1654,3 +1654,22 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
   /* spending on one column: the categories get the same divider as every other section */
   .t-expense .ex-layout > .ex-cats { border-top: 1px solid var(--line); padding-top: var(--s4); }
 }
+
+/* ===== Flat screens, second set: stats, workout, settings, integrations ===== */
+.t-stats .panel, .t-workout .panel, .t-workout .ac-list, .t-workout .ex-card, .t-settings .panel, .t-integrations .intslot, .t-integrations .intcard {
+  background: none; box-shadow: none; border: 0; border-radius: 0; padding-left: 0; padding-right: 0;
+}
+/* sections are split by a hairline above them, as on the other screens */
+.t-stats .panel, .t-workout .two .panel:not(.entry), .t-settings .panel + .panel { border-top: 1px solid var(--line); padding-top: var(--s4); }
+.t-settings .panel.set-me { padding-top: 0; }
+/* one heading level: the section names */
+.t-stats .panel > h3, .t-workout .panel > h3, .t-workout .sechead h3, .t-settings .panel > h3, .t-integrations .intsec, .t-workout .wtrend h3 {
+  font-size: 18px; font-weight: 800; color: var(--fg); letter-spacing: -.01em;
+}
+.t-workout .ac-list, .t-workout .ex-card { border-top: 1px solid var(--line); }
+.t-workout .ac-row__main { padding-left: 0; } /* no flag edge here: rows start at the page edge */
+/* integrations: each tool is a row in a list, the list split by hairlines */
+.t-integrations .intgrid { gap: 0 var(--s6); }
+.t-integrations .intslot { border-bottom: 1px solid var(--line); }
+.t-integrations .intsec { margin-top: var(--s6); }
+.t-integrations .intslot .intstate, .t-integrations .intslot .intform { padding-left: 0; padding-right: 0; }
