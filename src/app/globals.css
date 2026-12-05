@@ -1613,3 +1613,44 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
   .hm-cell .dnum { width: 22px; height: 22px; line-height: 22px; font-size: 12px; }
   .hm-head span { font-size: 12px; padding-bottom: var(--s2); }
 }
+
+/* ===== Flat screens: content on the page, lists split by hairlines, one heading level (spending, diary, schedule list) ===== */
+/* the numbers at the top of a page: no box, a hairline between them */
+.page .summary { border: 0; background: none; box-shadow: none; border-radius: 0; }
+.page .summary > div:first-child, .page .summary > div.tap:first-child button { padding-left: 0; }
+
+/* spending */
+.t-expense .ac-surface, .t-expense .panel, .t-expense .ac-list, .t-expense .ex-sum { background: none; box-shadow: none; border: 0; border-radius: 0; padding-left: 0; padding-right: 0; }
+.t-expense .ex-layout > .stack-l > * + * { border-top: 1px solid var(--line); padding-top: var(--s4); }
+.t-expense .ac-list { border-top: 1px solid var(--line); }
+.t-expense .ac-row__main { padding-left: 13px; }
+.t-expense .sechead h3, .t-expense .budget-head h4, .t-expense .ex-cats > h3 { font-size: 18px; font-weight: 800; color: var(--fg); letter-spacing: -.01em; }
+.t-expense .ex-cats { padding-top: 0; }
+.t-expense .item { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; padding-left: 0; padding-right: 0; }
+.t-expense .list.inc-list { gap: 0; }
+
+/* diary: the editor sits on the page, past entries are a list */
+.t-diary .panel.diary-editor { background: none; box-shadow: none; border: 0; border-radius: 0; padding: 0; }
+.t-diary .list { gap: 0; }
+.t-diary .ac-entry { background: none; box-shadow: none; border-radius: 0; border-bottom: 1px solid var(--line); }
+.t-diary .ac-entry__head { padding: var(--s3) 0; border-radius: 0; }
+/* the entry the editor is showing: its date in the accent, not a box or a bar (rows stay aligned) */
+.t-diary .ac-entry--current { box-shadow: none; }
+.t-diary .ac-entry--current .ac-entry__top b { color: var(--accent); }
+.t-diary .ac-entry__body { padding-left: 0; padding-right: 0; }
+
+/* schedule list: plain rows, a dot in the calendar's colour; own events are not filled any more */
+.t-google .agenda ul { gap: 0; }
+.t-google .agenda li a, .t-google .agenda li a.own, .t-google .agenda li a.own.plan, .t-google .agenda li a.gcal { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; color: var(--fg); padding: var(--s3) 0; }
+.t-google .agenda li a:hover { box-shadow: none; background: none; } .t-google .agenda li a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.t-google .agenda li a.own i { background: var(--accent); }
+.t-google .agenda li a.own.plan i { background: transparent; box-shadow: inset 0 0 0 2px var(--accent); }
+.t-google .agenda li a.own time, .t-google .agenda li a.own small, .t-google .agenda li a.own.plan time { color: var(--fg-2); }
+.t-google .agenda li a.gcal b { font-weight: 600; }
+.t-google .agenda .tkc { background: none; border-radius: 0; border-bottom: 1px solid var(--line); padding: var(--s3) 0; }
+@media (max-width: 860px) {
+  /* two-by-two numbers: both rows start at the page edge */
+  .page .summary > div:nth-child(odd), .page .summary > div.tap:nth-child(odd) button { padding-left: 0; }
+  /* spending on one column: the categories get the same divider as every other section */
+  .t-expense .ex-layout > .ex-cats { border-top: 1px solid var(--line); padding-top: var(--s4); }
+}

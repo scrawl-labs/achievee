@@ -158,7 +158,7 @@ function Main() {
       </aside>
       <ConfirmHost />
 
-      <main className={`page${tab === "google" ? " sched-page" : ""}`}>
+      <main className={`page t-${tab}${tab === "google" ? " sched-page" : ""}`}>
         <header className={`pagehead${tab === "google" ? " sched-head" : ""}`}>
           <h1>{title}</h1>
           {tab === "google" && <ScheduleBar mode={gmode} setMode={setGmode} onCalendars={() => setTab("integrations")} />}
