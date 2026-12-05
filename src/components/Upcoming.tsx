@@ -1,5 +1,5 @@
 "use client";
-import { Button, EventRow } from "@achievee/ui";
+import { Button } from "@achievee/ui";
 import { useEffect, useMemo, useState } from "react";
 import { addDays } from "@/lib/dates";
 import { todayStr } from "@/lib/clientTime";
@@ -37,7 +37,7 @@ export default function Upcoming({ onOpen }: { onOpen: (date: string, mode: "DAY
   return (
     <section className="upcoming" aria-labelledby="up-title">
       <div className="up-head">
-        <h4 id="up-title">{t("up.title")} <small>{t("up.sub")}</small></h4>
+        <h4 id="up-title">{t("up.title")}</h4>
         <Button variant="ghost" className="up-add" type="button" onClick={() => onOpen(today, "DAY", "appointment")}><Icon name="plus" size={14} />{t("up.add")}</Button>
       </div>
       {error && <p className="error">{t("common.loadFail")}</p>}
@@ -54,11 +54,12 @@ export default function Upcoming({ onOpen }: { onOpen: (date: string, mode: "DAY
             const own = eventSource(e) === "native";
             return (
               <li key={e.id}>
-                <EventRow tone={own ? "own" : "external"} color={own ? undefined : e.color}
-                  aria-label={`${e.title || t("common.untitled")} · ${t("up.open", { day: fmt.shortDay(e.date) })}`} onClick={() => onOpen(e.date, "DAY")}
-                  badge={t(d.key, { n: d.n ?? 0 })} badgeTone={d.key === "up.today" ? "now" : d.key === "up.tomorrow" ? "soon" : undefined}
-                  title={e.title || t("common.untitled")}
-                  meta={<time>{fmt.shortDay(e.date)} · {e.allDay ? t("common.allDay") : hhmm(e.startMin)}</time>} />
+                {/* when, the calendar's colour, what: a plain line, the day's count-down in the accent only when it is today */}
+                <button type="button" className="up-row" aria-label={`${e.title || t("common.untitled")} · ${t("up.open", { day: fmt.shortDay(e.date) })}`} onClick={() => onOpen(e.date, "DAY")}>
+                  <span className="up-when"><b className={d.key === "up.today" ? "now" : ""}>{t(d.key, { n: d.n ?? 0 })}</b><small>{e.allDay ? t("common.allDay") : hhmm(e.startMin)}</small></span>
+                  <i className="up-bar" style={own ? undefined : { background: e.color }} />
+                  <span className="up-what"><b>{e.title || t("common.untitled")}</b><small>{fmt.shortDay(e.date)}{own ? "" : ` · ${e.calendar}`}</small></span>
+                </button>
               </li>
             );
           })}

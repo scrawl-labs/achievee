@@ -164,19 +164,19 @@ function RowsDemo({ withDialog }: { withDialog?: boolean }) {
 /* ---------- data ---------- */
 const COLORS: { group: string; id: string; items: { name: string; light: string; dark: string; use: string }[] }[] = [
   { group: "바탕과 면", id: "surfaces", items: [
-    { name: "bg", light: "#f6f5f2", dark: "#0f0f0e", use: "페이지 바탕" },
-    { name: "surface", light: "#ffffff", dark: "#191918", use: "카드, 패널, 대화상자" },
-    { name: "surface-sunk", light: "#f0efeb", dark: "#242422", use: "칩, 타일, 눌린 버튼" },
-    { name: "line", light: "#e7e5e0", dark: "#2e2d2a", use: "카드 안 구분선" },
+    { name: "bg", light: "#ffffff", dark: "#000000", use: "페이지 바탕 (다크는 검정)" },
+    { name: "surface", light: "#ffffff", dark: "#1c1c1e", use: "카드, 패널, 대화상자" },
+    { name: "surface-sunk", light: "#f3f3f1", dark: "#2c2c2e", use: "칩, 타일, 눌린 버튼, 빈 꽃" },
+    { name: "line", light: "#ececea", dark: "#2a2a2d", use: "목록과 섹션 사이 구분선" },
   ] },
   { group: "글자", id: "ink", items: [
-    { name: "ink", light: "#1a1917", dark: "#efeee9", use: "본문, 숫자 · 17:1" },
-    { name: "ink-2", light: "#5c5a55", dark: "#a8a6a0", use: "분류, 요일, 보조 설명 · 6.9:1" },
-    { name: "ink-3", light: "#6b6861", dark: "#8d8a83", use: "개수, 시간, 안내 · 4.8:1" },
+    { name: "ink", light: "#141414", dark: "#f5f5f7", use: "본문, 숫자 · 18:1" },
+    { name: "ink-2", light: "#5c5c61", dark: "#aeaeb2", use: "분류, 요일, 보조 설명 · 6:1" },
+    { name: "ink-3", light: "#6e6e73", dark: "#98989d", use: "개수, 시간, 안내 · 4.6:1" },
   ] },
   { group: "행동과 상태", id: "action", items: [
-    { name: "accent", light: "#4a5bf0", dark: "#8b96ff", use: "주요 버튼, 선택, 링크" },
-    { name: "accent-soft", light: "#eceefe", dark: "#262a52", use: "고른 칩, 고른 날" },
+    { name: "accent", light: "#c4285f", dark: "#ff7aa8", use: "주요 버튼, 오늘, 링크, 한 일 체크 (로고 꽃 분홍)" },
+    { name: "accent-soft", light: "#ffe6ef", dark: "#3d1828", use: "고른 칩, 고른 날" },
     { name: "good", light: "#1a7d48", dark: "#5fd394", use: "필요, 저장됨, 수입" },
     { name: "danger", light: "#c9353b", dark: "#ff7b7f", use: "불필요, 삭제, 오류" },
   ] },

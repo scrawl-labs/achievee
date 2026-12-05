@@ -1,9 +1,6 @@
 "use client";
-import { Tag, TagRow } from "@achievee/ui";
 import type { MonthData, Stats } from "@/lib/types";
 import { todayStr } from "@/lib/clientTime";
-import { dow } from "@/lib/dates";
-import Summary from "./Summary";
 import Blob, { Confetti } from "./Blob";
 import { levelOf as level } from "@/lib/level";
 import { useI18n } from "./I18n";
@@ -55,68 +52,65 @@ export default function CalendarView({ ym, month, stats, sel, setSel, onDiary, o
   const woMin = dayWos.reduce((a, w) => a + w.minutes, 0);
   const daySpent = spent.filter((s) => s.date === sel).reduce((a, s) => a + s.amount, 0);
 
+  const isToday = sel === today;
+  const kv = (label: string, value: string | null, open: () => void) => (
+    <button type="button" className="kv" onClick={open}><span>{label}</span>{value ? <b>{value}</b> : <em>{t("home.log")}</em>}</button>
+  );
   return (
-    <>
-      <Summary items={[
-        [t("cal.rate"), stats ? `${Math.round(stats.rate * 100)}%` : "-"],
-        [t("cal.done"), stats ? `${stats.doneTotal} / ${stats.taskTotal}` : "-"],
-        [t("cal.streak"), stats ? t("cal.days", { n: stats.streak }) : "-"],
-      ]} />
-      <div className="workspace">
-        <Upcoming onOpen={onSchedule} />
-        <div className="cal">
-          <div className="cal-head">{MON_FIRST.map((d, i) => <span key={d} className={i === 5 ? "sat" : i === 6 ? "sun" : ""}>{fmt.weekdayShort(d)}</span>)}</div>
-          <div className="cal-grid">
-            {cells.map((d, i) => {
-              if (d === null) return <div key={i} className="cell empty" />;
-              const date = `${ym}-${String(d).padStart(2, "0")}`;
-              const v = data?.days[date];
-              const col = i % 7;
-              return (
-                <button key={i} className={`cell${date === sel ? " sel" : ""}${diaryDays.has(date) ? " has-diary" : ""}`} onClick={() => setSel(date)}>
-                  <span className={`dnum${col === 5 ? " sat" : col === 6 ? " sun" : ""}${date === today ? " today" : ""}`}>{d}</span>
-                  <span className="stamp">
-                    <Blob level={v ? level(v.done, v.total) : 0} label={v && v.total ? v.done : ""} />
-                    {date === sel && v && level(v.done, v.total) === 4 && <Confetti key={sel} />}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+    <div className="home">
+      <section className="hm-cal" aria-label={fmt.monthYear(ym)}>
+        {/* the month's numbers in one quiet line, not a row of cards */}
+        {stats && stats.taskTotal > 0 && <p className="hm-stat">{t("home.monthLine", { done: stats.doneTotal, total: stats.taskTotal, n: stats.streak })}</p>}
+        <div className="hm-head">{MON_FIRST.map((d, i) => <span key={d} className={i === 5 ? "sat" : i === 6 ? "sun" : ""}>{fmt.weekdayShort(d)}</span>)}</div>
+        <div className="hm-grid">
+          {cells.map((d, i) => {
+            if (d === null) return <div key={i} className="hm-cell empty" />;
+            const date = `${ym}-${String(d).padStart(2, "0")}`;
+            const v = data?.days[date];
+            const col = i % 7;
+            const lv = v ? level(v.done, v.total) : 0;
+            return (
+              <button key={i} className={`hm-cell${date === sel ? " sel" : ""}${date === today ? " today" : ""}${date > today ? " ahead" : ""}`} onClick={() => setSel(date)}
+                aria-label={`${fmt.monthDay(date)}${v && v.total ? ` · ${t("task.count", { done: v.done, total: v.total })}` : ""}`} aria-pressed={date === sel}>
+                <span className="stamp">
+                  <Blob level={lv} label={v && v.total ? v.done : ""} />
+                  {date === sel && lv === 4 && <Confetti key={sel} />}
+                </span>
+                <span className={`dnum${col === 5 ? " sat" : col === 6 ? " sun" : ""}`}>{d}</span>
+                {diaryDays.has(date) && <i className="hm-diary" aria-hidden="true" />}
+              </button>
+            );
+          })}
         </div>
+      </section>
 
-        <aside className="detail">
-          <h2>{fmt.monthDay(sel)} <small>{fmt.weekdayLong(dow(sel))}</small></h2>
-          <TodoList key={`todo${sel}`} date={sel} google={day?.tasks ?? []} label={sel === today ? t("todo.today") : t("todo.dayOf")} />
-          <GoalList key={`week${periodStartOf("week", sel)}`} scope="week" periodStart={periodStartOf("week", sel)} label={t("goal.week")} />
-          {day && day.eventList.length > 0 && (
+      {/* the chosen day's side, widest scope first: what is coming, this week, the day, then the long tail (connected tools) */}
+      <aside className="hm-side">
+        <Upcoming onOpen={onSchedule} />
+        <GoalList key={`week${periodStartOf("week", sel)}`} scope="week" periodStart={periodStartOf("week", sel)} label={t("goal.week")} />
+        <div className="hm-sec">
+          <TodoList key={`todo${sel}`} date={sel} google={day?.tasks ?? []} label={isToday ? t("todo.today") : t("home.todosOf", { d: fmt.monthDay(sel) })} />
+          {!isToday && day && day.eventList.length > 0 && (
             <ul className="events">
               {day.eventList.map((e, i) => <li key={i}><time>{e.time ?? t("common.allDay")}</time>{e.title || t("common.untitled")}</li>)}
             </ul>
           )}
-          {work && work.items.length > 0 && (
-            <section className="workday">
-              <h4>{t("int.workTitle")}</h4>
-              <WorkList items={work.items} />
-            </section>
-          )}
-          {/* the rest of the day at a glance; each tile opens where it is logged */}
-          <div className="dp-tiles">
-            <button type="button" onClick={() => onOpen("workout")}>
-              <small>{t("nav.workout")}</small>
-              <b>{dayWos.length ? `${dayWos.length > 1 ? t("wo.times", { n: dayWos.length }) : t(`wo.k.${dayWos[0].kind}` as Key)} ${t("foc.min", { m: woMin })}` : "–"}</b>
-            </button>
-            <button type="button" onClick={() => onOpen("expense")}><small>{t("cal.spent")}</small><b>{daySpent > 0 ? fmt.money(daySpent) : "–"}</b></button>
-            <button type="button" onClick={() => onOpen("workout")}><small>{t("in.water")}</small><b>{dayWater > 0 ? liters(dayWater) : "–"}</b></button>
-            <button type="button" onClick={() => onOpen("workout")}><small>{t("in.protein")}</small><b>{dayProtein > 0 ? `${dayProtein}g` : "–"}</b></button>
-          </div>
-          <button type="button" className="dp-diary" onClick={onDiary}>
-            <span className="dp-h"><h4>{t("nav.diary")}</h4><small>{note || emotions.length ? t("common.edit") : t("cal.writeDiary")} ›</small></span>
-            {emotions.length > 0 && <TagRow>{emotions.map((id) => <Tag key={id}>{wordText(id, emoLang(locale))}</Tag>)}</TagRow>}
-            {note && <span className="dp-note">{note}</span>}
-          </button>
-        </aside>
-      </div>
-    </>
+        </div>
+        <section className="hm-sec hm-log" aria-label={isToday ? t("home.logToday") : t("home.logOf", { d: fmt.monthDay(sel) })}>
+          <h4>{isToday ? t("home.logToday") : t("home.logOf", { d: fmt.monthDay(sel) })}</h4>
+          {kv(t("cal.spent"), daySpent > 0 ? fmt.money(daySpent) : null, () => onOpen("expense"))}
+          {kv(t("nav.workout"), dayWos.length ? `${dayWos.length > 1 ? t("wo.times", { n: dayWos.length }) : t(`wo.k.${dayWos[0].kind}` as Key)} ${t("foc.min", { m: woMin })}` : null, () => onOpen("workout"))}
+          {kv(t("in.water"), dayWater > 0 ? liters(dayWater) : null, () => onOpen("workout"))}
+          {kv(t("in.protein"), dayProtein > 0 ? `${dayProtein}g` : null, () => onOpen("workout"))}
+          {kv(t("nav.diary"), emotions.length ? emotions.map((id) => wordText(id, emoLang(locale))).join(", ") : note ? t("home.written") : null, onDiary)}
+        </section>
+        {work && work.items.length > 0 && (
+          <section className="hm-sec workday" aria-label={t("int.workTitle")}>
+            <div className="dp-h"><h4>{t("int.workTitle")}</h4><span className="dp-count">{work.items.length}</span></div>
+            <WorkList items={work.items} />
+          </section>
+        )}
+      </aside>
+    </div>
   );
 }
