@@ -1755,13 +1755,20 @@ ul + .goal-input { margin-top: var(--s3); }
 .t-diary .emodict-fam dl > div { background: none; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); padding: var(--s3) 0; }
 @media (max-width: 720px) { .t-diary .emodict-fam dl { grid-template-columns: minmax(0, 1fr); } }
 
-/* home on phones: what is coming first (a glance), then the month, then the rest of the side. The side panel's children join the page's column */
+/* home on phones: the first screen is the month alone, filling the space between the title (ends 64px down) and the tab bar
+   (65px tall with its line); the week rows share that height. Scrolling brings the side: upcoming, the week, the day. */
 @media (max-width: 860px) {
-  .home { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
-  .hm-side { display: contents; }
-  .hm-side > .upcoming { order: -1; }
-  .home:has(> .hm-side > .upcoming) > .hm-cal { border-top: 1px solid var(--line); padding-top: var(--s4); }
-  .hm-cal { padding-bottom: var(--s5); }
+  .home { gap: 0; }
+  .hm-cal { display: flex; flex-direction: column; height: calc(100svh - 64px - 65px - env(safe-area-inset-bottom)); min-height: 420px; padding-bottom: var(--s3); }
+  .hm-grid { flex: 1; grid-auto-rows: 1fr; min-height: 0; }
+  .hm-cell { justify-content: center; }
+  .hm-cell .stamp { width: clamp(40px, 6.2svh, 52px); height: clamp(40px, 6.2svh, 52px); }
+  .hm-side { border-top: 1px solid var(--line); padding-top: var(--s4); }
+}
+/* short phones (SE and the like): smaller flowers and tighter cells so every week still fits */
+@media (max-width: 860px) and (max-height: 700px) {
+  .hm-cell { padding: 2px 0; gap: 2px; }
+  .hm-cell .stamp { width: clamp(32px, 6svh, 40px); height: clamp(32px, 6svh, 40px); }
 }
 
 /* the dictionary's last row has no line of its own: the section below brings one */
