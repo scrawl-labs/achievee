@@ -20,6 +20,7 @@ import WorkoutView from "./WorkoutView";
 import { DEFAULT_GOALS, type IntakeKind } from "@/lib/intake";
 import ScheduleView, { ScheduleBar, type GMode } from "./ScheduleView";
 import CommandBar from "./CommandBar";
+import QuickAdd from "./QuickAdd";
 import Icon from "./Icon";
 import { askConfirm, ConfirmHost } from "./Confirm";
 import Logo from "./Logo";
@@ -184,6 +185,7 @@ function Main() {
         {tab === "workout" && <WorkoutView sel={sel} setSel={setSel} goal={workoutGoal} onGoal={changeGoal} intakeGoals={intakeGoals} onIntakeGoal={changeIntakeGoal} />}
         {tab === "expense" && <ExpenseView sel={sel} setSel={setSel} startDay={startDay} overrides={overrides} onOverride={changeOverride} />}
         </div>
+        {tab !== "diary" && <QuickAdd />}
       </main>
     </div>
   );

@@ -16,6 +16,7 @@ const P: Record<string, React.ReactNode> = {
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   search: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></>,
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  chat: <><path d="M5.5 5h13A2.5 2.5 0 0 1 21 7.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17h0A2.5 2.5 0 0 1 3 14.5v-7A2.5 2.5 0 0 1 5.5 5z" /><path d="M8 11h.01M12 11h.01M16 11h.01" /></>,
 };
 
 export type IconName = keyof typeof P;

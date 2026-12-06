@@ -8,6 +8,7 @@ export const ZH = {
   "account.signOut": "登出", "account.language": "語言",
   "theme.label": "外觀", "theme.system": "跟隨系統", "theme.light": "淺色", "theme.dark": "深色",
   "common.today": "今天", "common.yesterday": "昨天", "common.prev": "上一個", "common.next": "下一個", "common.save": "儲存", "common.add": "新增",
+  "qa.open": "用文字記錄", "qa.min": " 分鐘", "qa.title": "用文字記錄", "qa.ph": "例：午餐 牛肉麵 150元、健身 1 小時、週五下午3點 看牙醫", "qa.hint": "支出、收入、運動、待辦和行程，像說話一樣寫下來就好。", "qa.send": "讀取", "qa.reading": "讀取中…", "qa.none": "找不到可以記錄的內容。請一起寫上金額、時間或做了什麼。", "qa.saveN": "儲存 {n} 筆", "qa.saved": "已儲存 {n} 筆。", "qa.fail": "無法讀取。請稍後再試。", "qa.saveFail": "有 {n} 筆沒有儲存。請再試一次。", "qa.off": "用文字記錄尚未設定。", "qa.busy": "請求太多了，請稍後再試。", "qa.remove": "移除：{text}", "qa.again": "再寫一則", "qa.privacy": "你輸入的文字會傳送給 Anthropic（Claude）讀取。按下儲存之前不會儲存任何內容。", "qa.untitled": "（無備註）",
   "common.close": "關閉", "common.edit": "編輯", "common.cancel": "取消", "inc.income": "收入", "inc.balance": "剩餘", "inc.new": "新增收入", "inc.addAria": "新增收入", "inc.empty": "還沒有收入", "inc.startDay": "支出月份起始日", "inc.startHint": "從這一天起算，到下個月的前一天為一個月。", "inc.day": "{n} 日",
   "inc.payTitle": "依月份指定發薪日", "inc.startOf": "{m} 起始日", "inc.payReset": "恢復預設（{n} 日）", "inc.payHint": "若因週末或假日提早發薪，請在此指定當月起始日。只會改變該月。",
   "rem.turnOn": "晚上 9 點提醒我", "rem.turnOff": "晚上 9 點提醒：已開啟（關閉）", "rem.needInstall": "加入主畫面後即可收到提醒。", "rem.denied": "瀏覽器設定已封鎖通知。",
