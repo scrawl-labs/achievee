@@ -173,7 +173,7 @@ export default function EmotionStats({ ym }: { ym?: string }) {
         </section>
       )}
       <EmotionContext />
-      <p className="muted">{t("emo.statsMin")}</p>
+      <small className="muted estats-foot">{t("emo.statsMin")}</small>
     </div>
   );
 }

@@ -486,12 +486,7 @@ button.mcell:hover { background: var(--surface-2); } .mcell.sel { background: co
   box-shadow: 0 6px 16px -8px rgb(0 0 0 / .35); opacity: 0; translate: 6px 4px; transition: opacity .25s, translate .25s; }
 .bori-fab-hint.on { opacity: 1; translate: 0 0; }
 @keyframes bori-bob { 50% { translate: 0 -4px; } }
-@media (min-width: 861px) { body:has(textarea:focus, input:focus) .bori-fab { opacity: 0; visibility: hidden; transition: opacity .15s, visibility 0s .15s; } }
-/* phones: Mallow is not floating over the diary but sits in the page, between the editor and the list, with its line */
-@media (max-width: 860px) {
-  .bori-fab { position: static; justify-content: flex-end; pointer-events: auto; }
-  .bori-fab-hint { opacity: 1; translate: 0 0; cursor: pointer; pointer-events: auto; }
-}
+body:has(textarea:focus, input:focus) .bori-fab { opacity: 0; visibility: hidden; transition: opacity .15s, visibility 0s .15s; }
 @media (max-width: 860px) { .bori-fab { right: 14px; bottom: calc(64px + 14px + env(safe-area-inset-bottom)); } .bori-fab-btn { width: 56px; height: 56px; } }
 @media (prefers-reduced-motion: reduce) { .bori-fab-btn { animation: none; } }
 
@@ -1690,10 +1685,10 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
   .mtasks .mt-short { display: inline; }
   .mtasks .check { width: 10px; height: 10px; }
 }
-/* phones: the tab bar is always on top of the page, Mallow included */
+/* phones: the tab bar is always on top of the page; Mallow floats just above it, bottom right */
 @media (max-width: 860px) {
   .side { z-index: 50; }
-  .bori-fab { z-index: auto; }
+  .page.t-diary { padding-bottom: calc(96px + 72px); } /* the last lines can scroll clear of Mallow */
 }
 
 /* ===== Diary on phones: the date picker, a day card, and a full-screen editor ===== */
@@ -1759,3 +1754,19 @@ ul + .goal-input { margin-top: var(--s3); }
 .t-diary .emodict-fam dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s6); row-gap: 0; }
 .t-diary .emodict-fam dl > div { background: none; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); padding: var(--s3) 0; }
 @media (max-width: 720px) { .t-diary .emodict-fam dl { grid-template-columns: minmax(0, 1fr); } }
+
+/* home on phones: what is coming first (a glance), then the month, then the rest of the side. The side panel's children join the page's column */
+@media (max-width: 860px) {
+  .home { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .hm-side { display: contents; }
+  .hm-side > .upcoming { order: -1; }
+  .home:has(> .hm-side > .upcoming) > .hm-cal { border-top: 1px solid var(--line); padding-top: var(--s4); }
+  .hm-cal { padding-bottom: var(--s5); }
+}
+
+/* the dictionary's last row has no line of its own: the section below brings one */
+.t-diary .emodict-fam dl > div:last-child, .t-diary .emodict-fam dl > div:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+@media (max-width: 720px) { .t-diary .emodict-fam dl > div:nth-last-child(2):nth-child(odd) { border-bottom: 1px solid var(--line); } }
+
+/* "patterns get clearer with more entries" closes the notes of the section above it: one line apart, not a section apart */
+.estats > .estats-foot { display: block; margin-top: calc(var(--s2) - var(--s5)); }
