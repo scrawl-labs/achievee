@@ -59,7 +59,7 @@ export default function IntegrationsView({ googleReturn = null }: { googleReturn
           </div>
           {c
             ? <Button variant="quiet" type="submit" onClick={() => disconnect(provider)}>{t("int.disconnect")}</Button>
-            : <Button type="submit" aria-expanded={open === provider} onClick={() => setOpen(open === provider ? null : provider)}>{t("int.connect")}</Button>}
+            : <Button type="submit" aria-expanded={open === provider} onClick={() => setOpen(open === provider ? null : provider)}>{open === provider ? t("common.cancel") : t("int.connect")}</Button>}
         </div>
         {c && work && (
           <div className="intstate">

@@ -25,7 +25,8 @@
 
 /* Base -------------------------------------------------------------- */
 * { box-sizing: border-box; margin: 0; }
-body { background: var(--bg); color: var(--fg); font: 400 14px/1.5 var(--font); letter-spacing: -0.01em; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+body { background: var(--bg); color: var(--fg); font: 400 14px/1.5 var(--font); letter-spacing: -0.01em; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; 
+  word-break: keep-all; overflow-wrap: break-word; /* Korean breaks between words, not inside one; a long token (a URL) still wraps */ }
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 a { color: inherit; text-decoration: none; }
 button { cursor: pointer; background: none; border: 0; text-align: left; }
@@ -62,7 +63,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .nav button:hover { background: var(--surface); color: var(--fg); }
 .nav button.on { background: var(--surface-2); color: var(--fg); font-weight: 600; }
 .account { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: 0 var(--s3); }
-.page { padding: var(--s6) var(--s6) var(--s7); max-width: 1240px; width: 100%; }
+.page { padding: var(--s6) var(--s6) var(--s7); max-width: 1240px; width: 100%; overflow-x: clip; } /* nothing (a burst of confetti on the last column) pushes the screen sideways */
 .pagehead { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s5); }
 /* ‹ Today › as one control */
 .datenav { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-s); overflow: hidden; flex: none; }
@@ -778,7 +779,7 @@ body:has(textarea:focus, input:focus) .bori-fab { opacity: 0; visibility: hidden
 .intslot { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); }
 .intslot .intcard { border: 0; background: none; }
 .intcard { display: flex; flex-direction: row; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); }
-.intcard.soon { opacity: .6; }
+.intcard.soon > * { opacity: .6; } /* the card stays a card; only what is on it is faded */
 .intbody { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .intbody b { font-size: 15px; }
 .intbody small { line-height: 1.45; overflow-wrap: anywhere; }
@@ -1351,7 +1352,7 @@ details.period[open] summary { margin-bottom: var(--s2); }
 :root { --shadow-surface: var(--ac-shadow-surface); --shadow-float: var(--ac-shadow-float); }
 
 /* surfaces */
-.summary, .cal, .detail, .panel, .tlbox, .mgrid, .upcoming, .intslot, .ex-sum, .ex-card, .emodict-src, .nudge, .bd-launch, .item {
+.summary, .cal, .detail, .panel, .tlbox, .mgrid, .upcoming, .intslot, .intcard.soon, .ex-sum, .ex-card, .emodict-src, .nudge, .bd-launch, .item {
   border: 0; box-shadow: var(--shadow-surface);
 }
 .cmd, .dp-pop, .composer, .more-sheet { border: 0; box-shadow: var(--shadow-float); }
@@ -1777,3 +1778,11 @@ ul + .goal-input { margin-top: var(--s3); }
 
 /* "patterns get clearer with more entries" closes the notes of the section above it: one line apart, not a section apart */
 .estats > .estats-foot { display: block; margin-top: calc(var(--s2) - var(--s5)); }
+
+/* narrow phones (SE): the day / week / month / list switch gives up width so "pick calendars" and the Google logo stay on screen */
+@media (max-width: 380px) {
+  .sched-head .sched-bar { gap: var(--s2); }
+  .sched-head .sched-bar .ac-tabs--segment { min-width: 0; grid-auto-columns: minmax(0, 1fr); }
+  .sched-head .sched-bar .ac-tabs--segment .ac-tab { min-width: 0; padding-left: 0; padding-right: 0; }
+  .sched-actions .ac-btn--sm { padding-left: var(--s2); padding-right: var(--s2); }
+}
