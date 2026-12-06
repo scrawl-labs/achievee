@@ -1,24 +1,28 @@
 "use client";
 import { FAMILIES, emoLang, wordsOfFamily } from "@/lib/emotions";
+import { useState } from "react";
+import { Chip, ChipRow } from "@achievee/ui";
 import { useI18n } from "./I18n";
 
-/** Browse every emotion word grouped by family, with a one-line description. Credits the research that inspired it. */
+/** Browse the emotion words one family at a time (chips pick the family), each with a one-line description. Credits the research that inspired it. */
 export default function EmotionDictionary() {
   const { t, locale } = useI18n();
   const lang = emoLang(locale);
+  const [fam, setFam] = useState(FAMILIES[0].id);
+  const f = FAMILIES.find((x) => x.id === fam) ?? FAMILIES[0];
   return (
     <div className="emodict">
       <p className="muted emodict-intro">{t("emo.dictIntro")}</p>
-      {FAMILIES.map((f) => (
-        <section key={f.id} className="emodict-fam">
-          <h3>{f[lang]}</h3>
-          <dl>
-            {wordsOfFamily(f.id).map((w) => (
-              <div key={w.id}><dt>{w[lang][0]}</dt><dd>{w[lang][1]}</dd></div>
-            ))}
-          </dl>
-        </section>
-      ))}
+      <ChipRow scroll className="emodict-chips" role="group" aria-label={t("emo.dictTab")}>
+        {FAMILIES.map((x) => <Chip key={x.id} selected={x.id === fam} onClick={() => setFam(x.id)}>{x[lang]}</Chip>)}
+      </ChipRow>
+      <section className="emodict-fam" aria-label={f[lang]}>
+        <dl>
+          {wordsOfFamily(f.id).map((w) => (
+            <div key={w.id}><dt>{w[lang][0]}</dt><dd>{w[lang][1]}</dd></div>
+          ))}
+        </dl>
+      </section>
 
       <section className="emodict-src">
         <h3>{t("emo.sourceTitle")}</h3>
