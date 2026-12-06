@@ -6,6 +6,7 @@ import { periodOf, periodStart, type StartOverrides } from "@/lib/period";
 import Icon from "./Icon";
 import Summary from "./Summary";
 import { useI18n } from "./I18n";
+import { dayLabel } from "@/lib/dayLabel";
 import { useApi } from "./useApi";
 import DatePicker from "./DatePicker";
 import { askConfirm } from "./Confirm";
@@ -208,7 +209,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
             <div className="ex-days">
               {(allDays ? days : days.slice(0, DAYS_SHOWN)).map((d) => (
                 <div key={d.date}>
-                  <DayHeader day={`${fmt.monthDay(d.date)} (${fmt.weekdayShort(dow(d.date))})`} total={`−${fmt.money(sum(d.rows))}`} />
+                  <DayHeader day={dayLabel(d.date, todayStr(), fmt, { today: t("common.today"), yesterday: t("common.yesterday") })} total={`−${fmt.money(sum(d.rows))}`} />
                   <List className="ex-card">
                     {d.rows.map((r) => editId === r.id ? (
                       <form className="panel entry" key={r.id} onSubmit={saveEdit}>

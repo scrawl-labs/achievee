@@ -8,7 +8,8 @@ import { useI18n } from "./I18n";
 import { useApi } from "./useApi";
 import Icon from "./Icon";
 import { askConfirm } from "./Confirm";
-import { Button, Field, IconButton, List, ListRow, Select, Tabs } from "@achievee/ui";
+import { Button, DayHeader, Field, IconButton, List, ListRow, Select, Tabs } from "@achievee/ui";
+import { dayLabel } from "@/lib/dayLabel";
 import Summary from "./Summary";
 import DatePicker from "./DatePicker";
 import BodyLog from "./BodyLog";
@@ -35,6 +36,12 @@ export default function WorkoutView({ sel, setSel, goal, onGoal, intakeGoals, on
   const monthRows = rows.filter((r) => r.date >= month && r.date < nextMonth);
   const w = tally(rows, week, weekEnd), m = tally(rows, month, nextMonth);
   const today = todayStr();
+  // the month's sessions under one heading per day, newest day first
+  const byDay = [...monthRows].sort((a, b) => b.date.localeCompare(a.date)).reduce<[string, WorkoutRow[]][]>((out, r) => {
+    const last = out[out.length - 1];
+    if (last && last[0] === r.date) last[1].push(r); else out.push([r.date, [r]]);
+    return out;
+  }, []);
 
   const [mode, setMode] = useState<"log" | "intake" | "body">("log");
   const [open, setOpen] = useState(false);
@@ -103,8 +110,12 @@ export default function WorkoutView({ sel, setSel, goal, onGoal, intakeGoals, on
           <section>
             <div className="sechead"><h3>{t("exp.history")}</h3></div>
             {monthRows.length === 0 && <p className="muted">{t("wo.empty")}</p>}
-            <List className="ex-card" hidden={monthRows.length === 0}>
-              {monthRows.map((r) => editId === r.id ? (
+            <div className="ex-days" hidden={monthRows.length === 0}>
+            {byDay.map(([date, rows]) => (
+            <div key={date}>
+            <DayHeader day={dayLabel(date, today, fmt, { today: t("common.today"), yesterday: t("common.yesterday") })} total={dur(rows.reduce((n, r) => n + r.minutes, 0))} />
+            <List className="ex-card">
+              {rows.map((r) => editId === r.id ? (
                 <form className="panel entry" key={r.id} onSubmit={save}>
                   <DatePicker value={draft.date} onChange={(d) => setDraft({ ...draft, date: d })} />
                   {kindSelect(draft.kind, (k) => setDraft({ ...draft, kind: k }))}
@@ -116,7 +127,7 @@ export default function WorkoutView({ sel, setSel, goal, onGoal, intakeGoals, on
                   </div>
                 </form>
               ) : (
-                <ListRow key={r.id} title={t(kindKey(r.kind))} meta={r.memo ? `${fmt.monthDay(r.date)} · ${r.memo}` : fmt.monthDay(r.date)} amount={dur(r.minutes)}
+                <ListRow key={r.id} title={t(kindKey(r.kind))} meta={r.memo || undefined} amount={dur(r.minutes)}
                   open={openRow === r.id} onClick={() => setOpenRow(openRow === r.id ? null : r.id)}
                   actions={<>
                     <IconButton label={t("common.edit")} icon={<Icon name="edit" size={16} />} type="button" onClick={() => { setEditId(r.id); setDraft({ date: r.date, kind: r.kind, minutes: String(r.minutes), memo: r.memo }); }} />
@@ -124,6 +135,9 @@ export default function WorkoutView({ sel, setSel, goal, onGoal, intakeGoals, on
                   </>} />
               ))}
             </List>
+            </div>
+            ))}
+            </div>
           </section>
         </div>
 

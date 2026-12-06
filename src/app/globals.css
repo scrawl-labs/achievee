@@ -1786,3 +1786,18 @@ ul + .goal-input { margin-top: var(--s3); }
   .sched-head .sched-bar .ac-tabs--segment .ac-tab { min-width: 0; padding-left: 0; padding-right: 0; }
   .sched-actions .ac-btn--sm { padding-left: var(--s2); padding-right: var(--s2); }
 }
+
+/* day headings over a list (spending, workouts): the date reads first — "오늘 · 12월 6일 (일)" — the day's total beside it, quieter */
+.ac-dayhead { padding: var(--s4) 0 var(--s2); font-size: 15px; line-height: 20px; font-weight: 700; color: var(--fg); align-items: baseline; }
+.ac-dayhead > span + span { font-size: 13px; font-weight: 600; color: var(--fg-3); }
+.ex-days > div:first-child .ac-dayhead { padding-top: var(--s3); }
+
+/* phones: inputs at 16px, so iOS does not zoom the page in when one is focused (it does for anything smaller) */
+@media (max-width: 860px) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea:not(.ac-paper) { font-size: 16px !important; }
+}
+
+/* phones: the day / week / month / list switch may give up width before the actions beside it run off the screen */
+@media (max-width: 860px) {
+  .sched-head .sched-bar .ac-tabs--segment { min-width: 0; grid-auto-columns: minmax(0, 1fr); }
+}

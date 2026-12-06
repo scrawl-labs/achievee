@@ -7,7 +7,7 @@ export const ZH = {
   "account.deleteConfirm": "要永久刪除你的日記與支出資料並登出嗎？此動作無法復原。",
   "account.signOut": "登出", "account.language": "語言",
   "theme.label": "外觀", "theme.system": "跟隨系統", "theme.light": "淺色", "theme.dark": "深色",
-  "common.today": "今天", "common.prev": "上一個", "common.next": "下一個", "common.save": "儲存", "common.add": "新增",
+  "common.today": "今天", "common.yesterday": "昨天", "common.prev": "上一個", "common.next": "下一個", "common.save": "儲存", "common.add": "新增",
   "common.close": "關閉", "common.edit": "編輯", "common.cancel": "取消", "inc.income": "收入", "inc.balance": "剩餘", "inc.new": "新增收入", "inc.addAria": "新增收入", "inc.empty": "還沒有收入", "inc.startDay": "支出月份起始日", "inc.startHint": "從這一天起算，到下個月的前一天為一個月。", "inc.day": "{n} 日",
   "inc.payTitle": "依月份指定發薪日", "inc.startOf": "{m} 起始日", "inc.payReset": "恢復預設（{n} 日）", "inc.payHint": "若因週末或假日提早發薪，請在此指定當月起始日。只會改變該月。",
   "rem.turnOn": "晚上 9 點提醒我", "rem.turnOff": "晚上 9 點提醒：已開啟（關閉）", "rem.needInstall": "加入主畫面後即可收到提醒。", "rem.denied": "瀏覽器設定已封鎖通知。",

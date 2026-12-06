@@ -11,7 +11,7 @@ import { HTML_LANG, fromAcceptLanguage, isCurrency, isLocale } from "@/lib/i18n"
 export const metadata: Metadata = { title: "Achievee", appleWebApp: { capable: true, title: "Achievee", statusBarStyle: "default" } };
 export const viewport: Viewport = {
   width: "device-width", initialScale: 1, colorScheme: "dark light",
-  themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#0e0f11" }, { media: "(prefers-color-scheme: light)", color: "#f6f6f7" }], // status bar / title bar of the installed app
+  themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#000000" }, { media: "(prefers-color-scheme: light)", color: "#ffffff" }], // status bar / title bar of the installed app
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -22,7 +22,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const session = await getSession();
   return (
     <html lang={HTML_LANG[locale]} suppressHydrationWarning>
-      <head><link rel="preload" href="/fonts/Wordmark-Achievee.woff2" as="font" type="font/woff2" crossOrigin="anonymous" /><script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("achievee:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}` }} /></head>
+      <head><link rel="preload" href="/fonts/Wordmark-Achievee.woff2" as="font" type="font/woff2" crossOrigin="anonymous" /><script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("achievee:theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);var c=t==="dark"?"#000000":"#ffffff";document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=c})})}}catch(e){}` }} /></head>
       <body><Providers session={session} locale={locale} currency={isCurrency(savedCurrency) ? savedCurrency : undefined}>{children}</Providers></body>
     </html>
   );
