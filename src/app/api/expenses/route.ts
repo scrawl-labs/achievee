@@ -27,8 +27,8 @@ export async function POST(req: Request) {
   if (!YMD.test(date) || !category || !Number.isInteger(amount) || amount <= 0 || amount > 1_000_000_000) return bad("bad input");
   const u = await getUser();
   if (!u) return unauthorized();
-  await expenses.add(u.id, date, String(category).slice(0, 20), String(memo ?? "").slice(0, 100), amount, need !== false);
-  return NextResponse.json({ ok: true });
+  const id = await expenses.add(u.id, date, String(category).slice(0, 20), String(memo ?? "").slice(0, 100), amount, need !== false);
+  return NextResponse.json({ ok: true, id });
 }
 
 export async function PATCH(req: Request) {

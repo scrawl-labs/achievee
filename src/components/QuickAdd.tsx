@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { todayStr } from "@/lib/clientTime";
 import { dayLabel } from "@/lib/dayLabel";
 import type { Key } from "@/lib/i18n";
-import { QUICK_TEXT_MAX, type QuickItem, type QuickType, saveRequest } from "@/lib/quickAdd";
+import { QUICK_TEXT_MAX, type QuickItem, type QuickType, saveRequest, undoUrl } from "@/lib/quickAdd";
 import Icon from "./Icon";
 import { useI18n } from "./I18n";
 import { invalidate, useApi } from "./useApi";
@@ -12,142 +12,183 @@ import { invalidate, useApi } from "./useApi";
 const TYPE_LABEL: Record<QuickType, Key> = {
   todo: "cmd.t.todo", expense: "nav.expense", income: "inc.income", workout: "nav.workout", event: "stats.events",
 };
+const EXAMPLES: readonly Key[] = ["qa.ex1", "qa.ex2", "qa.ex3"];
+const TOAST_MS = 6000;
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const post = (url: string, body: unknown) =>
+  fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+type Saved = { type: QuickType; id: number };
+type Toast = { saved: Saved[]; state: "shown" | "undoing" | "undone" | "undoFail" };
 
 /**
- * "Log by typing": a floating button on every tab (the diary has Mallow there instead). One sentence goes to
- * /api/quick, which only reads it; the records come back as a preview, and Save sends each through the same
- * endpoint as its regular form. Nothing is saved before Save.
+ * Quick log: a floating "Log" button on every tab (the diary keeps Mallow there). Two steps in one sheet:
+ * write a sentence → /api/quick reads it (nothing saved) → "Log these?" with the records → each is saved through
+ * its regular endpoint. Then the sheet closes and a toast offers Undo for a few seconds.
  */
 export default function QuickAdd() {
   const { t, fmt } = useI18n();
   const { data: avail } = useApi<{ on: boolean }>("/api/quick");
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
+  const [sent, setSent] = useState(""); // the sentence the preview came from, put back by "Rewrite"
   const [items, setItems] = useState<QuickItem[]>([]);
   const [note, setNote] = useState("");
-  const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [err, setErr] = useState("");
   const [busy, setBusy] = useState<"read" | "save" | null>(null);
+  const [toast, setToast] = useState<Toast | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+  const confirming = items.length > 0;
 
-  useEffect(() => { if (open) box.current?.focus(); }, [open]);
+  useEffect(() => { if (open && !confirming) box.current?.focus(); }, [open, confirming]);
   useEffect(() => {
     if (!open) return;
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !busy) setOpen(false); };
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [open, busy]);
+  useEffect(() => {
+    if (!toast || toast.state === "undoing") return;
+    const id = window.setTimeout(() => setToast(null), toast.state === "shown" ? TOAST_MS : 2500);
+    return () => window.clearTimeout(id);
+  }, [toast]);
 
   if (!avail?.on) return null;
   const today = todayStr();
   const words = { today: t("common.today"), yesterday: t("common.yesterday") };
 
-  const read = async () => {
-    const s = text.trim();
+  const start = () => { setErr(""); setOpen(true); };
+  const close = () => { if (!busy) setOpen(false); };
+
+  const read = async (raw = text) => {
+    const s = raw.trim();
     if (!s || busy) return;
-    setBusy("read"); setMsg(null); setNote("");
+    setBusy("read"); setErr(""); setNote("");
     try {
-      const r = await fetch("/api/quick", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: s, today }) });
-      if (!r.ok) {
-        setMsg({ kind: "err", text: t(r.status === 503 ? "qa.off" : r.status === 429 ? "qa.busy" : "qa.fail") });
-        return;
-      }
+      const r = await post("/api/quick", { text: s, today });
+      if (!r.ok) { setErr(t(r.status === 503 ? "qa.off" : r.status === 429 ? "qa.busy" : "qa.fail")); return; }
       const j = (await r.json()) as { items: QuickItem[]; note: string };
-      setItems((prev) => [...prev, ...j.items]);
-      setNote(j.note);
-      if (j.items.length) setText("");
-      else setMsg({ kind: "err", text: j.note || t("qa.none") });
+      if (!j.items.length) { setErr(j.note || t("qa.none")); return; }
+      setItems(j.items); setNote(j.note); setSent(s); setText("");
     } catch {
-      setMsg({ kind: "err", text: t("qa.fail") });
+      setErr(t("qa.fail"));
     } finally {
       setBusy(null);
     }
   };
 
+  const rewrite = () => { setItems([]); setNote(""); setErr(""); setText(sent); };
+  const drop = (i: number) => {
+    const rest = items.filter((_, j) => j !== i);
+    if (rest.length) setItems(rest); else rewrite();
+  };
+
   const save = async () => {
     if (!items.length || busy) return;
-    setBusy("save"); setMsg(null);
-    const left: QuickItem[] = [];
+    setBusy("save"); setErr("");
+    const saved: Saved[] = [], left: QuickItem[] = [];
     for (const it of items) {
       const { url, body } = saveRequest(it);
-      const ok = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.ok, () => false);
-      if (!ok) left.push(it);
+      const id = await post(url, body).then(async (r) => (r.ok ? ((await r.json()) as { id?: unknown }).id : null), () => null);
+      if (typeof id === "number") saved.push({ type: it.type, id }); else left.push(it);
     }
-    const saved = items.length - left.length;
-    if (saved) invalidate("/api/");
-    setItems(left); setNote("");
-    setMsg(left.length ? { kind: "err", text: t("qa.saveFail", { n: left.length }) } : { kind: "ok", text: t("qa.saved", { n: saved }) });
     setBusy(null);
-    box.current?.focus();
+    if (saved.length) { invalidate("/api/"); setToast({ saved, state: "shown" }); }
+    if (left.length) { setItems(left); setErr(t("qa.saveFail", { n: left.length })); return; }
+    setItems([]); setNote(""); setSent(""); setOpen(false);
+  };
+
+  const undo = async () => {
+    if (!toast || toast.state !== "shown") return;
+    setToast({ ...toast, state: "undoing" });
+    const results = await Promise.all(toast.saved.map((s) => fetch(undoUrl(s.type, s.id), { method: "DELETE" }).then((r) => r.ok, () => false)));
+    invalidate("/api/");
+    setToast({ ...toast, state: results.every(Boolean) ? "undone" : "undoFail" });
   };
 
   const title = (it: QuickItem): string => {
     switch (it.type) {
       case "expense": case "income": return fmt.money(it.amount);
-      case "workout": return `${t(`wo.k.${it.kind}` as Key)} · ${it.minutes}${t("qa.min")}`;
+      case "workout": return `${t(`wo.k.${it.kind}` as Key)} ${it.minutes}${t("qa.min")}`;
       default: return it.text;
     }
   };
   const detail = (it: QuickItem): string => {
     const day = dayLabel(it.date, today, fmt, words);
     switch (it.type) {
-      case "expense": return [day, t(`cat.${it.category}` as Key), it.text].filter(Boolean).join(" · ");
-      case "income": case "workout": return [day, it.text].filter(Boolean).join(" · ");
+      case "expense": return [it.text, t(`cat.${it.category}` as Key), day].filter(Boolean).join(" · ");
+      case "income": case "workout": return [it.text, day].filter(Boolean).join(" · ");
       case "event": return `${day} · ${clock(it.startMin)}–${clock(it.endMin)}`;
       default: return day;
     }
   };
 
-  const close = () => { if (!busy) setOpen(false); };
-
   return (
     <>
-      <div className={`qa-fab${open ? " hidden" : ""}`}>
-        <button type="button" className="qa-fab-btn" onClick={() => { setMsg(null); setOpen(true); }} aria-label={t("qa.open")} title={t("qa.open")}>
-          <Icon name="chat" size={24} />
+      <div className={`qa-fab${open ? " hidden" : ""}${toast ? " lifted" : ""}`}>
+        <button type="button" className="qa-fab-btn" onClick={start} aria-label={t("qa.open")}>
+          <Icon name="edit" size={20} /><span>{t("qa.fab")}</span>
         </button>
       </div>
+
+      {toast && (
+        <div className="qa-toast" role="status">
+          <span>{toast.state === "undone" ? t("qa.undone") : toast.state === "undoFail" ? t("qa.undoFail") : t("qa.saved", { n: toast.saved.length })}</span>
+          {(toast.state === "shown" || toast.state === "undoing") && (
+            <button type="button" onClick={() => void undo()} disabled={toast.state === "undoing"}>{t("qa.undo")}</button>
+          )}
+        </div>
+      )}
+
       {open && createPortal(
         <div className="qa-dim" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-          <section className="qa-sheet" role="dialog" aria-modal="true" aria-labelledby="qa-title">
+          <section className={`qa-sheet${confirming ? " confirm" : ""}`} role="dialog" aria-modal="true" aria-labelledby="qa-title">
             <header className="qa-head">
-              <h2 id="qa-title">{t("qa.title")}</h2>
+              <h2 id="qa-title">{t(confirming ? "qa.confirm" : "qa.title")}</h2>
               <button type="button" className="qa-x" onClick={close} aria-label={t("common.close")}><Icon name="close" /></button>
             </header>
 
-            {items.length > 0 && (
-              <ul className="qa-items">
-                {items.map((it, i) => (
-                  <li key={i} className={`qa-item qa-${it.type}`}>
-                    <span className="qa-tag">{t(TYPE_LABEL[it.type])}</span>
-                    <div className="qa-main">
-                      <strong>{title(it) || t("qa.untitled")}</strong>
-                      <small>{detail(it)}</small>
-                    </div>
-                    <button type="button" className="qa-x" disabled={!!busy} onClick={() => setItems(items.filter((_, j) => j !== i))}
-                      aria-label={t("qa.remove", { text: title(it) })}><Icon name="close" size={18} /></button>
-                  </li>
-                ))}
-              </ul>
+            {confirming ? (
+              <>
+                <ul className="qa-items">
+                  {items.map((it, i) => (
+                    <li key={i} className="qa-item">
+                      <span className="qa-tag">{t(TYPE_LABEL[it.type])}</span>
+                      <div className="qa-main">
+                        <strong>{title(it) || t("qa.untitled")}</strong>
+                        <small>{detail(it)}</small>
+                      </div>
+                      <button type="button" className="qa-x" disabled={!!busy} onClick={() => drop(i)}
+                        aria-label={t("qa.remove", { text: title(it) })}><Icon name="close" size={18} /></button>
+                    </li>
+                  ))}
+                </ul>
+                {note && <p className="qa-note">{note}</p>}
+                {err && <p className="qa-err" role="alert">{err}</p>}
+                <div className="qa-actions">
+                  <button type="button" className="ac-btn" onClick={rewrite} disabled={!!busy}>{t("qa.rewrite")}</button>
+                  <button type="button" className="ac-btn ac-btn--primary" onClick={() => void save()} disabled={!!busy}>{t("qa.saveN", { n: items.length })}</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <form className={`qa-form${busy === "read" ? " reading" : ""}`} onSubmit={(e) => { e.preventDefault(); void read(); }}>
+                  <textarea ref={box} rows={2} value={text} maxLength={QUICK_TEXT_MAX} placeholder={t("qa.ph")} aria-label={t("qa.title")}
+                    readOnly={busy === "read"} onChange={(e) => { setText(e.target.value); setErr(""); }}
+                    onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void read(); } }} />
+                  <button type="submit" className="qa-send" disabled={!text.trim() || !!busy} aria-label={busy === "read" ? t("qa.reading") : t("qa.send")}>
+                    {busy === "read" ? <span className="qa-spin" aria-hidden="true" /> : <Icon name="send" size={20} />}
+                  </button>
+                </form>
+                {err ? <p className="qa-err" role="alert">{err}</p> : busy === "read" ? <p className="qa-note">{t("qa.reading")}</p> : (
+                  <div className="qa-ex">
+                    {EXAMPLES.map((k) => (
+                      <button key={k} type="button" onClick={() => { setText(t(k)); box.current?.focus(); }}>{t(k)}</button>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
-            {note && items.length > 0 && <p className="qa-note">{note}</p>}
-            {msg && <p className={`qa-msg ${msg.kind}`} role="status">{msg.text}</p>}
-            {!items.length && !msg && <p className="qa-hint">{t("qa.hint")}</p>}
-
-            <form className="qa-form" onSubmit={(e) => { e.preventDefault(); void read(); }}>
-              <textarea ref={box} rows={2} value={text} maxLength={QUICK_TEXT_MAX} placeholder={t("qa.ph")} aria-label={t("qa.title")}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void read(); } }} />
-              <button type="submit" className={`ac-btn${items.length ? "" : " ac-btn--primary"}`} disabled={!text.trim() || !!busy}>
-                {busy === "read" ? t("qa.reading") : t("qa.send")}
-              </button>
-            </form>
-            {items.length > 0 && (
-              <button type="button" className="ac-btn ac-btn--primary qa-save" onClick={() => void save()} disabled={!!busy}>
-                {t("qa.saveN", { n: items.length })}
-              </button>
-            )}
-            <small className="qa-privacy">{t("qa.privacy")}</small>
           </section>
         </div>,
         document.body,

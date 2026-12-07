@@ -23,8 +23,8 @@ export async function POST(req: Request) {
   if (!YMD.test(date) || !validKind(kind) || !validMinutes(minutes)) return bad("bad input");
   const u = await getUser();
   if (!u) return unauthorized();
-  await workouts.add(u.id, date, kind, minutes, String(memo ?? "").slice(0, 200));
-  return NextResponse.json({ ok: true });
+  const id = await workouts.add(u.id, date, kind, minutes, String(memo ?? "").slice(0, 200));
+  return NextResponse.json({ ok: true, id });
 }
 
 export async function PATCH(req: Request) {

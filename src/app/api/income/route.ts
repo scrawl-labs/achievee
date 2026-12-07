@@ -21,8 +21,8 @@ export async function POST(req: Request) {
   if (!YMD.test(date) || !validAmount(amount)) return bad("bad input");
   const u = await getUser();
   if (!u) return unauthorized();
-  await income.add(u.id, date, String(memo ?? "").slice(0, 100), amount);
-  return NextResponse.json({ ok: true });
+  const id = await income.add(u.id, date, String(memo ?? "").slice(0, 100), amount);
+  return NextResponse.json({ ok: true, id });
 }
 
 export async function PATCH(req: Request) {

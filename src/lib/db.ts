@@ -153,9 +153,10 @@ export const expenses = {
       WHERE "user"=${user} AND date BETWEEN ${a} AND ${b} ORDER BY date DESC, id DESC`) as ExpenseRow[];
     return rows.map((r) => ({ ...r, memo: decrypt(r.memo) }));
   },
-  async add(user: string, date: string, category: string, memo: string, amount: number, need: boolean) {
+  async add(user: string, date: string, category: string, memo: string, amount: number, need: boolean): Promise<number> {
     const s = await sql();
-    await s`INSERT INTO expense ("user", date, category, memo, amount, need) VALUES (${user}, ${date}, ${category}, ${encrypt(memo)}, ${amount}, ${need ? 1 : 0})`;
+    const [r] = (await s`INSERT INTO expense ("user", date, category, memo, amount, need) VALUES (${user}, ${date}, ${category}, ${encrypt(memo)}, ${amount}, ${need ? 1 : 0}) RETURNING id`) as { id: number }[];
+    return r.id;
   },
   async update(user: string, id: number, f: { date: string; category: string; memo: string; amount: number; need: boolean }) {
     const s = await sql();
@@ -184,9 +185,10 @@ export const income = {
       WHERE "user"=${user} AND date >= ${from} AND date < ${to} ORDER BY date DESC, id DESC`) as IncomeRow[];
     return rows.map((r) => ({ ...r, memo: decrypt(r.memo) }));
   },
-  async add(user: string, date: string, memo: string, amount: number) {
+  async add(user: string, date: string, memo: string, amount: number): Promise<number> {
     const s = await sql();
-    await s`INSERT INTO income ("user", date, memo, amount) VALUES (${user}, ${date}, ${encrypt(memo)}, ${amount})`;
+    const [r] = (await s`INSERT INTO income ("user", date, memo, amount) VALUES (${user}, ${date}, ${encrypt(memo)}, ${amount}) RETURNING id`) as { id: number }[];
+    return r.id;
   },
   async update(user: string, id: number, f: { date: string; memo: string; amount: number }) {
     const s = await sql();
@@ -285,9 +287,10 @@ export const workouts = {
       WHERE "user"=${user} AND date >= ${from} AND date < ${to} ORDER BY date DESC, id DESC`) as WorkoutRow[];
     return rows.map((r) => ({ ...r, memo: decrypt(r.memo) }));
   },
-  async add(user: string, date: string, kind: string, minutes: number, memo: string) {
+  async add(user: string, date: string, kind: string, minutes: number, memo: string): Promise<number> {
     const s = await sql();
-    await s`INSERT INTO workout ("user", date, kind, minutes, memo) VALUES (${user}, ${date}, ${kind}, ${minutes}, ${encrypt(memo)})`;
+    const [r] = (await s`INSERT INTO workout ("user", date, kind, minutes, memo) VALUES (${user}, ${date}, ${kind}, ${minutes}, ${encrypt(memo)}) RETURNING id`) as { id: number }[];
+    return r.id;
   },
   async update(user: string, id: number, f: { date: string; kind: string; minutes: number; memo: string }) {
     const s = await sql();

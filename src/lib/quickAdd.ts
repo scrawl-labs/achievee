@@ -136,16 +136,21 @@ export function toResult(raw: unknown, today: string): QuickResult {
   return { items, note: clip(raw.note, 200) };
 }
 
+const LIST_URL: Record<QuickType, string> = { todo: "/api/todos", expense: "/api/expenses", income: "/api/income", workout: "/api/workouts", event: "/api/native-events" };
+
 /** Where a record is saved: the same endpoint and body as the regular form for that kind. */
 export function saveRequest(it: QuickItem): { url: string; body: Record<string, unknown> } {
   switch (it.type) {
-    case "todo": return { url: "/api/todos", body: { date: it.date, text: it.text } };
-    case "expense": return { url: "/api/expenses", body: { date: it.date, category: it.category, memo: it.text, amount: it.amount, need: it.need } };
-    case "income": return { url: "/api/income", body: { date: it.date, memo: it.text, amount: it.amount } };
-    case "workout": return { url: "/api/workouts", body: { date: it.date, kind: it.kind, minutes: it.minutes, memo: it.text } };
-    case "event": return { url: "/api/native-events", body: { date: it.date, startMin: it.startMin, endMin: it.endMin, title: it.text, kind: "appointment" } };
+    case "todo": return { url: LIST_URL.todo, body: { date: it.date, text: it.text } };
+    case "expense": return { url: LIST_URL.expense, body: { date: it.date, category: it.category, memo: it.text, amount: it.amount, need: it.need } };
+    case "income": return { url: LIST_URL.income, body: { date: it.date, memo: it.text, amount: it.amount } };
+    case "workout": return { url: LIST_URL.workout, body: { date: it.date, kind: it.kind, minutes: it.minutes, memo: it.text } };
+    case "event": return { url: LIST_URL.event, body: { date: it.date, startMin: it.startMin, endMin: it.endMin, title: it.text, kind: "appointment" } };
   }
 }
+
+/** Taking a just-saved record back ("Undo"): the DELETE its regular list uses. */
+export const undoUrl = (type: QuickType, id: number): string => `${LIST_URL[type]}?id=${id}`;
 
 /** The tab that shows a record, so the preview can offer "go see it". */
 export const QUICK_TAB: Record<QuickType, "calendar" | "expense" | "workout" | "google"> = {

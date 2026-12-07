@@ -33,7 +33,7 @@ export const PRIVACY: Record<Locale, LegalDoc> = {
         "Every database request is limited to your own account ID, access to production systems is restricted to the developer, and Achievee requests read-only Google permissions only.",
       ] },
       { h: "Sharing", p: [
-        "We do not share your data with third parties, except infrastructure providers that process it for us: Vercel (hosting) and Neon (database). If you use “Log by typing”, the sentence you type is sent to Anthropic (Claude) only to be read into records; Anthropic does not use it to train its models. Humans do not read your data unless you ask for support, it is required by law, or it is needed to protect security.",
+        "We do not share your data with third parties, except infrastructure providers that process it for us: Vercel (hosting) and Neon (database). If you use “Quick log”, the sentence you type is sent to Anthropic (Claude) only to be read into records; Anthropic does not use it to train its models. Humans do not read your data unless you ask for support, it is required by law, or it is needed to protect security.",
       ] },
       { h: "Retention and deletion", p: [
         "You can delete everything we store about you at any time with “Delete my data” inside the app. You can also revoke Achievee's access at https://myaccount.google.com/permissions. Without access, no Google data is read.",
@@ -65,7 +65,7 @@ export const PRIVACY: Record<Locale, LegalDoc> = {
         "모든 데이터베이스 요청은 이용자 본인의 계정 ID로 제한되고, 운영 시스템 접근은 개발자 본인으로 제한하며, Achievee는 읽기 전용 Google 권한만 요청합니다.",
       ] },
       { h: "제3자 제공", p: [
-        "이용자의 정보를 제3자에게 제공하지 않습니다. 다만 저희를 대신해 정보를 처리하는 인프라 업체인 Vercel(호스팅)과 Neon(데이터베이스)을 이용합니다. ‘말로 기록하기’를 쓰면, 적은 문장은 기록으로 바꾸기 위해서만 Anthropic(Claude)에 보내지며 Anthropic은 이를 모델 학습에 쓰지 않습니다. 이용자가 지원을 요청하거나, 법령상 필요하거나, 보안 보호에 필요한 경우를 제외하고 사람이 이용자의 정보를 열람하지 않습니다.",
+        "이용자의 정보를 제3자에게 제공하지 않습니다. 다만 저희를 대신해 정보를 처리하는 인프라 업체인 Vercel(호스팅)과 Neon(데이터베이스)을 이용합니다. ‘빠른 기록’을 쓰면, 적은 문장은 기록으로 바꾸기 위해서만 Anthropic(Claude)에 보내지며 Anthropic은 이를 모델 학습에 쓰지 않습니다. 이용자가 지원을 요청하거나, 법령상 필요하거나, 보안 보호에 필요한 경우를 제외하고 사람이 이용자의 정보를 열람하지 않습니다.",
       ] },
       { h: "보관 및 삭제", p: [
         "앱 안의 “내 데이터 삭제”로 저희가 저장한 모든 정보를 언제든 삭제할 수 있습니다. https://myaccount.google.com/permissions 에서 Achievee의 접근 권한을 취소할 수도 있으며, 권한이 없으면 Google 정보를 읽지 않습니다.",
@@ -97,7 +97,7 @@ export const PRIVACY: Record<Locale, LegalDoc> = {
         "すべてのデータベース要求はご自身のアカウント ID に限定され、本番システムへのアクセスは開発者本人に限られ、Achievee は読み取り専用の Google 権限のみを要求します。",
       ] },
       { h: "第三者提供", p: [
-        "ユーザーの情報を第三者に提供しません。ただし、当社に代わって情報を処理するインフラ事業者として Vercel（ホスティング）と Neon（データベース）を利用します。「文章で記録」を使うと、入力した文章は記録に変換するためだけに Anthropic（Claude）へ送信され、Anthropic はそれをモデルの学習に使用しません。サポートをご依頼いただいた場合、法令上必要な場合、セキュリティ保護に必要な場合を除き、人がユーザーの情報を閲覧することはありません。",
+        "ユーザーの情報を第三者に提供しません。ただし、当社に代わって情報を処理するインフラ事業者として Vercel（ホスティング）と Neon（データベース）を利用します。「クイック記録」を使うと、入力した文章は記録に変換するためだけに Anthropic（Claude）へ送信され、Anthropic はそれをモデルの学習に使用しません。サポートをご依頼いただいた場合、法令上必要な場合、セキュリティ保護に必要な場合を除き、人がユーザーの情報を閲覧することはありません。",
       ] },
       { h: "保管と削除", p: [
         "アプリ内の「データを削除」から、当社が保存したすべての情報をいつでも削除できます。https://myaccount.google.com/permissions で Achievee のアクセス権を取り消すこともでき、権限がなければ Google の情報は読み取られません。",
@@ -129,7 +129,7 @@ export const PRIVACY: Record<Locale, LegalDoc> = {
         "Cada consulta a la base de datos se limita a tu propio ID de cuenta, el acceso a los sistemas de producción está restringido al desarrollador, y Achievee solo solicita permisos de Google de solo lectura.",
       ] },
       { h: "Compartir datos", p: [
-        "No compartimos tus datos con terceros, salvo los proveedores de infraestructura que los procesan por nosotros: Vercel (alojamiento) y Neon (base de datos). Si usas «Registrar escribiendo», la frase que escribes se envía a Anthropic (Claude) solo para convertirla en registros; Anthropic no la usa para entrenar sus modelos. Ninguna persona lee tus datos, salvo que solicites soporte, lo exija la ley o sea necesario para proteger la seguridad.",
+        "No compartimos tus datos con terceros, salvo los proveedores de infraestructura que los procesan por nosotros: Vercel (alojamiento) y Neon (base de datos). Si usas «Registro rápido», la frase que escribes se envía a Anthropic (Claude) solo para convertirla en registros; Anthropic no la usa para entrenar sus modelos. Ninguna persona lee tus datos, salvo que solicites soporte, lo exija la ley o sea necesario para proteger la seguridad.",
       ] },
       { h: "Conservación y eliminación", p: [
         "Puedes eliminar todo lo que guardamos sobre ti en cualquier momento con “Eliminar mis datos” dentro de la app. También puedes revocar el acceso de Achievee en https://myaccount.google.com/permissions; sin acceso, no se lee ningún dato de Google.",
