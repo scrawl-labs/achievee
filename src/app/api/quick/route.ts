@@ -33,12 +33,11 @@ export async function POST(req: Request) {
   }
 
   try {
-    const res = await claude().beta.messages.create({
-      model: "claude-opus-5-5",
+    // Haiku: a short extraction, read often, so the fast low-cost model at low effort (room left for its thinking).
+    const res = await claude().messages.create({
+      model: "claude-haiku-5-5",
       max_tokens: 4096,
       output_config: { effort: "low", format: { type: "json_schema", schema: QUICK_SCHEMA as unknown as Record<string, unknown> } },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
       system: QUICK_SYSTEM,
       messages: [{ role: "user", content: quickPrompt(text.trim(), today) }],
     });
