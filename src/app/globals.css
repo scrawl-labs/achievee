@@ -1865,3 +1865,7 @@ body:has(textarea:focus, input:focus) .qa-fab { opacity: 0; visibility: hidden; 
 }
 @keyframes qa-sheet { from { translate: 0 24px; opacity: .6; } }
 @media (prefers-reduced-motion: reduce) { .qa-sheet, .qa-toast { animation: none; } .qa-spin { animation-duration: 2s; } }
+
+/* day lists (spending, exercise): each row's amount or time lines up with the day total above it, at the right edge */
+.ex-days .ac-row__main { padding-right: 0; }
+.t-workout .ex-days .ac-row { border-left: 0; } /* no flag edge on exercise rows: names line up with the day heading */
