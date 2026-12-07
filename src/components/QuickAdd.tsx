@@ -4,22 +4,24 @@ import { createPortal } from "react-dom";
 import { todayStr } from "@/lib/clientTime";
 import { dayLabel } from "@/lib/dayLabel";
 import type { Key } from "@/lib/i18n";
-import { QUICK_TEXT_MAX, type QuickItem, type QuickType, saveRequest, undoUrl } from "@/lib/quickAdd";
+import { liters } from "@/lib/intake";
+import { QUICK_TEXT_MAX, type QuickItem, type QuickType, saveRequest, undoRequest } from "@/lib/quickAdd";
 import Icon from "./Icon";
 import { useI18n } from "./I18n";
 import { invalidate, useApi } from "./useApi";
 
-const TYPE_LABEL: Record<QuickType, Key> = {
+const TYPE_LABEL: Record<Exclude<QuickType, "intake">, Key> = {
   todo: "cmd.t.todo", expense: "nav.expense", income: "inc.income", workout: "nav.workout", event: "stats.events",
 };
+const tagOf = (it: QuickItem): Key => (it.type === "intake" ? (it.kind === "water" ? "in.water" : "in.protein") : TYPE_LABEL[it.type]);
 const EXAMPLES: readonly Key[] = ["qa.ex1", "qa.ex2", "qa.ex3"];
 const TOAST_MS = 6000;
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const post = (url: string, body: unknown) =>
   fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
-type Saved = { type: QuickType; id: number };
-type Toast = { saved: Saved[]; state: "shown" | "undoing" | "undone" | "undoFail" };
+type Saved = NonNullable<ReturnType<typeof undoRequest>>;
+type Toast = { n: number; saved: Saved[]; state: "shown" | "undoing" | "undone" | "undoFail" };
 
 /**
  * Quick log: a floating "Log" button on every tab (the diary keeps Mallow there). Two steps in one sheet:
@@ -87,13 +89,15 @@ export default function QuickAdd() {
     if (!items.length || busy) return;
     setBusy("save"); setErr("");
     const saved: Saved[] = [], left: QuickItem[] = [];
+    let n = 0;
     for (const it of items) {
       const { url, body } = saveRequest(it);
-      const id = await post(url, body).then(async (r) => (r.ok ? ((await r.json()) as { id?: unknown }).id : null), () => null);
-      if (typeof id === "number") saved.push({ type: it.type, id }); else left.push(it);
+      const res = await post(url, body).then(async (r) => (r.ok ? ((await r.json()) as { id?: unknown }) : null), () => null);
+      const undo = res && undoRequest(it, typeof res.id === "number" ? res.id : null);
+      if (!res) left.push(it); else { n++; if (undo) saved.push(undo); }
     }
     setBusy(null);
-    if (saved.length) { invalidate("/api/"); setToast({ saved, state: "shown" }); }
+    if (n) { invalidate("/api/"); setToast({ n, saved, state: "shown" }); }
     if (left.length) { setItems(left); setErr(t("qa.saveFail", { n: left.length })); return; }
     setItems([]); setNote(""); setSent(""); setOpen(false);
   };
@@ -101,7 +105,7 @@ export default function QuickAdd() {
   const undo = async () => {
     if (!toast || toast.state !== "shown") return;
     setToast({ ...toast, state: "undoing" });
-    const results = await Promise.all(toast.saved.map((s) => fetch(undoUrl(s.type, s.id), { method: "DELETE" }).then((r) => r.ok, () => false)));
+    const results = await Promise.all(toast.saved.map((u) => (u.body ? post(u.url, u.body) : fetch(u.url, { method: u.method })).then((r) => r.ok, () => false)));
     invalidate("/api/");
     setToast({ ...toast, state: results.every(Boolean) ? "undone" : "undoFail" });
   };
@@ -110,6 +114,7 @@ export default function QuickAdd() {
     switch (it.type) {
       case "expense": case "income": return fmt.money(it.amount);
       case "workout": return `${t(`wo.k.${it.kind}` as Key)} ${it.minutes}${t("qa.min")}`;
+      case "intake": return it.kind === "water" ? liters(it.amount) : `${it.amount}g`;
       default: return it.text;
     }
   };
@@ -133,8 +138,8 @@ export default function QuickAdd() {
 
       {toast && (
         <div className="qa-toast" role="status">
-          <span>{toast.state === "undone" ? t("qa.undone") : toast.state === "undoFail" ? t("qa.undoFail") : t("qa.saved", { n: toast.saved.length })}</span>
-          {(toast.state === "shown" || toast.state === "undoing") && (
+          <span>{toast.state === "undone" ? t("qa.undone") : toast.state === "undoFail" ? t("qa.undoFail") : t("qa.saved", { n: toast.n })}</span>
+          {toast.saved.length > 0 && (toast.state === "shown" || toast.state === "undoing") && (
             <button type="button" onClick={() => void undo()} disabled={toast.state === "undoing"}>{t("qa.undo")}</button>
           )}
         </div>
@@ -153,7 +158,7 @@ export default function QuickAdd() {
                 <ul className="qa-items">
                   {items.map((it, i) => (
                     <li key={i} className="qa-item">
-                      <span className="qa-tag">{t(TYPE_LABEL[it.type])}</span>
+                      <span className="qa-tag">{t(tagOf(it))}</span>
                       <div className="qa-main">
                         <strong>{title(it) || t("qa.untitled")}</strong>
                         <small>{detail(it)}</small>

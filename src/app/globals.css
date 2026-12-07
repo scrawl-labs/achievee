@@ -1852,7 +1852,7 @@ body:has(textarea:focus, input:focus) .qa-fab { opacity: 0; visibility: hidden; 
 
 .qa-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
 .qa-item { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s1) var(--s3) var(--s4); background: var(--surface-2); border-radius: 16px; }
-.qa-tag { flex: none; min-width: 40px; text-align: center; font-size: 12px; line-height: 16px; font-weight: 700; padding: 4px 8px; border-radius: 999px; background: var(--bg); color: var(--fg-2); }
+.qa-tag { flex: none; min-width: 56px; text-align: center; font-size: 12px; line-height: 16px; font-weight: 700; padding: 4px 8px; border-radius: 999px; background: var(--bg); color: var(--fg-2); }
 .qa-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .qa-main strong { font-size: 16px; line-height: 22px; font-weight: 700; overflow-wrap: anywhere; }
 .qa-main small { font-size: 13px; line-height: 18px; color: var(--fg-3); overflow-wrap: anywhere; }

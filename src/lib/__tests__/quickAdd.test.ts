@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hhmm, quickPrompt, saveRequest, toItem, toResult } from "../quickAdd";
+import { hhmm, quickPrompt, saveRequest, toItem, toResult, undoRequest } from "../quickAdd";
 
 const today = "2026-12-06"; // a Sunday
 const row = (o: Record<string, unknown>) => ({ type: "todo", date: today, text: "", amount: null, category: null, need: null, kind: null, minutes: null, start: null, end: null, ...o });
@@ -76,5 +76,29 @@ describe("saveRequest", () => {
     expect(saveRequest({ type: "workout", date: today, text: "", kind: "run", minutes: 30 }).url).toBe("/api/workouts");
     expect(saveRequest({ type: "income", date: today, text: "월급", amount: 3000000 }).url).toBe("/api/income");
     expect(saveRequest({ type: "todo", date: today, text: "장보기" })).toEqual({ url: "/api/todos", body: { date: today, text: "장보기" } });
+  });
+});
+
+describe("intake", () => {
+  it("keeps water in ml and protein in grams within the day limits", () => {
+    expect(toItem(row({ type: "intake", kind: "water", amount: 2000 }), today)).toEqual({ type: "intake", date: today, kind: "water", amount: 2000 });
+    expect(toItem(row({ type: "intake", kind: "protein", amount: 72 }), today)).toEqual({ type: "intake", date: today, kind: "protein", amount: 72 });
+    expect(toItem(row({ type: "intake", kind: "protein", amount: 5000 }), today)).toBeNull();
+    expect(toItem(row({ type: "intake", kind: "coffee", amount: 1 }), today)).toBeNull();
+  });
+  it("adds to the day total, and undoes by taking the same amount off", () => {
+    const it = { type: "intake", date: today, kind: "water", amount: 500 } as const;
+    expect(saveRequest(it)).toEqual({ url: "/api/intake", body: { date: today, kind: "water", delta: 500 } });
+    expect(undoRequest(it, null)).toEqual({ url: "/api/intake", method: "POST", body: { date: today, kind: "water", delta: -500 } });
+  });
+});
+
+describe("undoRequest", () => {
+  it("deletes records by the id their save returned", () => {
+    expect(undoRequest({ type: "expense", date: today, text: "", amount: 1, category: "other", need: true }, 41)).toEqual({ url: "/api/expenses?id=41", method: "DELETE" });
+    expect(undoRequest({ type: "todo", date: today, text: "x" }, 7)).toEqual({ url: "/api/todos?id=7", method: "DELETE" });
+  });
+  it("has nothing to undo without an id", () => {
+    expect(undoRequest({ type: "todo", date: today, text: "x" }, null)).toBeNull();
   });
 });

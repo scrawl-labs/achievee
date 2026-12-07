@@ -1,5 +1,6 @@
 import { addDays, dow, isYmd } from "./dates";
 import { CATEGORIES, type Category } from "./i18n";
+import { INTAKE_MAX, type IntakeKind, isIntakeKind } from "./intake";
 import { MIN_EVENT_MINUTES } from "./nativeEvents";
 import { TODO_TEXT_MAX } from "./todosUi";
 import { WORKOUT_KINDS, type WorkoutKind } from "./workout";
@@ -18,9 +19,10 @@ export type QuickItem =
   | { type: "expense"; date: string; text: string; amount: number; category: Category; need: boolean }
   | { type: "income"; date: string; text: string; amount: number }
   | { type: "workout"; date: string; text: string; kind: WorkoutKind; minutes: number }
-  | { type: "event"; date: string; text: string; startMin: number; endMin: number };
+  | { type: "event"; date: string; text: string; startMin: number; endMin: number }
+  | { type: "intake"; date: string; kind: IntakeKind; amount: number };
 export type QuickType = QuickItem["type"];
-export const QUICK_TYPES: readonly QuickType[] = ["todo", "expense", "income", "workout", "event"];
+export const QUICK_TYPES: readonly QuickType[] = ["todo", "expense", "income", "workout", "event", "intake"];
 
 /** One flat row per record, every field present (null when it does not apply): the form strict structured outputs require. */
 const nullable = (type: "string" | "integer" | "boolean") => ({ type: [type, "null"] });
@@ -62,8 +64,9 @@ Types:
 - workout: exercise done. kind = one of ${WORKOUT_KINDS.join(", ")} (run = running, jogging; walk = walking; gym = weights, fitness, pilates, crossfit; yoga; bike = cycling, spinning; swim; hike = hiking, climbing; other = anything else). minutes = duration in minutes; if none is given, use a typical session length for that exercise. text = details worth keeping (distance, place) or "".
 - event: something at a set time (appointment, meeting, class, reservation). start and end as HH:MM, 24-hour; "3시"/"3pm" in the afternoon sense unless the context says morning. If no end is given, end = start + 1 hour. text = title.
 - todo: anything to do without a set time ("~하기", "~해야 함", reminders). text = the task, short.
+- intake: water drunk or protein eaten; it is added to that day's total. kind = water (amount in ml: "2L" = 2000, "500ml" = 500, a cup or glass = 250) or protein (amount in grams; add listed parts up: "12+30+20+10" = 72). At most one item per kind for a day. text = "".
 
-Dates: today's date and weekday are given with the note. Resolve 오늘/어제/내일/모레/그저께, weekdays ("금요일" = the coming one, or today if today is that day; "지난 금요일" = the past one) and month-day forms to YYYY-MM-DD. With no date: past spending, income and workouts are today; todos and events are today unless the wording points to the future.
+Dates: today's date and weekday are given with the note. Resolve 오늘/어제/내일/모레/그저께, weekdays ("금요일" = the coming one, or today if today is that day; "지난 금요일" = the past one) and month-day forms to YYYY-MM-DD. With no date: past spending, income, workouts and intake are today; todos and events are today unless the wording points to the future.
 
 Unused fields are null. Keep the user's language in text. note: one short sentence in the user's language, only when something could not be recorded or was guessed in a way the user should check (e.g. "운동 시간이 없어서 30분으로 넣었어요"); otherwise "".`;
 
@@ -122,6 +125,11 @@ export function toItem(r: unknown, today: string): QuickItem | null {
       const end = end0 !== null && end0 - start >= MIN_EVENT_MINUTES ? end0 : Math.min(start + 60, 1440);
       return { type: "event", date, text, startMin: start, endMin: end };
     }
+    case "intake": {
+      if (!isIntakeKind(r.kind)) return null;
+      const amount = posInt(r.amount, INTAKE_MAX[r.kind]);
+      return amount === null ? null : { type: "intake", date, kind: r.kind, amount };
+    }
     default: return null;
   }
 }
@@ -136,7 +144,7 @@ export function toResult(raw: unknown, today: string): QuickResult {
   return { items, note: clip(raw.note, 200) };
 }
 
-const LIST_URL: Record<QuickType, string> = { todo: "/api/todos", expense: "/api/expenses", income: "/api/income", workout: "/api/workouts", event: "/api/native-events" };
+const LIST_URL: Record<QuickType, string> = { todo: "/api/todos", expense: "/api/expenses", income: "/api/income", workout: "/api/workouts", event: "/api/native-events", intake: "/api/intake" };
 
 /** Where a record is saved: the same endpoint and body as the regular form for that kind. */
 export function saveRequest(it: QuickItem): { url: string; body: Record<string, unknown> } {
@@ -146,13 +154,16 @@ export function saveRequest(it: QuickItem): { url: string; body: Record<string, 
     case "income": return { url: LIST_URL.income, body: { date: it.date, memo: it.text, amount: it.amount } };
     case "workout": return { url: LIST_URL.workout, body: { date: it.date, kind: it.kind, minutes: it.minutes, memo: it.text } };
     case "event": return { url: LIST_URL.event, body: { date: it.date, startMin: it.startMin, endMin: it.endMin, title: it.text, kind: "appointment" } };
+    case "intake": return { url: LIST_URL.intake, body: { date: it.date, kind: it.kind, delta: it.amount } };
   }
 }
 
-/** Taking a just-saved record back ("Undo"): the DELETE its regular list uses. */
-export const undoUrl = (type: QuickType, id: number): string => `${LIST_URL[type]}?id=${id}`;
-
-/** The tab that shows a record, so the preview can offer "go see it". */
-export const QUICK_TAB: Record<QuickType, "calendar" | "expense" | "workout" | "google"> = {
-  todo: "calendar", expense: "expense", income: "expense", workout: "workout", event: "google",
-};
+/**
+ * Taking a just-saved record back ("Undo"). Records with an id: the DELETE their regular list uses.
+ * Intake is a day total with no row of its own, so the same amount is taken off again.
+ * The id comes from the save response; null when the save gave none (then only intake can be undone).
+ */
+export function undoRequest(it: QuickItem, id: number | null): { url: string; method: "DELETE" | "POST"; body?: Record<string, unknown> } | null {
+  if (it.type === "intake") return { url: LIST_URL.intake, method: "POST", body: { date: it.date, kind: it.kind, delta: -it.amount } };
+  return id === null ? null : { url: `${LIST_URL[it.type]}?id=${id}`, method: "DELETE" };
+}
