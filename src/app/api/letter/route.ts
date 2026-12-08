@@ -5,8 +5,7 @@ import { growth, letters, settings } from "@/lib/db";
 import { bad, unauthorized } from "@/lib/api";
 import { computeGrowth } from "@/lib/growth";
 import { LOCALES, type Locale, defaultCurrency, isCurrency, makeFormat } from "@/lib/i18n";
-import { emoLang, wordText } from "@/lib/emotions";
-import { LETTER_SCHEMA, LETTER_SYSTEM, letterPrompt, monthEnded, monthWords, toPages } from "@/lib/letter";
+import { LETTER_SCHEMA, LETTER_SYSTEM, emotionFacts, letterPrompt, monthEnded, toPages } from "@/lib/letter";
 import { createRateLimiter } from "@/lib/searchRateLimit";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +20,8 @@ const claude = () => (client ??= new Anthropic());
 
 /**
  * POST { ym, locale } → { pages } — Mallow's letter for a month that has ended. Written once (kept, and written
- * again only in another language). Claude sees the month's counts and emotion words, never diary text.
+ * again only in another language). It is mostly about the month's feelings: Claude sees the emotion words picked
+ * (and when), plus the month's counts, never diary text.
  */
 export async function POST(req: Request) {
   const u = await getUser();
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
   const [input, cur] = await Promise.all([growth.upTo(u.id, ym), settings.currency(u.id)]);
   const g = computeGrowth(input, ym);
   const fmt = makeFormat(lang, isCurrency(cur) ? cur : defaultCurrency(lang));
-  const words = monthWords(input.diary, ym).slice(0, 8).map(([id, n]) => [wordText(id, emoLang(lang)), n] as [string, number]);
+  const feelings = emotionFacts(input.diary, new Set(input.workouts.map((w) => w.date)), ym, lang);
 
   try {
     const res = await claude().messages.create({
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
       max_tokens: 4096,
       output_config: { effort: "low", format: { type: "json_schema", schema: LETTER_SCHEMA as unknown as Record<string, unknown> } },
       system: LETTER_SYSTEM,
-      messages: [{ role: "user", content: letterPrompt(g, lang, { month: fmt.monthYear(ym), money: fmt.money, words }) }],
+      messages: [{ role: "user", content: letterPrompt(g, lang, { month: fmt.monthYear(ym), money: fmt.money, feelings }) }],
     });
     const out = res.content.find((c) => c.type === "text");
     let raw: unknown = null;

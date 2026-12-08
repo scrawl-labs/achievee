@@ -1,5 +1,7 @@
 import type { Growth } from "./growth";
 import type { Locale } from "./i18n";
+import { contexts, monthSummary, type EmoDay } from "./emotionContext";
+import { FAMILIES, VALENCE, emoLang, wordById, wordText } from "./emotions";
 
 /**
  * Mallow's monthly letter: after a month ends, Mallow reads what it added up to and says it back in a few short
@@ -7,7 +9,7 @@ import type { Locale } from "./i18n";
  * text); it is written once per month and kept. Pure: no React, no I/O.
  */
 
-export const LETTER_PAGES_MAX = 6;
+export const LETTER_PAGES_MAX = 7;
 const PAGE_MAX = 160;
 
 export const LETTER_SCHEMA = {
@@ -17,23 +19,28 @@ export const LETTER_SCHEMA = {
   additionalProperties: false,
 } as const;
 
-export const LETTER_SYSTEM = `You are Mallow, a small, gentle creature who lives in a personal diary and tracker app. A month has just ended, and you are reading the writer a short letter about it, one speech bubble at a time.
+export const LETTER_SYSTEM = `You are Mallow, a small, gentle creature who lives in a personal diary app. A month has just ended, and you are reading the writer a short letter about it, one speech bubble at a time.
 
-The app's belief: small things done day by day add up, and seeing how much you have grown matters more than any single day. The writer tends to rush and to worry about doing too little; the letter should help them feel the steady growth, not push them.
+The letter is mostly about their feelings. The app exists to help them notice what they feel: you read the emotion words they picked each day and tell them what you noticed, like a friend who was paying attention. The writer tends to rush and to worry about doing too little; the letter should help them see themselves kindly, not push them.
 
-Write 4 to 6 pages. Each page is one or two short sentences (at most 70 characters in Korean, Japanese or Chinese; at most 140 in English or Spanish).
-- Start by noticing something specific that grew or added up this month, with its number. Then one or two more things, compared with earlier months or the total so far. If a milestone was reached, celebrate it.
-- If something went down, do not call it a failure or a drop; skip it, or say gently that resting is part of it too.
-- Mention the month's feelings using one or two of the listed feeling words, accepting them as they are, including hard ones. If none are listed, skip feelings.
-- End with a warm wish for the next month that asks nothing of them (no tasks, no targets, no advice).
-- Use only the facts given. Never invent events, reasons or numbers.
-- In each page, wrap the one or two most important words or numbers in *asterisks* (e.g. *11번*). No other markup, no emoji, no greetings with a name, no sign-off with your name.
+Write 5 to 7 pages. Each page is one or two short sentences (at most 70 characters in Korean, Japanese or Chinese; at most 140 in English or Spanish). In this order, skipping what the facts do not support:
+1. The month's emotional weather: the feelings that came up most, and roughly how much was pleasant, heavy or in between. Describe; do not judge.
+2. How it moved through the month (early, middle, late), if it changed. Or which weekday felt lighter or heavier.
+3. A hard feeling that showed up: name it and accept it as it is ("that was real too"). Never try to fix it.
+4. A feeling word they used for the first time, if any: finding the right word is how noticing grows.
+5. What tended to come with which feelings, only from the "Went together" facts. Say they went together, never that one caused the other.
+6. At most one page on what they did: the single biggest thing that grew or added up, with its number.
+7. A warm wish for the next month that asks nothing of them (no tasks, no targets, no advice).
 
-Voice by reply language: ko — friendly 반말 like a close friend ("~했구나", "~했어"); ja — casual タメ口; en, es, zh — warm, casual, short.`;
+If there were few feeling words (under 3 days), say gently there were not many this month, talk about what is there, and do not ask them to write more.
+Use only the facts given. Never invent events, reasons or numbers, and do not guess what happened in their life.
+In each page, wrap the one or two most important words or numbers in *asterisks* (e.g. *뿌듯함*). No other markup, no emoji, no greeting with a name, no sign-off with your name.
+
+Voice by reply language: ko — friendly 반말 like a close friend ("~했구나", "~였어"); ja — casual タメ口; en, es, zh — warm, casual, short.`;
 
 const LANG_NAME: Record<Locale, string> = { ko: "Korean", en: "English", ja: "Japanese", es: "Spanish", zh: "Traditional Chinese" };
 
-type Facts = { month: string; money: (n: number) => string; words: [word: string, count: number][] };
+type Facts = { month: string; money: (n: number) => string; feelings: string[] };
 
 /** The month in plain lines for the model: this month and last, six months, totals, milestones and feeling words. */
 export function letterPrompt(g: Growth, locale: Locale, f: Facts): string {
@@ -42,12 +49,16 @@ export function letterPrompt(g: Growth, locale: Locale, f: Facts): string {
   const lines = [
     `Reply language: ${LANG_NAME[locale]}`,
     `Month: ${f.month}`,
+    "",
+    "What they did (one page at most):",
     `This month (last month in brackets): to-dos finished ${cur.todos} (${prev.todos}); workouts ${cur.workouts} sessions, ${cur.minutes} minutes (${prev.workouts}); diary days ${cur.diary} (${prev.diary}); new feeling words learned ${cur.words} (${prev.words}); goals reached ${cur.goals} (${prev.goals}); money set aside ${f.money(cur.saved)} (${f.money(prev.saved)})`,
     `Six months, oldest to this one: to-dos ${series("todos")}; workouts ${series("workouts")}; diary days ${series("diary")}; new feeling words ${series("words")}`,
     `Total so far: to-dos ${g.total.todos}; workouts ${g.total.workouts} (${g.total.minutes} minutes); diary days ${g.total.diary}; feeling words known ${g.total.words}; goals ${g.total.goals}; set aside ${f.money(g.total.saved)}`,
     `Recording since: ${g.since ?? "this month"}`,
     `Milestones first reached this month: ${g.milestones.length ? g.milestones.map((m) => `${m.at} ${m.metric}`).join(", ") : "none"}`,
-    `Feeling words picked this month (times): ${f.words.length ? f.words.map(([w, n]) => `${w} ×${n}`).join(", ") : "none"}`,
+    "",
+    "Feelings (the main subject):",
+    ...f.feelings,
   ];
   return lines.join("\n");
 }
@@ -72,9 +83,52 @@ export function monthEnded(ym: string, now: number): boolean {
   return ym < new Date(now + 14 * 3600e3).toISOString().slice(0, 7);
 }
 
-/** The month's emotion words with how often each was picked, most first (ties keep first use). */
-export function monthWords(diary: { date: string; ids: string[] }[], ym: string): [id: string, count: number][] {
-  const c = new Map<string, number>();
-  for (const d of diary) if (d.date.startsWith(ym)) for (const id of d.ids) c.set(id, (c.get(id) ?? 0) + 1);
-  return [...c.entries()].sort((a, b) => b[1] - a[1]);
+const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const PART = ["early (1st–10th)", "middle (11th–20th)", "late (21st–end)"];
+const partOf = (date: string) => { const d = Number(date.slice(8, 10)); return d <= 10 ? 0 : d <= 20 ? 1 : 2; };
+const pct = (n: number) => `${Math.round(n * 100)}%`;
+
+/**
+ * The month's feelings in plain lines for the model, with words and family names in the reply language:
+ * what came up most and how pleasant it was (vs last month), how it moved through the month, the heavy words,
+ * words used for the first time, and what tended to go with which feelings (all days so far, with exercise).
+ */
+export function emotionFacts(diary: readonly EmoDay[], workoutDates: ReadonlySet<string>, ym: string, locale: Locale): string[] {
+  const lang = emoLang(locale);
+  const w = (id: string) => wordText(id, lang);
+  const fam = (id: string) => FAMILIES.find((f) => f.id === id)?.[lang] ?? id;
+  const all = diary.filter((d) => d.ids.length > 0 && d.date <= `${ym}-31`);
+  const days = all.filter((d) => d.date.startsWith(ym));
+  if (days.length === 0) return ["No feeling words were picked this month."];
+  const m = monthSummary(all, ym), p = m.portrait;
+
+  const counts = new Map<string, number>();
+  for (const d of days) for (const id of d.ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  const heavy = ranked.filter(([id]) => (VALENCE[id] ?? 0) < 0).slice(0, 3);
+
+  const parts = [0, 1, 2].flatMap((i) => {
+    const ds = days.filter((d) => partOf(d.date) === i);
+    if (!ds.length) return [];
+    const fc = new Map<string, number>();
+    let v = 0, n = 0;
+    for (const d of ds) for (const id of d.ids) { const f = wordById(id)?.family; if (f) fc.set(f, (fc.get(f) ?? 0) + 1); v += VALENCE[id] ?? 0; n++; }
+    const top = [...fc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([f]) => fam(f));
+    return [`${PART[i]}: ${top.join(", ")} (average pleasantness ${(v / Math.max(1, n)).toFixed(1)} on -2..+2)`];
+  });
+
+  const went = contexts(all, workoutDates, 2).map((c) =>
+    `days with ${fam(c.family)}: exercised on ${pct(c.withRate)} of them vs ${pct(c.otherRate)} of other days (${c.withDays} days, all months so far)`);
+
+  return [
+    `Days with feeling words: ${days.length}`,
+    `Words picked (times): ${ranked.slice(0, 8).map(([id, n]) => `${w(id)} ×${n}`).join(", ")}`,
+    `Most common family: ${p.topFamily ? fam(p.topFamily) : "not enough days to say"}`,
+    `Share of picked words: pleasant ${p.pleasant}%, heavy ${p.unpleasant}%, in between ${p.between}%${m.prevPleasant !== null ? ` (last month pleasant ${m.prevPleasant}%)` : ""}`,
+    `Through the month: ${parts.length ? parts.join("; ") : "not enough to say"}`,
+    p.lightest !== null && p.heaviest !== null ? `Lighter weekday: ${WEEKDAY[p.lightest]}; heavier weekday: ${WEEKDAY[p.heaviest]}` : "Weekdays: no clear difference",
+    `Heavy words this month: ${heavy.length ? heavy.map(([id, n]) => `${w(id)} ×${n}`).join(", ") : "none"}`,
+    `Words used for the first time ever: ${m.newWords.length ? m.newWords.slice(0, 5).map(w).join(", ") : "none"}`,
+    `Went together: ${went.length ? went.join("; ") : "nothing clear yet"}`,
+  ];
 }
