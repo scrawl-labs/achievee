@@ -11,7 +11,7 @@ import { useI18n } from "./I18n";
 import { invalidate, useApi } from "./useApi";
 
 const TYPE_LABEL: Record<Exclude<QuickType, "intake">, Key> = {
-  todo: "cmd.t.todo", expense: "nav.expense", income: "inc.income", workout: "nav.workout", event: "stats.events",
+  todo: "cmd.t.todo", expense: "cmd.t.expense", income: "inc.income", workout: "cmd.t.workout", event: "stats.events",
 };
 const tagOf = (it: QuickItem): Key => (it.type === "intake" ? (it.kind === "water" ? "in.water" : "in.protein") : TYPE_LABEL[it.type]);
 const EXAMPLES: readonly Key[] = ["qa.ex1", "qa.ex2", "qa.ex3"];

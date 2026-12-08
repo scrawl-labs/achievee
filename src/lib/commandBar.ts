@@ -15,15 +15,15 @@ export const TABS: readonly { key: Tab; label: Key; icon: TabIcon }[] = [
   { key: "google", label: "nav.google", icon: "calendar" },
   { key: "diary", label: "nav.diary", icon: "book" },
   { key: "expense", label: "nav.expense", icon: "wallet" },
-  { key: "stats", label: "nav.stats", icon: "chart" },
   { key: "workout", label: "nav.workout", icon: "activity" },
-  { key: "integrations", label: "nav.integrations", icon: "plug" },
+  { key: "stats", label: "nav.stats", icon: "chart" },
   { key: "settings", label: "nav.settings", icon: "user" },
 ];
 
 /**
  * Phone tab bar: the four tabs used most (in this order), then "More" with everything else.
- * Daily: record, schedule, diary, spending. The rest (exercise, stats, connections) is opened less often.
+ * Daily: record, schedule, diary, money. The rest (health, stats, settings) is opened less often.
+ * Integrations is not a tab: Settings and the schedule's calendar button open it.
  */
 const PRIMARY_KEYS: readonly Tab[] = ["calendar", "google", "diary", "expense"];
 export const PRIMARY_TABS = PRIMARY_KEYS.map((k) => TABS.find((t) => t.key === k)!);

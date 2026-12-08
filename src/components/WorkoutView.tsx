@@ -80,7 +80,7 @@ export default function WorkoutView({ sel, setSel, goal, onGoal, intakeGoals, on
   return (
     <>
       <div className="sechead">
-        <Tabs value={mode} onChange={setMode} items={(["log", "intake", "body"] as const).map((k) => ({ value: k, label: t(k === "log" ? "nav.workout" : k === "intake" ? "in.title" : "body.title") }))} />
+        <Tabs value={mode} onChange={setMode} items={(["log", "intake", "body"] as const).map((k) => ({ value: k, label: t(k === "log" ? "cmd.t.workout" : k === "intake" ? "in.title" : "body.title") }))} />
       </div>
 
       {mode === "log" && (

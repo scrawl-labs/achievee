@@ -145,7 +145,7 @@ function Main() {
           {TABS.map((tb) => (
             <Fragment key={tb.key}>
               {/* the groups of the phone's tab bar: daily four, then the "more" pages, then account */}
-              {(tb.key === "stats" || tb.key === "integrations") && <hr className="nav-sep" />}
+              {(tb.key === "workout" || tb.key === "settings") && <hr className="nav-sep" />}
               <button className={tab === tb.key ? "on" : ""} onClick={() => setTab(tb.key)}>
                 <Icon name={tb.icon} /><span>{t(tb.label)}</span>
               </button>
