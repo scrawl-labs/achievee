@@ -15,7 +15,6 @@ import Icon from "./Icon";
 import Summary from "./Summary";
 import Logo from "./Logo";
 import { useI18n } from "./I18n";
-import { GithubMark, JiraMark, NotionMark } from "./WorkList";
 import "./landing.css";
 
 const MON = [1, 2, 3, 4, 5, 6, 0];
@@ -30,9 +29,6 @@ const NAV: { icon: "home" | "calendar" | "chart" | "book" | "wallet"; k: Key }[]
   { icon: "wallet", k: "nav.expense" }, { icon: "calendar", k: "nav.google" },
 ];
 const INTEGRATIONS: { name: string; icon: React.ReactNode; d: Key }[] = [
-  { name: "GitHub", icon: <GithubMark size={24} />, d: "land.i.gh" },
-  { name: "Jira", icon: <JiraMark size={24} />, d: "land.i.jira" },
-  { name: "Notion", icon: <NotionMark size={24} />, d: "land.i.notion" },
   { name: "Google Calendar and Tasks", icon: <GCalLogo size={24} />, d: "land.i.google" },
 ];
 const TRUST = ["t1", "t2", "t3", "t4", "t5"] as const;

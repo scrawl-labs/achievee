@@ -316,7 +316,6 @@ button.mcell:hover { background: var(--surface-2); } .mcell.sel { background: co
 .legal-links { flex-wrap: wrap; }
 .login-card .legal-links { justify-content: center; }
 
-
 /* footer + page body (footer sticks to the bottom on short pages) */
 .page { display: flex; flex-direction: column; min-height: 100dvh; }
 .pagebody { flex: 1; padding-bottom: var(--s6); }
@@ -339,12 +338,9 @@ button.mcell:hover { background: var(--surface-2); } .mcell.sel { background: co
 .brand { color: var(--fg); }
 .legal header .brand { text-decoration: none; color: var(--fg); }
 
-
-
 @font-face { font-family: "AchieveeMark"; src: url("/fonts/Wordmark-Achievee.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: block; }
 .wordmark { display: inline-block; font-family: "AchieveeMark", "Dunggeun", var(--font), sans-serif; font-weight: 700; letter-spacing: 0; font-kerning: normal; white-space: nowrap; }
 @font-face { font-family: "Dunggeun"; src: url("/fonts/HakgyoansimDunggeunmiso-B.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
-
 
 /* inline expense editor */
 .edit-actions { grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
@@ -361,7 +357,6 @@ button.mcell:hover { background: var(--surface-2); } .mcell.sel { background: co
 .acts { display: inline-flex; align-items: center; gap: 0; margin-left: 2px; }
 .acts .btn.icon { width: 30px; height: 30px; }
 .inc-list { margin-top: var(--s5); }
-
 
 /* weekly review */
 .nudge { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); margin-bottom: var(--s5); padding: var(--s4) var(--s5);
@@ -496,7 +491,6 @@ body:has(textarea:focus, input:focus) .bori-fab { opacity: 0; visibility: hidden
   --bd-box: #fffaeb; --bd-ink: #6f5a3c; --bd-tag: #ee9d4e; --bd-tag-fg: #fff8ec; --bd-key: #e9801c; --bd-name: #2fa25a;
   --bd-arrow: #f3b23a; --bd-pill: #fffaeb; --bd-pill-on: #ffe9b8;
 }
-
 
 /* the game screen */
 .bdg { position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: #e9dcc4; outline: none; color: var(--bd-ink);
@@ -719,62 +713,24 @@ body:has(textarea:focus, input:focus) .bori-fab { opacity: 0; visibility: hidden
 /* integrations */
 .integrations { display: flex; flex-direction: column; gap: var(--s5); }
 .intcard { display: flex; flex-direction: column; gap: var(--s3); }
-.intform { display: flex; flex-direction: column; gap: var(--s3); }
-.intform p, .intcard p { margin: 0; line-height: 1.55; }
-.intform a, .intcard a { color: var(--accent); }
+.intcard p { margin: 0; line-height: 1.55; }
+.intcard a { color: var(--accent); }
 .tag.ok { color: var(--c3); border-color: color-mix(in oklab, var(--c3) 50%, var(--line)); }
 .intnote { font-size: 13px; line-height: 1.6; }
-.workday { margin-top: var(--s4); }
-.workday h4 { margin: 0 0 var(--s2); font-size: 13px; color: var(--fg-2); }
-.workday ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.workday li { display: flex; align-items: baseline; gap: var(--s2); font-size: 14px; line-height: 1.5; }
-.workday li a { color: var(--fg); text-decoration: none; min-width: 0; overflow-wrap: anywhere; }
-.workday li a:hover { text-decoration: underline; }
-.workday li b { color: var(--fg-2); font-weight: 600; }
-.workday .src { font-style: normal; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: var(--surface-2); color: var(--fg-2); flex: none; }
-
-.workday .src-mark { flex: none; align-self: center; color: var(--fg-2); }
-.workday .src.jira { align-self: center; font-size: 10px; }
-.workday .kind { flex: none; font-size: 11px; font-weight: 700; color: var(--fg-2); background: var(--surface-2); padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
-
-/* work list rows: the tool's mark, then two lines: kind + where (one line, cut off), and the title (up to two lines) */
-.workday ul { gap: 0; }
-.workday li { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: var(--s3); align-items: start; padding: 9px 0; }
-.workday li + li { border-top: 1px solid var(--line); }
-.workday .src-mark { align-self: start; margin-top: 3px; width: 15px; height: 15px; }
-.workday li a { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.workday li a:hover { text-decoration: none; } .workday li a:hover .wl-title, .workday li a:hover .wl-ref { text-decoration: underline; text-underline-offset: 3px; }
-.wl-top { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
-.wl-ref { min-width: 0; font-size: 12.5px; font-weight: 600; color: var(--fg-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wl-title { font-size: 14px; line-height: 1.45; color: var(--fg); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.workday .kind { flex: none; }
-.hm-side .workday .dp-h { margin-bottom: var(--s2); }
-
-/* kind badges: one hue per kind */
-.workday .kind { --k: #8b949e; color: var(--k); background: color-mix(in oklab, var(--k) 18%, transparent); }
-.workday .k-merged { --k: #a371f7; }
-.workday .k-opened { --k: #3fb950; }
-.workday .k-review { --k: #58a6ff; }
-.workday .k-issue { --k: #f0883e; }
-.workday .k-closed, .workday .k-resolved { --k: #2dba9f; }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .workday .kind { color: color-mix(in oklab, var(--k) 62%, #000); } }
-:root[data-theme="light"] .workday .kind { color: color-mix(in oklab, var(--k) 62%, #000); }
 
 /* integrations catalog */
-.intsec { margin: var(--s4) 0 0; font-size: 14px; color: var(--fg-2); letter-spacing: -0.01em; }
 .intgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); align-items: start; }
 @media (max-width: 720px) { .intgrid { grid-template-columns: minmax(0, 1fr); } }
 .intslot { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); }
 .intslot .intcard { border: 0; background: none; }
 .intcard { display: flex; flex-direction: row; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); }
-.intcard.soon > * { opacity: .6; } /* the card stays a card; only what is on it is faded */
 .intbody { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .intbody b { font-size: 15px; }
 .intbody small { line-height: 1.45; overflow-wrap: anywhere; }
 .inttile { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg-2); }
 .inttile .mono { font-size: 17px; }
 .intcard .btn, .intcard .tag { flex: none; }
-.intstate, .intslot .intform { padding: 0 var(--s4) var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
+.intstate { padding: 0 var(--s4) var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
 .intstate p { margin: 0; font-size: 13px; line-height: 1.55; }
 
 .btn.danger { color: var(--sun); border-color: color-mix(in oklab, var(--sun) 45%, var(--line)); }
@@ -782,7 +738,6 @@ body:has(textarea:focus, input:focus) .bori-fab { opacity: 0; visibility: hidden
 /* a rare, undoable-later action (disconnect): plain text until hovered, so it never outshouts the card */
 .btn.quiet { background: none; border-color: transparent; color: var(--fg-3); font-size: 13px; padding: 0 var(--s2); height: 30px; }
 .btn.quiet:hover { color: var(--sun); background: color-mix(in oklab, var(--sun) 10%, transparent); }
-.intacct { font-size: 13px; color: var(--fg); overflow-wrap: anywhere; line-height: 1.4; }
 .intok { display: inline-flex; align-items: center; gap: 6px; color: var(--c3); }
 .intok i { width: 7px; height: 7px; border-radius: 50%; background: var(--c3); }
 .intwarn { display: inline-flex; align-items: center; gap: 6px; color: var(--c2); }
@@ -805,15 +760,10 @@ body:has(textarea:focus, input:focus) .bori-fab { opacity: 0; visibility: hidden
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .intok { color: #1f9d55; } :root:not([data-theme="dark"]) .intok i { background: #1f9d55; } }
 :root[data-theme="light"] .intok { color: #1f9d55; }
 :root[data-theme="light"] .intok i { background: #1f9d55; }
-.workday .k-created { --k: #3fb950; }
-.workday .k-edited { --k: #58a6ff; }
-.workday .k-messages { --k: #e8a33d; }
-.workday .k-mentions { --k: #e5609b; }
 
 /* diary list: each day opens in place */
 button.note { display: -webkit-box; width: 100%; text-align: left; cursor: pointer; }
 button.note.open { display: block; -webkit-line-clamp: unset; overflow: visible; color: var(--fg); line-height: 1.65; overflow-wrap: anywhere; }
-
 
 /* date picker */
 .dp { position: relative; }
@@ -881,7 +831,6 @@ button.note.open { display: block; -webkit-line-clamp: unset; overflow: visible;
 .wo-week i { width: 100%; max-width: 40px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); color: var(--accent-fg); }
 .wo-week .on i { background: var(--c3); border-color: var(--c3); color: var(--ink); }
 .wo-week .today span { color: var(--fg); font-weight: 700; }
-.workday li:has(> .kind:first-child) { grid-template-columns: 84px minmax(0, 1fr); }
 
 /* body composition */
 .bodylog { display: flex; flex-direction: column; gap: var(--s3); }
@@ -913,8 +862,6 @@ button.note.open { display: block; -webkit-line-clamp: unset; overflow: visible;
 .intake-custom input, .intake-exact input { flex: 1; min-width: 0; }
 
 /* exercise rows in the day panel: the kind on the left edge, the details on the right edge (like the spending and intake rows) */
-.workday li.wo { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
-.workday li.wo > span:last-child { text-align: right; min-width: 0; overflow-wrap: anywhere; }
 
 /* rows with only the edit / delete buttons on the right (no amount column) */
 .eside.solo { grid-template-columns: auto; }
@@ -1290,7 +1237,6 @@ a.bori-fab-btn { display: block; }
 @media (max-width: 420px) { .bd-route { gap: 6px; padding: 6px 10px; } .bd-route img { width: 24px; height: 24px; } .bd-route img.now { width: 32px; height: 32px; } }
 @media (prefers-reduced-motion: reduce) { .bd-route img.now { animation: none; } }
 
-
 /* Home day panel: to-dos first, the rest as tiles, the diary as a preview card */
 .dp-h { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
 .dp-h h4 { margin: 0; font-size: 13px; color: var(--fg-2); }
@@ -1340,7 +1286,7 @@ details.period[open] summary { margin-bottom: var(--s2); }
 :root { --shadow-surface: var(--ac-shadow-surface); --shadow-float: var(--ac-shadow-float); }
 
 /* surfaces */
-.summary, .cal, .detail, .panel, .tlbox, .mgrid, .upcoming, .intslot, .intcard.soon, .ex-sum, .ex-card, .emodict-src, .nudge, .item {
+.summary, .cal, .detail, .panel, .tlbox, .mgrid, .upcoming, .intslot, .ex-sum, .ex-card, .emodict-src, .nudge, .item {
   border: 0; box-shadow: var(--shadow-surface);
 }
 .cmd, .dp-pop, .composer, .more-sheet { border: 0; box-shadow: var(--shadow-float); }
@@ -1598,7 +1544,6 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
 .kv span { color: var(--fg-2); } .kv b { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 .kv em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--accent); }
 .kv:hover em, .kv:hover b { text-decoration: underline; text-underline-offset: 3px; }
-.hm-side .workday { margin-top: 0; }
 
 @media (max-width: 1100px) {
   .home { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
@@ -1654,16 +1599,13 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
 .t-stats .panel, .t-workout .two .panel:not(.entry), .t-settings .panel + .panel { border-top: 1px solid var(--line); padding-top: var(--s4); }
 .t-settings .panel.set-me { padding-top: 0; }
 /* one heading level: the section names */
-.t-stats .panel > h3, .t-workout .panel > h3, .t-workout .sechead h3, .t-settings .panel > h3, .t-integrations .intsec, .t-workout .wtrend h3 {
+.t-stats .panel > h3, .t-workout .panel > h3, .t-workout .sechead h3, .t-settings .panel > h3, .t-workout .wtrend h3 {
   font-size: 18px; font-weight: 800; color: var(--fg); letter-spacing: -.01em;
 }
 .t-workout .ac-list, .t-workout .ex-card { border-top: 1px solid var(--line); }
 .t-workout .ac-row__main { padding-left: 0; } /* no flag edge here: rows start at the page edge */
 /* integrations keep their cards: each tool is a thing you connect, a card fits it */
-.t-integrations .intsec { margin-top: var(--s6); }
 /* the page is a flex column with an --s5 gap; a heading sits closer to its own cards than to the section above */
-.t-integrations .intsec + .intgrid { margin-top: calc(var(--s3) - var(--s5)); }
-
 
 /* month cells: the full "To-dos 3/4" where there is room, just "3/4" in a phone's narrow cells */
 .mtasks .mt-short { display: none; }

@@ -1,18 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getUser, resolveGoogleAccess, revokeGoogleGrant, fetchMonth, fetchRange, list, get, deleteUserData, order } = vi.hoisted(() => ({
-  getUser: vi.fn(), resolveGoogleAccess: vi.fn(), revokeGoogleGrant: vi.fn(), fetchMonth: vi.fn(), fetchRange: vi.fn(), list: vi.fn(), get: vi.fn(), deleteUserData: vi.fn(),
+const { getUser, resolveGoogleAccess, revokeGoogleGrant, fetchMonth, fetchRange, get, deleteUserData, order } = vi.hoisted(() => ({
+  getUser: vi.fn(), resolveGoogleAccess: vi.fn(), revokeGoogleGrant: vi.fn(), fetchMonth: vi.fn(), fetchRange: vi.fn(), get: vi.fn(), deleteUserData: vi.fn(),
   order: [] as string[],
 }));
 vi.mock("@/lib/auth", () => ({ getUser }));
 vi.mock("@/lib/googleToken", async (orig) => ({ ...(await orig<typeof import("@/lib/googleToken")>()), resolveGoogleAccess, revokeGoogleGrant }));
 vi.mock("@/lib/google", async (orig) => ({ ...(await orig<typeof import("@/lib/google")>()), fetchMonth, fetchRange }));
-vi.mock("@/lib/db", () => ({ integrations: { list, get, save: vi.fn(), remove: vi.fn() }, identity: { ensure: vi.fn() }, todos: { monthCounts: vi.fn(async () => []) }, settings: { hiddenCalendars: vi.fn(async () => ["holidays"]) }, deleteUserData }));
+vi.mock("@/lib/db", () => ({ integrations: { get, save: vi.fn(), remove: vi.fn() }, identity: { ensure: vi.fn() }, todos: { monthCounts: vi.fn(async () => []) }, settings: { hiddenCalendars: vi.fn(async () => ["holidays"]) }, deleteUserData }));
 
 import { GET as month } from "@/app/api/month/route";
 import { GET as events } from "@/app/api/events/route";
 import { GET as integrationsGet } from "@/app/api/integrations/route";
-import { GET as work } from "@/app/api/work/route";
 import { DELETE as deleteAccount } from "@/app/api/account/route";
 
 beforeEach(() => {
@@ -74,17 +73,14 @@ describe("month / events with the DB token", () => {
 });
 
 describe("GET /api/integrations", () => {
-  it("masks google to a status and keeps the tool shape; no token in the payload", async () => {
-    list.mockResolvedValue([{ provider: "github", config: { token: "gh-secret", label: "@me" } }]);
+  it("masks google to a status; no token in the payload", async () => {
     get.mockResolvedValue({ refresh_token: "RT-secret", scope: "s", connected_at: "x", status: "revoked" });
     const text = await (await integrationsGet()).text();
-    expect(JSON.parse(text)).toEqual([{ provider: "github", label: "@me" }, { provider: "google", status: "revoked" }]);
+    expect(JSON.parse(text)).toEqual([{ provider: "google", status: "revoked" }]);
     expect(text).not.toContain("RT-secret");
-    expect(text).not.toContain("gh-secret");
     expect(get).toHaveBeenCalledWith("me", "google");
   });
   it("reports none when there is no google row", async () => {
-    list.mockResolvedValue([]);
     expect(await (await integrationsGet()).json()).toEqual([{ provider: "google", status: "none" }]);
   });
 });
@@ -105,11 +101,3 @@ describe("DELETE /api/account", () => {
   });
 });
 
-describe("GET /api/work", () => {
-  it("does not treat the google row as a connected work tool", async () => {
-    list.mockResolvedValue([{ provider: "google", config: { refresh_token: "RT", status: "connected" } }]);
-    const body = await (await work(new Request("http://x/api/work?from=2026-10-01&to=2026-10-02"))).json();
-    expect(body.connected).toEqual([]);
-    expect(body.errors).toEqual([]);
-  });
-});
