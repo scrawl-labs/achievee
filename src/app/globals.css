@@ -1893,3 +1893,31 @@ body:has(textarea:focus, input:focus) .qa-fab { opacity: 0; visibility: hidden; 
 @keyframes mr-dot { 30% { opacity: 1; translate: 0 -2px; } }
 @keyframes mr-in { from { opacity: 0; translate: 0 4px; } }
 @media (prefers-reduced-motion: reduce) { .mr-bubble, .mr-dots i { animation: none; } }
+
+/* "December me": the month's growth at the top of Stats */
+.gr { display: flex; flex-direction: column; gap: var(--s4); margin-bottom: var(--s5); }
+.gr-loading { min-height: 220px; }
+.gr-head { display: flex; flex-direction: column; gap: 6px; }
+.gr-head small { font-size: 13px; font-weight: 600; color: var(--fg-3); }
+.gr-head h2 { margin: 0; font-size: 22px; line-height: 1.4; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+.gr-miles { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.gr-miles li { padding: 5px 11px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  background: color-mix(in oklab, var(--accent) 12%, var(--surface)); color: color-mix(in oklab, var(--accent) 80%, var(--fg)); }
+.gr-miles li::before { content: "✦ "; }
+.gr-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s3); }
+.gr-tiles.n4 { grid-template-columns: repeat(4, 1fr); }
+.gr-valrow { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.gr-tile { display: flex; flex-direction: column; gap: 2px; padding: var(--s4); border-radius: var(--r-l); background: var(--surface); box-shadow: var(--shadow-surface, 0 0 0 1px var(--line)); min-width: 0; }
+.gr-label { font-size: 13px; font-weight: 600; color: var(--fg-2); }
+.gr-val { font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.gr-sub { font-size: 12px; color: var(--fg-3); }
+.gr-delta { font-size: 12px; font-weight: 600; color: color-mix(in oklab, var(--accent) 80%, var(--fg)); }
+.gr-bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; height: 64px; margin: var(--s2) 0 2px; }
+.gr-bars > div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-width: 0; }
+.gr-bars i { display: block; width: 100%; max-width: 18px; border-radius: 4px 4px 2px 2px; background: var(--surface-2); flex: none; }
+.gr-bars .on i { background: var(--accent); }
+.gr-bars span { font-size: 10px; color: var(--fg-3); white-space: nowrap; line-height: 13px; }
+.gr-bars .on span { color: var(--fg); font-weight: 700; }
+.gr-total { font-size: 12px; color: var(--fg-3); }
+.gr-since { margin: 0; font-size: 12px; color: var(--fg-3); }
+@media (max-width: 860px) { .gr-tiles { grid-template-columns: 1fr 1fr; } .gr-head h2 { font-size: 19px; } .gr-val { font-size: 22px; } }

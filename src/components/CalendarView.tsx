@@ -5,13 +5,10 @@ import Blob, { Confetti } from "./Blob";
 import { levelOf as level } from "@/lib/level";
 import { useI18n } from "./I18n";
 import { useApi } from "./useApi";
-import WorkList from "./WorkList";
 import GoalList from "./GoalList";
 import TodoList from "./TodoList";
 import { periodStartOf } from "@/lib/goalsUi";
 import { addDays } from "@/lib/dates";
-import { browserTz } from "@/lib/clientTime";
-import type { WorkItem } from "@/lib/integrations/types";
 import { emoLang, wordText } from "@/lib/emotions";
 import { addMonths } from "@/lib/dates";
 import type { WorkoutRow } from "@/lib/workout";
@@ -40,7 +37,6 @@ export default function CalendarView({ ym, month, stats, sel, setSel, onDiary, o
 
   const diary = useApi<{ date: string; body: string; emotions?: string[] }[]>(`/api/diary?ym=${ym}`).data ?? [];
   const spent = useApi<{ date: string; amount: number }[]>(`/api/expenses?ym=${ym}`).data ?? [];
-  const work = useApi<{ items: WorkItem[]; errors: string[]; connected: string[] }>(`/api/work?from=${sel}&to=${addDays(sel, 1)}&tz=${encodeURIComponent(browserTz())}`).data;
   const wos = useApi<WorkoutRow[]>(`/api/workouts?from=${ym}-01&to=${addMonths(`${ym}-01`, 1)}`).data ?? [];
   const dayWos = wos.filter((w) => w.date === sel);
   const intakes = useApi<IntakeRow[]>(`/api/intake?from=${sel}&to=${addDays(sel, 1)}`).data ?? [];
@@ -60,7 +56,8 @@ export default function CalendarView({ ym, month, stats, sel, setSel, onDiary, o
     <div className="home">
       <section className="hm-cal" aria-label={fmt.monthYear(ym)}>
         {/* the month's numbers in one quiet line, not a row of cards */}
-        {stats && stats.taskTotal > 0 && <p className="hm-stat">{t("home.monthLine", { done: stats.doneTotal, total: stats.taskTotal, n: stats.streak })}</p>}
+        {/* what this month added up to (never a streak to keep or lose); the stats tab shows it next to past months */}
+        {((stats?.doneTotal ?? 0) > 0 || diaryDays.size > 0) && <p className="hm-stat">{t("home.monthLine", { done: stats?.doneTotal ?? 0, diary: diaryDays.size })}</p>}
         <div className="hm-head">{MON_FIRST.map((d, i) => <span key={d} className={i === 5 ? "sat" : i === 6 ? "sun" : ""}>{fmt.weekdayShort(d)}</span>)}</div>
         <div className="hm-grid">
           {cells.map((d, i) => {
@@ -84,7 +81,7 @@ export default function CalendarView({ ym, month, stats, sel, setSel, onDiary, o
         </div>
       </section>
 
-      {/* the chosen day's side, widest scope first: what is coming, this week, the day, then the long tail (connected tools) */}
+      {/* the chosen day's side, widest scope first: what is coming, this week, then the day */}
       <aside className="hm-side">
         <Upcoming onOpen={onSchedule} />
         <GoalList key={`week${periodStartOf("week", sel)}`} scope="week" periodStart={periodStartOf("week", sel)} label={t("goal.week")} />
@@ -104,12 +101,6 @@ export default function CalendarView({ ym, month, stats, sel, setSel, onDiary, o
           {kv(t("in.protein"), dayProtein > 0 ? `${dayProtein}g` : null, () => onOpen("workout"))}
           {kv(t("nav.diary"), emotions.length ? emotions.map((id) => wordText(id, emoLang(locale))).join(", ") : note ? t("home.written") : null, onDiary)}
         </section>
-        {work && work.items.length > 0 && (
-          <section className="hm-sec workday" aria-label={t("int.workTitle")}>
-            <div className="dp-h"><h4>{t("int.workTitle")}</h4><span className="dp-count">{work.items.length}</span></div>
-            <WorkList items={work.items} />
-          </section>
-        )}
       </aside>
     </div>
   );

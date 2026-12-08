@@ -699,3 +699,29 @@ export const pushSubs = {
     await s`DELETE FROM push_sub WHERE endpoint=${endpoint}`;
   },
 };
+
+/**
+ * Everything the monthly growth view counts, up to the end of one month: dates and numbers only.
+ * Diary text is decrypted only to tell a written day from an empty one; it never leaves this function.
+ */
+export const growth = {
+  async upTo(user: string, ym: string): Promise<import("./growth").GrowthInput> {
+    const s = await sql(), end = bounds(ym)[1];
+    const [todoRows, goalRows, woRows, diaryRows, savingRows] = await Promise.all([
+      s`SELECT date FROM todo WHERE "user"=${user} AND done AND date <= ${end}`,
+      s`SELECT period_start FROM goal WHERE "user"=${user} AND done AND period_start <= ${end}`,
+      s`SELECT date, minutes FROM workout WHERE "user"=${user} AND date <= ${end}`,
+      s`SELECT date, body, emotions FROM diary WHERE "user"=${user} AND date <= ${end}`,
+      s`SELECT date, amount FROM saving WHERE "user"=${user} AND date <= ${end}`,
+    ]) as [{ date: string }[], { period_start: string }[], { date: string; minutes: number }[], { date: string; body: string; emotions: string }[], { date: string; amount: number }[]];
+    const diary = diaryRows.map((r) => ({ date: r.date, ids: splitIds(r.emotions), written: decrypt(r.body ?? "").trim() !== "" }))
+      .filter((r) => r.written || r.ids.length > 0).map(({ date, ids }) => ({ date, ids }));
+    return {
+      todos: todoRows.map((r) => r.date),
+      goals: goalRows.map((r) => r.period_start),
+      workouts: woRows.map((r) => ({ date: r.date, minutes: Number(r.minutes) })),
+      diary,
+      savings: savingRows.map((r) => ({ date: r.date, amount: Number(r.amount) })),
+    };
+  },
+};

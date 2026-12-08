@@ -13,10 +13,9 @@ import SpendReview from "./SpendReview";
 import GoalList from "./GoalList";
 import { tally, type WorkoutRow } from "@/lib/workout";
 import { type IntakeRow, daysMet, DEFAULT_GOALS } from "@/lib/intake";
-import type { WorkItem } from "@/lib/integrations/types";
 
 type Review = { week: string; good: string; hard: string; plan: string; note: string; saved?: boolean };
-type DiaryRow = { date: string; mood: string | null; emotions?: string[] };
+type DiaryRow = { date: string; mood: string | null; body?: string; emotions?: string[] };
 type Usage = { id: string; first: string; count: number }[];
 type Money = { date: string; amount: number }[];
 const monthUrl = (ym: string) => `/api/month?ym=${ym}&tz=${encodeURIComponent(browserTz())}`;
@@ -37,7 +36,6 @@ export default function WeeklyReview({ sel, setSel }: { sel: string; setSel: (d:
   const d2 = useApi<DiaryRow[]>(yms[1] ? `/api/diary?ym=${yms[1]}` : null).data;
   const spent = useApi<Money>(`/api/expenses?from=${week}&to=${end}`).data;
   const earned = useApi<Money>(`/api/income?from=${week}&to=${end}`).data;
-  const work = useApi<{ items: WorkItem[]; connected: string[] }>(`/api/work?from=${week}&to=${end}&tz=${encodeURIComponent(browserTz())}`).data;
 
   const wos = useApi<WorkoutRow[]>(`/api/workouts?from=${week}&to=${end}`).data;
   const woWeek = tally(wos ?? [], week, end);
@@ -48,16 +46,16 @@ export default function WeeklyReview({ sel, setSel }: { sel: string; setSel: (d:
 
   const stats = useMemo(() => {
     const byDay = { ...(m1?.days ?? {}), ...(m2?.days ?? {}) };
-    let done = 0, total = 0, run = 0, best = 0;
+    let done = 0, total = 0;
     for (const d of days) {
       const x = byDay[d];
-      if (!x || x.total === 0) continue; // days without tasks neither add nor break a streak (same rule as the stats tab)
+      if (!x || x.total === 0) continue;
       done += x.done; total += x.total;
-      run = x.done / x.total >= 0.8 ? run + 1 : 0;
-      best = Math.max(best, run);
     }
-    const moods = [...(d1 ?? []), ...(d2 ?? [])].filter((r) => days.includes(r.date)).map((r) => Number(r.mood)).filter((n) => n > 0);
-    return { rate: total ? done / total : null, best, mood: moods.length ? moods.reduce((a, b) => a + b, 0) / moods.length : null };
+    const week = [...(d1 ?? []), ...(d2 ?? [])].filter((r) => days.includes(r.date));
+    const moods = week.map((r) => Number(r.mood)).filter((n) => n > 0);
+    const written = week.filter((r) => (r.body ?? "").trim() !== "" || (r.emotions?.length ?? 0) > 0).length;
+    return { rate: total ? done / total : null, written, mood: moods.length ? moods.reduce((a, b) => a + b, 0) / moods.length : null };
   }, [m1, m2, d1, d2, days]);
   // emotion words used this week, and how the user's vocabulary has grown (words first used this week / all-time total)
   const usage = useApi<Usage>("/api/emotions").data;
@@ -106,15 +104,11 @@ export default function WeeklyReview({ sel, setSel }: { sel: string; setSel: (d:
 
       <Summary items={[
         [t("cal.rate"), stats.rate === null ? "-" : `${Math.round(stats.rate * 100)}%`],
-        [t("cal.streak"), t(stats.best === 1 ? "cal.day1" : "cal.days", { n: stats.best })],
+        [t("wk.diaryDays"), t(stats.written === 1 ? "cal.day1" : "cal.days", { n: stats.written })],
         [t("inc.income"), fmt.money(sum(earned))],
         [t("cal.spent"), fmt.money(sum(spent))],
         [t("wk.mood"), stats.mood === null ? "-" : stats.mood.toFixed(1)],
       ]} />
-
-      {work && work.connected.length > 0 && (
-        <section className="wk-emo"><h3>{t("int.workTitle")}</h3><small className="muted">{t("int.weekWork", { n: work.items.reduce((s, w) => s + (w.count ?? 1), 0) })}</small></section>
-      )}
 
       <section className="wk-emo">
         <h3>{t("emo.weekTitle")}</h3>

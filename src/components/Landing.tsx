@@ -217,7 +217,7 @@ export default function Landing() {
             </aside>
             <div className="ld-app-main">
               <h4>{fmt.monthYear("2026-10")}</h4>
-              <Summary items={[[t("cal.rate"), "86%"], [t("cal.done"), "42 / 49"], [t("cal.streak"), t("cal.days", { n: 5 })]]} />
+              <Summary items={[[t("cal.rate"), "86%"], [t("cal.done"), "42 / 49"], [t("wk.diaryDays"), t("cal.days", { n: 5 })]]} />
               <div className="ld-app-head">{MON.map((d) => <span key={d}>{fmt.weekdayShort(d)}</span>)}</div>
               <div className="ld-app-grid">
                 {MONTH.map(([lv, n], i) => <span key={i}><Blob level={lv} label={lv ? n : ""} /></span>)}

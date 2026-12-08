@@ -6,6 +6,7 @@ import { useI18n } from "./I18n";
 import MoneyTrend from "./MoneyTrend";
 import WorkoutTrend from "./WorkoutTrend";
 import Insights from "./Insights";
+import GrowthView from "./GrowthView";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const MON_FIRST = [1, 2, 3, 4, 5, 6, 0];
@@ -17,8 +18,9 @@ export default function StatsView({ stats, month, sel, startDay, goal }: { stats
   const events = days.reduce((s, d) => s + d.events, 0);
   return (
     <>
+      <GrowthView ym={sel.slice(0, 7)} />
       <Summary items={[
-        [t("cal.rate"), pct(stats.rate)], [t("stats.bestStreak"), t(stats.bestStreak === 1 ? "cal.day1" : "cal.days", { n: stats.bestStreak })],
+        [t("cal.rate"), pct(stats.rate)],
         [t("stats.mostDone"), stats.bestDay ? t("stats.count", { n: stats.bestDay.done }) : "-"], [t("stats.events"), `${events}`],
       ]} />
       <div className="two">

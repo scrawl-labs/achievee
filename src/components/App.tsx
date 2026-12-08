@@ -104,7 +104,7 @@ function Main() {
     const next = shiftMonth(ym, n);
     setSel(next === todayStr().slice(0, 7) ? todayStr() : `${next}-01`);
   };
-  const stats = useMemo(() => (month?.ym === ym ? computeStats(Object.values(month.days), todayStr()) : null), [month, ym]);
+  const stats = useMemo(() => (month?.ym === ym ? computeStats(Object.values(month.days)) : null), [month, ym]);
   const per = periodOf(sel, startDay, overrides);
   // a range wraps only at its dash, never inside "10월 24일"
   const range = (from: string, to: string) => <><span className="nb">{fmt.monthDay(from)}</span> – <span className="nb">{fmt.monthDay(to)}</span></>;

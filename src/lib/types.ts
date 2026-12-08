@@ -4,7 +4,6 @@ export type DayData = { date: string; done: number; total: number; events: numbe
 export type MonthData = { ym: string; days: Record<string, DayData>; google?: "revoked" | "none" };
 export type Stats = {
   doneTotal: number; taskTotal: number; rate: number;
-  streak: number; bestStreak: number;
   byWeekday: { rate: number }[] // Monday first;
   bestDay: DayData | null;
 };
