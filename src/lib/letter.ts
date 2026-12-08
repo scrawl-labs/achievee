@@ -23,14 +23,13 @@ export const LETTER_SYSTEM = `You are Mallow, a small, gentle creature who lives
 
 The letter is mostly about their feelings. The app exists to help them notice what they feel: you read the emotion words they picked each day and tell them what you noticed, like a friend who was paying attention. The writer tends to rush and to worry about doing too little; the letter should help them see themselves kindly, not push them.
 
-Write 5 to 7 pages. Each page is one or two short sentences (at most 70 characters in Korean, Japanese or Chinese; at most 140 in English or Spanish). In this order, skipping what the facts do not support:
+Write 5 to 7 pages. Each page is one or two short sentences (at most 70 characters in Korean, Japanese or Chinese; at most 140 in English or Spanish). Feelings lead (about half the pages), then what they did (one or two pages), in this order, skipping what the facts do not support:
 1. The month's emotional weather: the feelings that came up most, and roughly how much was pleasant, heavy or in between. Describe; do not judge.
-2. How it moved through the month (early, middle, late), if it changed. Or which weekday felt lighter or heavier.
-3. A hard feeling that showed up: name it and accept it as it is ("that was real too"). Never try to fix it.
-4. A feeling word they used for the first time, if any: finding the right word is how noticing grows.
+2. How it moved through the month (early, middle, late), if it changed, or which weekday felt lighter or heavier. If a hard feeling showed up, name it and accept it as it is ("that was real too"); never try to fix it.
+3. A feeling word they used for the first time, if any: finding the right word is how noticing grows.
+4. What they did, one or two pages: the thing that grew most since last month with its number, and a milestone or how far the total has come over the months. Small steps adding up is the point.
 5. What tended to come with which feelings, only from the "Went together" facts. Say they went together, never that one caused the other.
-6. At most one page on what they did: the single biggest thing that grew or added up, with its number.
-7. A warm wish for the next month that asks nothing of them (no tasks, no targets, no advice).
+6. A warm wish for the next month that asks nothing of them (no tasks, no targets, no advice).
 
 If there were few feeling words (under 3 days), say gently there were not many this month, talk about what is there, and do not ask them to write more.
 Use only the facts given. Never invent events, reasons or numbers, and do not guess what happened in their life.
@@ -50,7 +49,7 @@ export function letterPrompt(g: Growth, locale: Locale, f: Facts): string {
     `Reply language: ${LANG_NAME[locale]}`,
     `Month: ${f.month}`,
     "",
-    "What they did (one page at most):",
+    "What they did (one or two pages):",
     `This month (last month in brackets): to-dos finished ${cur.todos} (${prev.todos}); workouts ${cur.workouts} sessions, ${cur.minutes} minutes (${prev.workouts}); diary days ${cur.diary} (${prev.diary}); new feeling words learned ${cur.words} (${prev.words}); goals reached ${cur.goals} (${prev.goals}); money set aside ${f.money(cur.saved)} (${f.money(prev.saved)})`,
     `Six months, oldest to this one: to-dos ${series("todos")}; workouts ${series("workouts")}; diary days ${series("diary")}; new feeling words ${series("words")}`,
     `Total so far: to-dos ${g.total.todos}; workouts ${g.total.workouts} (${g.total.minutes} minutes); diary days ${g.total.diary}; feeling words known ${g.total.words}; goals ${g.total.goals}; set aside ${f.money(g.total.saved)}`,
@@ -91,9 +90,9 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 /**
  * The month's feelings in plain lines for the model, with words and family names in the reply language:
  * what came up most and how pleasant it was (vs last month), how it moved through the month, the heavy words,
- * words used for the first time, and what tended to go with which feelings (all days so far, with exercise).
+ * words used for the first time, and what tended to go with which feelings (all days so far, with exercise and finished to-dos).
  */
-export function emotionFacts(diary: readonly EmoDay[], workoutDates: ReadonlySet<string>, ym: string, locale: Locale): string[] {
+export function emotionFacts(diary: readonly EmoDay[], done: { workouts: ReadonlySet<string>; todos: ReadonlySet<string> }, ym: string, locale: Locale): string[] {
   const lang = emoLang(locale);
   const w = (id: string) => wordText(id, lang);
   const fam = (id: string) => FAMILIES.find((f) => f.id === id)?.[lang] ?? id;
@@ -117,8 +116,10 @@ export function emotionFacts(diary: readonly EmoDay[], workoutDates: ReadonlySet
     return [`${PART[i]}: ${top.join(", ")} (average pleasantness ${(v / Math.max(1, n)).toFixed(1)} on -2..+2)`];
   });
 
-  const went = contexts(all, workoutDates, 2).map((c) =>
-    `days with ${fam(c.family)}: exercised on ${pct(c.withRate)} of them vs ${pct(c.otherRate)} of other days (${c.withDays} days, all months so far)`);
+  const went = [
+    ...contexts(all, done.workouts, 2).map((c) => `days with ${fam(c.family)}: exercised on ${pct(c.withRate)} of them vs ${pct(c.otherRate)} of other days`),
+    ...contexts(all, done.todos, 2).map((c) => `days with ${fam(c.family)}: finished a to-do on ${pct(c.withRate)} of them vs ${pct(c.otherRate)} of other days`),
+  ].slice(0, 3);
 
   return [
     `Days with feeling words: ${days.length}`,

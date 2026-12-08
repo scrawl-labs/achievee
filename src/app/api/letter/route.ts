@@ -20,8 +20,8 @@ const claude = () => (client ??= new Anthropic());
 
 /**
  * POST { ym, locale } → { pages } — Mallow's letter for a month that has ended. Written once (kept, and written
- * again only in another language). It is mostly about the month's feelings: Claude sees the emotion words picked
- * (and when), plus the month's counts, never diary text.
+ * again only in another language). It leads with the month's feelings, then what was done: Claude sees the emotion words
+ * picked (and when) and the month's counts, never diary text.
  */
 export async function POST(req: Request) {
   const u = await getUser();
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
   const [input, cur] = await Promise.all([growth.upTo(u.id, ym), settings.currency(u.id)]);
   const g = computeGrowth(input, ym);
   const fmt = makeFormat(lang, isCurrency(cur) ? cur : defaultCurrency(lang));
-  const feelings = emotionFacts(input.diary, new Set(input.workouts.map((w) => w.date)), ym, lang);
+  const feelings = emotionFacts(input.diary, { workouts: new Set(input.workouts.map((w) => w.date)), todos: new Set(input.todos) }, ym, lang);
 
   try {
     const res = await claude().messages.create({
