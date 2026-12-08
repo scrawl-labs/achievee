@@ -5,6 +5,7 @@ import { monthEnd } from "@/lib/dates";
 import { todayStr } from "@/lib/clientTime";
 import { useI18n } from "./I18n";
 import { useApi } from "./useApi";
+import { LetterButton } from "./LetterEntry";
 
 const SHOWN: Metric[] = ["todos", "workouts", "diary", "words", "goals", "saved"];
 const OPTIONAL = new Set<Metric>(["goals", "saved"]); // shown only once there is something in them
@@ -49,6 +50,7 @@ export default function GrowthView({ ym }: { ym: string }) {
             {g.milestones.map(({ metric, at }) => <li key={metric}>{t(`gr.mile.${metric}` as Key, { n: at })}</li>)}
           </ul>
         )}
+        {!empty && <LetterButton ym={ym} />}
       </header>
 
       {!empty && (

@@ -15,6 +15,7 @@ import type { WorkoutRow } from "@/lib/workout";
 import { type IntakeRow, dayTotal, liters } from "@/lib/intake";
 import type { Key } from "@/lib/i18n";
 import Upcoming from "./Upcoming";
+import { LetterCard } from "./LetterEntry";
 import type { GMode } from "./ScheduleView";
 
 const MON_FIRST = [1, 2, 3, 4, 5, 6, 0];
@@ -55,6 +56,7 @@ export default function CalendarView({ ym, month, stats, sel, setSel, onDiary, o
   return (
     <div className="home">
       <section className="hm-cal" aria-label={fmt.monthYear(ym)}>
+        <LetterCard />
         {/* the month's numbers in one quiet line, not a row of cards */}
         {/* what this month added up to (never a streak to keep or lose); the stats tab shows it next to past months */}
         {((stats?.doneTotal ?? 0) > 0 || diaryDays.size > 0) && <p className="hm-stat">{t("home.monthLine", { done: stats?.doneTotal ?? 0, diary: diaryDays.size })}</p>}

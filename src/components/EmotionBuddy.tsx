@@ -21,7 +21,7 @@ const OPTS: [string, Key][][] = [
 ];
 const PAGE = 6;
 const SOUND_KEY = "achievee:buddyVoice";
-const BEAD_COLOURS = ["amber", "coral", "mint", "lilac", "sky"];
+export const BEAD_COLOURS = ["amber", "coral", "mint", "lilac", "sky"];
 const PLACE_KEY = "achievee:mallowPlace";
 const LINES: Record<MallowPlace, { hi: Key; result: Key; name: Key; load: Key }> = {
   meadow: { hi: "buddy.hi", result: "buddy.result", name: "buddy.mapMeadow", load: "buddy.loadMeadow" },
@@ -39,11 +39,11 @@ const PLACE_ICON: Record<MallowPlace, React.JSX.Element> = {
   beach: <><path d="M3 15c2 0 2-1.5 4.5-1.5S10 15 12 15s2-1.5 4.5-1.5S19 15 21 15" /><path d="M3 19c2 0 2-1.5 4.5-1.5S10 19 12 19s2-1.5 4.5-1.5S19 19 21 19" /><circle cx="16" cy="7" r="3" /></>,
 };
 /** The place for today: the one picked last time on this device, otherwise it changes from day to day. */
-function startPlace(): MallowPlace {
+export function startPlace(): MallowPlace {
   try { const m = localStorage.getItem(PLACE_KEY); if (m && (MALLOW_PLACES as readonly string[]).includes(m)) return m as MallowPlace; } catch { /* storage blocked */ }
   return MALLOW_PLACES[Math.floor(Date.now() / 86_400_000) % MALLOW_PLACES.length];
 }
-const MallowPhoto = dynamic(() => import("./MallowPhoto"), { ssr: false });
+export const MallowPhoto = dynamic(() => import("./MallowPhoto"), { ssr: false });
 
 /** Once a way in to Mallow is on screen, fetch the meadow picture in idle time, so opening is quick. */
 export function usePrefetchBori() {
@@ -61,8 +61,8 @@ export function usePrefetchBori() {
 }
 
 /* ---------- a tiny markup for dialogue: ^name^ is green, *keyword* is orange ---------- */
-type Seg = { s: string; c?: "n" | "k" };
-function parse(line: string): Seg[] {
+export type Seg = { s: string; c?: "n" | "k" };
+export function parse(line: string): Seg[] {
   const out: Seg[] = [];
   const re = /\^([^^]+)\^|\*([^*]+)\*/g;
   let last = 0, m: RegExpExecArray | null;
@@ -95,7 +95,7 @@ function blip(ch: string) {
 }
 
 /** Types the line out one character at a time; returns how many characters show and a way to skip ahead. */
-function useTypewriter(text: string, voice: boolean) {
+export function useTypewriter(text: string, voice: boolean) {
   const [n, setN] = useState(0);
   const total = useMemo(() => [...text].length, [text]);
   const reduce = useRef(false);
@@ -118,7 +118,7 @@ function useTypewriter(text: string, voice: boolean) {
   return { shown: n, done: n >= total, finish: () => setN(total) };
 }
 
-function Line({ segs, shown }: { segs: Seg[]; shown: number }) {
+export function Line({ segs, shown }: { segs: Seg[]; shown: number }) {
   let left = shown;
   return (
     <>

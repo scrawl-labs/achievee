@@ -66,6 +66,10 @@ async function sql() {
     // an appointment (shown in Upcoming) or a plan block (a time slot you set yourself); rows from before are appointments
     s`ALTER TABLE native_event ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'appointment'`,
     s`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+    // Mallow's monthly letter, written once per month (pages are kept encrypted)
+    s`CREATE TABLE IF NOT EXISTS monthly_letter (
+      "user" TEXT NOT NULL, ym TEXT NOT NULL, locale TEXT NOT NULL, pages TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY ("user", ym))`,
     s`CREATE TABLE IF NOT EXISTS accounts (
       provider TEXT NOT NULL, provider_account_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (provider, provider_account_id))`,
   ]).catch((e) => { _ready = undefined; throw e; });
@@ -127,7 +131,7 @@ export async function deleteUserData(user: string) {
   const s = await sql();
   await s.transaction([
     s`DELETE FROM diary WHERE "user"=${user}`, s`DELETE FROM expense WHERE "user"=${user}`,
-    s`DELETE FROM income WHERE "user"=${user}`, s`DELETE FROM saving WHERE "user"=${user}`, s`DELETE FROM workout WHERE "user"=${user}`, s`DELETE FROM body WHERE "user"=${user}`, s`DELETE FROM intake WHERE "user"=${user}`, s`DELETE FROM settings WHERE "user"=${user}`, s`DELETE FROM weekly_review WHERE "user"=${user}`, s`DELETE FROM goal WHERE "user"=${user}`, s`DELETE FROM todo WHERE "user"=${user}`, s`DELETE FROM native_event WHERE "user"=${user}`, s`DELETE FROM integration WHERE "user"=${user}`, s`DELETE FROM push_sub WHERE "user"=${user}`,
+    s`DELETE FROM income WHERE "user"=${user}`, s`DELETE FROM saving WHERE "user"=${user}`, s`DELETE FROM workout WHERE "user"=${user}`, s`DELETE FROM body WHERE "user"=${user}`, s`DELETE FROM intake WHERE "user"=${user}`, s`DELETE FROM settings WHERE "user"=${user}`, s`DELETE FROM weekly_review WHERE "user"=${user}`, s`DELETE FROM goal WHERE "user"=${user}`, s`DELETE FROM todo WHERE "user"=${user}`, s`DELETE FROM native_event WHERE "user"=${user}`, s`DELETE FROM integration WHERE "user"=${user}`, s`DELETE FROM push_sub WHERE "user"=${user}`, s`DELETE FROM monthly_letter WHERE "user"=${user}`,
     s`DELETE FROM accounts WHERE user_id=${user}`, s`DELETE FROM users WHERE id=${user}`,
   ]);
 }
@@ -723,5 +727,23 @@ export const growth = {
       diary,
       savings: savingRows.map((r) => ({ date: r.date, amount: Number(r.amount) })),
     };
+  },
+};
+
+/** Mallow's monthly letters: one per month, in the language it was written in. */
+export const letters = {
+  async get(user: string, ym: string): Promise<{ locale: string; pages: string[] } | null> {
+    const s = await sql();
+    const rows = (await s`SELECT locale, pages FROM monthly_letter WHERE "user"=${user} AND ym=${ym}`) as { locale: string; pages: string }[];
+    if (!rows.length) return null;
+    try {
+      const pages = JSON.parse(decrypt(rows[0].pages));
+      return Array.isArray(pages) ? { locale: rows[0].locale, pages: pages.filter((p): p is string => typeof p === "string") } : null;
+    } catch { return null; }
+  },
+  async save(user: string, ym: string, locale: string, pages: string[]) {
+    const s = await sql();
+    await s`INSERT INTO monthly_letter ("user", ym, locale, pages) VALUES (${user}, ${ym}, ${locale}, ${encrypt(JSON.stringify(pages))})
+      ON CONFLICT ("user", ym) DO UPDATE SET locale = EXCLUDED.locale, pages = EXCLUDED.pages, created_at = now()`;
   },
 };

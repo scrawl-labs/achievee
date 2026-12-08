@@ -1921,3 +1921,20 @@ body:has(textarea:focus, input:focus) .qa-fab { opacity: 0; visibility: hidden; 
 .gr-total { font-size: 12px; color: var(--fg-3); }
 .gr-since { margin: 0; font-size: 12px; color: var(--fg-3); }
 @media (max-width: 860px) { .gr-tiles { grid-template-columns: 1fr 1fr; } .gr-head h2 { font-size: 19px; } .gr-val { font-size: 22px; } }
+
+/* Mallow's monthly letter: the way in from Stats and from home */
+.ml-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; margin-top: 6px; padding: 4px 14px 4px 4px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--fg); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.ml-btn img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; object-position: 50% 32%; background: var(--surface-2); }
+.ml-btn i { font-style: normal; color: var(--fg-3); }
+.ml-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 14px -8px rgb(0 0 0 / .3); }
+.ml-card { width: 100%; display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s4); padding: var(--s3) var(--s4) var(--s3) var(--s3); border: 0; border-radius: var(--r-l);
+  background: color-mix(in oklab, var(--accent) 9%, var(--surface)); color: var(--fg); font: inherit; text-align: left; cursor: pointer; transition: transform .15s; }
+.ml-card:hover { transform: translateY(-1px); }
+.ml-card-art { width: 56px; height: 56px; flex: none; border-radius: 50%; overflow: hidden; background: #f6efe2; }
+.ml-card-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; }
+.ml-card-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ml-card-txt b { font-size: 15px; font-weight: 700; }
+.ml-card-txt small { font-size: 13px; color: var(--fg-2); line-height: 1.45; }
+.ml-card-go { flex: none; padding: 8px 14px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-size: 13px; font-weight: 700; }
+.ml .ml-title { padding: 6px 12px; border-radius: 999px; background: rgb(255 250 235 / .85); color: var(--bd-ink); font-size: 13px; font-weight: 700; }
