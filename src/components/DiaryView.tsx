@@ -91,13 +91,14 @@ function DayDiary({ ym, sel, setSel }: Props) {
         labels={{ saved: t("wk.saved"), saving: t("diary.saving"), retry: t("diary.retry") }} onRetry={save} />
     </section>
   );
-  const fab = <BoriFab beforeOpen={saved ? undefined : save} onSaved={() => { setSel(todayStr()); void reload(); }} />;
+  // Mallow's question game is for the days you don't know what to write: it shows only while today's page is empty
+  const has = body.trim() !== "" || emotions.length > 0;
+  const fab = sel === today && !has && <BoriFab beforeOpen={saved ? undefined : save} onSaved={() => { setSel(todayStr()); void reload(); }} />;
 
   // wide screens: the editor alone; its date picker (with written days marked) is how you move between days
   if (wide) return <div className="diary-wide">{editor}{fab}</div>;
 
   // phones: the date picker (written days marked), then the chosen day as one card (open it to write); the editor opens over everything
-  const has = body.trim() !== "" || emotions.length > 0;
   return (
     <div className="diary-phone">
       <DatePicker value={sel} onChange={setSel} marksUrl={(m) => `/api/diary?ym=${m}`} />

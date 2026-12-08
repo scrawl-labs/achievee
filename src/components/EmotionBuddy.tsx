@@ -136,25 +136,6 @@ function Line({ segs, shown }: { segs: Seg[]; shown: number }) {
 }
 
 /** The diary's entry point: a small card that opens the full-screen conversation with Mallow. */
-export default function EmotionBuddy({ value, onChange, onBrowse }: { value: string[]; onChange: (v: string[]) => void; onBrowse: () => void }) {
-  const { t } = useI18n();
-  const [playing, setPlaying] = useState(false);
-  usePrefetchBori();
-  return (
-    <>
-      <button type="button" className="bd bd-launch" onClick={() => setPlaying(true)}>
-        <span className="bd-launch-art"><img src="/mallow/mallow.webp" alt="" width={96} height={96} /></span>
-        <span className="bd-launch-txt"><b>{t("buddy.start")}</b><small>{t("buddy.startSub")}</small></span>
-        <span className="bd-launch-go" aria-hidden="true">▶</span>
-      </button>
-      {playing && createPortal(
-        <BuddyGame value={value} onChange={onChange} onClose={() => setPlaying(false)} onBrowse={() => { setPlaying(false); onBrowse(); }} />,
-        document.body,
-      )}
-    </>
-  );
-}
-
 /** What saving to the diary came back with: which words went in and which did not fit, or that it failed. */
 export type SaveResult = { added: string[]; left: string[] } | "error";
 /** On the standalone /mallow page: save the chosen words to today's diary (signing in first if needed). */

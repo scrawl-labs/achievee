@@ -3,7 +3,6 @@ import { Button, Chip, ChipRow } from "@achievee/ui";
 import { useState } from "react";
 import { FAMILIES, MAX_EMOTIONS, emoLang, wordById, wordText, wordsOfFamily } from "@/lib/emotions";
 import { useI18n } from "./I18n";
-import EmotionBuddy from "./EmotionBuddy";
 
 /**
  * "What exactly am I feeling?" — pick up to 3 emotion words. Tapping a word selects it and shows what it means,
@@ -15,7 +14,6 @@ export default function EmotionPicker({ value, onChange }: { value: string[]; on
   const [open, setOpen] = useState(false);
   const [fam, setFam] = useState(FAMILIES[0].id);
   const [focus, setFocus] = useState<string | null>(null);
-  const [mode, setMode] = useState<"ask" | "browse">("ask");
 
   const pick = (id: string) => {
     const w = wordById(id);
@@ -48,14 +46,6 @@ export default function EmotionPicker({ value, onChange }: { value: string[]; on
 
       {open && (
         <div className="emo-panel">
-          <div className="emo-fams" role="tablist">
-            <button role="tab" aria-selected={mode === "ask"} type="button" className={mode === "ask" ? "on" : ""} onClick={() => setMode("ask")}>{t("emo.help")}</button>
-            <button role="tab" aria-selected={mode === "browse"} type="button" className={mode === "browse" ? "on" : ""} onClick={() => setMode("browse")}>{t("emo.browse")}</button>
-          </div>
-          {mode === "ask" ? (
-            <EmotionBuddy value={value} onChange={onChange} onBrowse={() => setMode("browse")} />
-          ) : (
-            <>
           <div className="emo-fams" role="tablist">
             {FAMILIES.map((f) => (
               <button key={f.id} role="tab" aria-selected={fam === f.id} type="button" className={fam === f.id ? "on" : ""} onClick={() => { setFam(f.id); setFocus(wordsOfFamily(f.id)[0]?.id ?? null); }}>{f[lang]}</button>
@@ -95,8 +85,6 @@ export default function EmotionPicker({ value, onChange }: { value: string[]; on
                 </div>
               )}
             </div>
-          )}
-            </>
           )}
         </div>
       )}
