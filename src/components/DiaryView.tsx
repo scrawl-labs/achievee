@@ -8,6 +8,7 @@ import EmotionPicker from "./EmotionPicker";
 import EmotionDictionary from "./EmotionDictionary";
 import EmotionStats from "./EmotionStats";
 import BoriFab from "./BoriFab";
+import MallowRead from "./MallowRead";
 import { Button, Paper, SaveStatus, Tabs, Tag, TagRow } from "@achievee/ui";
 import { useWide } from "./useWide";
 import { emoLang, wordText } from "@/lib/emotions";
@@ -85,6 +86,7 @@ function DayDiary({ ym, sel, setSel }: Props) {
       )}
       <EmotionPicker value={emotions} onChange={(v) => { setEmotions(v); edit(); }} />
       <Paper aria-label={t("nav.diary")} placeholder={t("diary.placeholder")} value={body} onChange={(e) => { setBody(e.target.value); edit(); }} autoFocus={!wide} />
+      <MallowRead key={sel} text={body} value={emotions} onChange={(v) => { setEmotions(v); edit(); }} />
       <SaveStatus count={t("diary.chars", { n: [...body].length })} state={state === "failed" ? "failed" : state === "saving" || !saved ? "saving" : "saved"}
         labels={{ saved: t("wk.saved"), saving: t("diary.saving"), retry: t("diary.retry") }} onRetry={save} />
     </section>
