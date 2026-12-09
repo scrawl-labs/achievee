@@ -29,12 +29,13 @@ export function googleCardModel(status: GoogleStatus | null): GoogleCardModel {
   }
 }
 
-/** `?tab=integrations&google=connected|error|partial`, the way back from Google's consent screen. */
-export function parseGoogleReturn(search: string): { tab: "integrations"; result: GoogleReturn } | null {
+/** `?tab=settings&google=connected|error|partial`, the way back from Google's consent screen (the old `tab=integrations` still works). */
+export function parseGoogleReturn(search: string): { tab: "settings"; result: GoogleReturn } | null {
   const q = new URLSearchParams(search);
   const result = q.get("google");
-  if (q.get("tab") !== "integrations" || result === null || !RETURNS.includes(result)) return null;
-  return { tab: "integrations", result: result as GoogleReturn };
+  const tab = q.get("tab");
+  if ((tab !== "settings" && tab !== "integrations") || result === null || !RETURNS.includes(result)) return null;
+  return { tab: "settings", result: result as GoogleReturn };
 }
 
 /** The same query without the return markers (other params survive), ready for history.replaceState. */

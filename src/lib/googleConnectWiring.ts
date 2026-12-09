@@ -43,7 +43,7 @@ export function clearConnectCookie(res: NextResponse, env: NodeJS.ProcessEnv = p
 /** Redirect to a fixed in-app path; only the outcome word (from a closed set) is ever put in the query. */
 export function integrationsRedirect(reqUrl: string, outcome: ConnectOutcome | "error", env: NodeJS.ProcessEnv = process.env): NextResponse {
   const base = appBase(env) ?? new URL(reqUrl).origin;
-  const res = NextResponse.redirect(new URL(`/?tab=integrations&google=${outcome}`, base), 302);
+  const res = NextResponse.redirect(new URL(`/?tab=settings&google=${outcome}`, base), 302);
   res.headers.set("Cache-Control", "private, no-store");
   return res;
 }

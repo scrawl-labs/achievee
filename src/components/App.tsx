@@ -14,7 +14,6 @@ import CalendarView from "./CalendarView";
 import StatsView from "./StatsView";
 import DiaryView from "./DiaryView";
 import ExpenseView from "./ExpenseView";
-import IntegrationsView from "./IntegrationsView";
 import SettingsView from "./SettingsView";
 import WorkoutView from "./WorkoutView";
 import { DEFAULT_GOALS, type IntakeKind } from "@/lib/intake";
@@ -46,7 +45,7 @@ export default function App() {
 function Main() {
   const { t, fmt, currency, setCurrency } = useI18n();
   const { data: session } = useSession();
-  const gret = useGoogleReturn(); // ?tab=integrations&google=... after Google's consent screen
+  const gret = useGoogleReturn(); // ?tab=settings&google=... after Google's consent screen
   const [fromNote] = useState(() => new URLSearchParams(window.location.search).get("open") === "diary"); // the 9 pm reminder opens the diary
   useEffect(() => {
     if (!fromNote) return;
@@ -54,6 +53,7 @@ function Main() {
     window.history.replaceState(window.history.state, "", `${u.pathname}${u.search}${u.hash}`);
   }, [fromNote]);
   const [tab, setTab] = useState<Tab>(gret.tab ?? (fromNote ? "diary" : "calendar"));
+  const [calFocus, setCalFocus] = useState(0); // bumped by the schedule's "choose calendars": Settings scrolls to its calendar card and opens the list
   const [sel, setSel] = useState(todayStr());
   const [gmode, setGmode] = useState<GMode>("DAY");
   const ym = sel.slice(0, 7);
@@ -108,15 +108,14 @@ function Main() {
   const per = periodOf(sel, startDay, overrides);
   // a range wraps only at its dash, never inside "10월 24일"
   const range = (from: string, to: string) => <><span className="nb">{fmt.monthDay(from)}</span> – <span className="nb">{fmt.monthDay(to)}</span></>;
-  const title = tab === "integrations" ? t("nav.integrations")
-    : tab === "settings" ? t("nav.settings")
+  const title = tab === "settings" ? t("nav.settings")
     : tab === "expense" && (startDay > 1 || Object.keys(overrides).length > 0) ? range(per.from, addDays(per.to, -1))
     // the schedule's arrows step a day or a week there, so the title names that day or week, not the month
     : tab === "google" && gmode === "DAY" ? fmt.full(sel)
     : tab === "google" && gmode === "WEEK" ? range(mondayOf(sel), addDays(mondayOf(sel), 6))
     : fmt.monthYear(ym);
 
-  useEffect(() => { if (tab !== "integrations") gret.dismiss(); }, [tab, gret.dismiss]); // the message is shown once, then it is gone
+  useEffect(() => { if (tab !== "settings") gret.dismiss(); }, [tab, gret.dismiss]); // the message is shown once, then it is gone
 
   const go = (next: Tab, date?: string) => {
     setTab(next);
@@ -162,10 +161,10 @@ function Main() {
       <main className={`page t-${tab}${tab === "google" ? " sched-page" : ""}`}>
         <header className={`pagehead${tab === "google" ? " sched-head" : ""}`}>
           <h1>{title}</h1>
-          {tab === "google" && <ScheduleBar mode={gmode} setMode={setGmode} onCalendars={() => setTab("integrations")} />}
+          {tab === "google" && <ScheduleBar mode={gmode} setMode={setGmode} onCalendars={() => { setCalFocus((n) => n + 1); setTab("settings"); }} />}
           <div className="row gap-2">
             <CommandBar go={go} />
-            {tab !== "integrations" && tab !== "settings" && (
+            {tab !== "settings" && (
               <div className="datenav" role="group">
                 <IconButton label={t("common.prev")} icon={<Icon name="left" />} type="submit" onClick={() => shift(-1)} />
                 <Button type="submit" onClick={() => setSel(todayStr())}>{t("common.today")}</Button>
@@ -180,8 +179,7 @@ function Main() {
         {tab === "stats" && <StatsView stats={stats} month={month} sel={sel} startDay={startDay} goal={workoutGoal} />}
         {tab === "diary" && <DiaryView ym={ym} sel={sel} setSel={setSel} />}
         {tab === "google" && <ScheduleView sel={sel} setSel={setSel} mode={gmode} setMode={setGmode} newKind={newKind} />}
-        {tab === "integrations" && <IntegrationsView googleReturn={gret.result} />}
-        {tab === "settings" && <SettingsView user={session?.user} currency={currency} onCurrency={changeCurrency} startDay={startDay} onStartDay={changeStartDay} workoutGoal={workoutGoal} onWorkoutGoal={changeGoal} intakeGoals={intakeGoals} onIntakeGoal={changeIntakeGoal} onOpen={setTab} onSignOut={() => { clearPersistedCache(); signOut(); }} onDelete={deleteData} />}
+        {tab === "settings" && <SettingsView user={session?.user} currency={currency} onCurrency={changeCurrency} startDay={startDay} onStartDay={changeStartDay} workoutGoal={workoutGoal} onWorkoutGoal={changeGoal} intakeGoals={intakeGoals} onIntakeGoal={changeIntakeGoal} googleReturn={gret.result} calFocus={calFocus} onSignOut={() => { clearPersistedCache(); signOut(); }} onDelete={deleteData} />}
         {tab === "workout" && <WorkoutView sel={sel} setSel={setSel} goal={workoutGoal} onGoal={changeGoal} intakeGoals={intakeGoals} onIntakeGoal={changeIntakeGoal} />}
         {tab === "expense" && <ExpenseView sel={sel} setSel={setSel} startDay={startDay} overrides={overrides} onOverride={changeOverride} />}
         </div>

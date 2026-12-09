@@ -12,9 +12,9 @@ type Answer = { status: string; calendars: GoogleCalendar[]; hidden: string[] };
  * Under the connected Google card: a checkbox per Google calendar, so a busy shared or holiday calendar can be hidden.
  * The list is only fetched once opened. Saved on the account (/api/settings), and the server leaves hidden calendars out of every view.
  */
-export default function GoogleCalendarPicker() {
+export default function GoogleCalendarPicker({ defaultOpen = false }: { defaultOpen?: boolean }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const { data, error, reload } = useApi<Answer>(open ? "/api/integrations/google/calendars" : null);
   const [hidden, setHidden] = useState<string[] | null>(null); // local copy while a save is in flight
   const [failed, setFailed] = useState(false);

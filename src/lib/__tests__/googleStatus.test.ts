@@ -33,13 +33,14 @@ describe("googleCardModel", () => {
 });
 
 describe("parseGoogleReturn", () => {
-  it("accepts the three results on the integrations tab", () => {
+  it("accepts the three results, landing on settings (old integrations links too)", () => {
     for (const r of ["connected", "error", "partial"] as const) {
-      expect(parseGoogleReturn(`?tab=integrations&google=${r}`)).toEqual({ tab: "integrations", result: r });
+      expect(parseGoogleReturn(`?tab=settings&google=${r}`)).toEqual({ tab: "settings", result: r });
+      expect(parseGoogleReturn(`?tab=integrations&google=${r}`)).toEqual({ tab: "settings", result: r });
     }
   });
   it("works without the leading ? and with other params around", () => {
-    expect(parseGoogleReturn("google=partial&tab=integrations&x=1")).toEqual({ tab: "integrations", result: "partial" });
+    expect(parseGoogleReturn("google=partial&tab=integrations&x=1")).toEqual({ tab: "settings", result: "partial" });
   });
   it("ignores anything else", () => {
     expect(parseGoogleReturn("")).toBeNull();
@@ -47,7 +48,7 @@ describe("parseGoogleReturn", () => {
     expect(parseGoogleReturn("?google=connected")).toBeNull();
     expect(parseGoogleReturn("?tab=calendar&google=connected")).toBeNull();
     expect(parseGoogleReturn("?tab=integrations&google=<script>")).toBeNull();
-    expect(parseGoogleReturn("?tab=integrations&google=connected&google=error")).toEqual({ tab: "integrations", result: "connected" });
+    expect(parseGoogleReturn("?tab=integrations&google=connected&google=error")).toEqual({ tab: "settings", result: "connected" });
   });
 });
 

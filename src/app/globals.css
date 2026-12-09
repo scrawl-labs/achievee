@@ -710,17 +710,13 @@ body:has(textarea:focus, input:focus) .bori-fab { opacity: 0; visibility: hidden
   .bd-lang button { height: 30px; min-width: 30px; padding: 0 7px; font-size: 12px; }
 }
 
-/* integrations */
-.integrations { display: flex; flex-direction: column; gap: var(--s5); }
+/* the Google calendar card (Settings) */
 .intcard { display: flex; flex-direction: column; gap: var(--s3); }
 .intcard p { margin: 0; line-height: 1.55; }
 .intcard a { color: var(--accent); }
 .tag.ok { color: var(--c3); border-color: color-mix(in oklab, var(--c3) 50%, var(--line)); }
 .intnote { font-size: 13px; line-height: 1.6; }
 
-/* integrations catalog */
-.intgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); align-items: start; }
-@media (max-width: 720px) { .intgrid { grid-template-columns: minmax(0, 1fr); } }
 .intslot { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); }
 .intslot .intcard { border: 0; background: none; }
 .intcard { display: flex; flex-direction: row; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); }
@@ -730,6 +726,8 @@ body:has(textarea:focus, input:focus) .bori-fab { opacity: 0; visibility: hidden
 .inttile { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg-2); }
 .inttile .mono { font-size: 17px; }
 .intcard .btn, .intcard .tag { flex: none; }
+/* connect / reconnect: a row under the text, lined up with the name (tile 44px + gap) */
+.intacts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: 0 var(--s4) var(--s4) calc(var(--s4) + 44px + var(--s3)); }
 .intstate { padding: 0 var(--s4) var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
 .intstate p { margin: 0; font-size: 13px; line-height: 1.55; }
 
@@ -751,7 +749,7 @@ body:has(textarea:focus, input:focus) .bori-fab { opacity: 0; visibility: hidden
 .intnote .error { margin-bottom: 0; }
 .glink { display: block; margin: calc(var(--s2) * -1) 0 var(--s3); padding: var(--s1) 0; background: none; border: 0; color: var(--fg-2); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .glink:hover { color: var(--fg); }
-/* phones: one row like on wide screens; the action (connect, disconnect, "soon") sits top-right beside the name, the text wraps under it */
+/* phones: the quiet "disconnect" sits top-right beside the name, the text wraps under it */
 @media (max-width: 560px) {
   .intcard { align-items: flex-start; }
   .intcard > .btn, .intcard > .ac-btn, .intcard > .tag { align-self: flex-start; }
@@ -1591,7 +1589,7 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
   .t-expense .ex-layout > .ex-cats { border-top: 1px solid var(--line); padding-top: var(--s4); }
 }
 
-/* ===== Flat screens, second set: stats, workout, settings, integrations ===== */
+/* ===== Flat screens, second set: stats, workout, settings ===== */
 .t-stats .panel, .t-workout .panel, .t-workout .ac-list, .t-workout .ex-card, .t-settings .panel {
   background: none; box-shadow: none; border: 0; border-radius: 0; padding-left: 0; padding-right: 0;
 }
@@ -1604,8 +1602,6 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
 }
 .t-workout .ac-list, .t-workout .ex-card { border-top: 1px solid var(--line); }
 .t-workout .ac-row__main { padding-left: 0; } /* no flag edge here: rows start at the page edge */
-/* integrations keep their cards: each tool is a thing you connect, a card fits it */
-/* the page is a flex column with an --s5 gap; a heading sits closer to its own cards than to the section above */
 
 /* month cells: the full "To-dos 3/4" where there is room, just "3/4" in a phone's narrow cells */
 .mtasks .mt-short { display: none; }

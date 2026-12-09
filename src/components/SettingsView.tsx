@@ -1,15 +1,17 @@
 "use client";
 import { Button, Field, Select } from "@achievee/ui";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { GOAL_RANGE, type IntakeKind } from "@/lib/intake";
 import { CURRENCIES, INTL_TAG, type Currency } from "@/lib/i18n";
-import type { Tab } from "@/lib/commandBar";
+import type { GoogleReturn } from "@/lib/googleStatus";
 import { useI18n } from "./I18n";
 import { useApi } from "./useApi";
 import LanguageSelect from "./LanguageSelect";
 import ThemeSelect from "./ThemeSelect";
 import ReminderToggle from "./ReminderToggle";
+import GoogleConnectCard from "./GoogleConnectCard";
+import { useGoogleStatus } from "./useGoogleStatus";
 
 const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
 
@@ -28,19 +30,26 @@ function GoalInput({ value, range, unit, onSave, label }: { value: number; range
 }
 
 /** Settings / my page: account, reminder, look, goals and basics, connections, about. Every control saves as soon as it changes. */
-export default function SettingsView({ user, currency, onCurrency, startDay, onStartDay, workoutGoal, onWorkoutGoal, intakeGoals, onIntakeGoal, onOpen, onSignOut, onDelete }: {
+export default function SettingsView({ user, currency, onCurrency, startDay, onStartDay, workoutGoal, onWorkoutGoal, intakeGoals, onIntakeGoal, googleReturn, calFocus, onSignOut, onDelete }: {
   user?: { name?: string | null; email?: string | null; image?: string | null };
   currency: Currency; onCurrency: (c: Currency) => void;
   startDay: number; onStartDay: (d: number) => void;
   workoutGoal: number; onWorkoutGoal: (n: number) => void;
   intakeGoals: Record<IntakeKind, number>; onIntakeGoal: (k: IntakeKind, v: number) => void;
-  onOpen: (tab: Tab) => void; onSignOut: () => void; onDelete: () => void;
+  googleReturn: GoogleReturn | null; // just back from Google's consent screen: the card says how it went
+  calFocus: number; // > 0: opened from the schedule's "choose calendars", so go to the card with its list open
+  onSignOut: () => void; onDelete: () => void;
 }) {
   const { t, locale } = useI18n();
   const names = new Intl.DisplayNames(INTL_TAG[locale], { type: "currency" });
   const { data: words } = useApi<{ id: string }[]>("/api/emotions");
   const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
   const initial = (user?.name || user?.email || "?").trim().slice(0, 1).toUpperCase();
+  const { status: google } = useGoogleStatus();
+  const calRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (calFocus > 0 || googleReturn) calRef.current?.scrollIntoView({ block: "start" });
+  }, [calFocus, googleReturn]);
 
   return (
     <div className="settings">
@@ -98,12 +107,9 @@ export default function SettingsView({ user, currency, onCurrency, startDay, onS
         </div>
       </section>
 
-      <section className="panel">
-        <h3>{t("nav.integrations")}</h3>
-        <div className="set-row">
-          <div><b>{t("set.links")}</b><small className="muted">{t("set.linksDesc")}</small></div>
-          <Button type="button" onClick={() => onOpen("integrations")}>{t("set.manage")}</Button>
-        </div>
+      <section className="panel set-cal" ref={calRef}>
+        <h3>{t("set.calendar")}</h3>
+        <GoogleConnectCard status={google} notice={googleReturn} openList={calFocus > 0} />
       </section>
 
       <section className="panel">

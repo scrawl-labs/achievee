@@ -79,7 +79,7 @@ describe("GET /api/integrations/google/connect", () => {
     delete process.env.NEXTAUTH_SECRET;
     const res = await connect(new Request(`${BASE}/api/integrations/google/connect`));
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe(`${BASE}/?tab=integrations&google=error`);
+    expect(res.headers.get("location")).toBe(`${BASE}/?tab=settings&google=error`);
   });
 });
 
@@ -112,7 +112,7 @@ describe("GET /api/integrations/google/callback", () => {
     const { state, cookieHeader } = await startFlow();
     const res = await cb(`code=AUTHCODE&state=${state}`, cookieHeader);
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe(`${BASE}/?tab=integrations&google=connected`);
+    expect(res.headers.get("location")).toBe(`${BASE}/?tab=settings&google=connected`);
     expect(res.headers.get("set-cookie")).toMatch(/google_connect=;/);
     expect(res.headers.get("set-cookie")).toMatch(/Max-Age=0/i);
     expect(rows.get("google")).toMatchObject({ status: "connected", scope: ALL });
@@ -138,7 +138,7 @@ describe("GET /api/integrations/google/callback", () => {
   ])("%s -> error redirect, nothing stored, no Google call", async (_n, qs, withCookie) => {
     const { state, cookieHeader } = await startFlow();
     const res = await cb(qs(state), withCookie ? cookieHeader : undefined);
-    expect(res.headers.get("location")).toBe(`${BASE}/?tab=integrations&google=error`);
+    expect(res.headers.get("location")).toBe(`${BASE}/?tab=settings&google=error`);
     expect(res.headers.get("set-cookie")).toMatch(/Max-Age=0/i);
     expect(rows.has("google")).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -147,20 +147,20 @@ describe("GET /api/integrations/google/callback", () => {
     fetchMock.mockResolvedValue(tokenReply({ id_token: idToken("attacker") }));
     const { state, cookieHeader } = await startFlow();
     const res = await cb(`code=c&state=${state}`, cookieHeader);
-    expect(res.headers.get("location")).toBe(`${BASE}/?tab=integrations&google=error`);
+    expect(res.headers.get("location")).toBe(`${BASE}/?tab=settings&google=error`);
     expect(rows.has("google")).toBe(false);
   });
   it("missing scope -> partial, nothing stored", async () => {
     fetchMock.mockResolvedValue(tokenReply({ scope: "openid" }));
     const { state, cookieHeader } = await startFlow();
     const res = await cb(`code=c&state=${state}`, cookieHeader);
-    expect(res.headers.get("location")).toBe(`${BASE}/?tab=integrations&google=partial`);
+    expect(res.headers.get("location")).toBe(`${BASE}/?tab=settings&google=partial`);
     expect(rows.has("google")).toBe(false);
   });
   it("no refresh_token -> error", async () => {
     fetchMock.mockResolvedValue(tokenReply({ refresh_token: undefined }));
     const { state, cookieHeader } = await startFlow();
-    expect((await cb(`code=c&state=${state}`, cookieHeader)).headers.get("location")).toBe(`${BASE}/?tab=integrations&google=error`);
+    expect((await cb(`code=c&state=${state}`, cookieHeader)).headers.get("location")).toBe(`${BASE}/?tab=settings&google=error`);
     expect(rows.has("google")).toBe(false);
   });
   it("attacker-supplied host/redirect params never influence the redirect", async () => {

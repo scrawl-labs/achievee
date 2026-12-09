@@ -7,8 +7,8 @@ import Icon from "./Icon";
 import GoogleCalendarPicker from "./GoogleCalendarPicker";
 import { disconnectGoogle, startGoogleConnect } from "./useGoogleStatus";
 
-/** The Google card on the Integrations screen: connect / connected + disconnect (one inline confirm) / reconnect. */
-export default function GoogleConnectCard({ status, notice }: { status: GoogleStatus | null; notice: GoogleReturn | null }) {
+/** The Google card in Settings: connect / connected + disconnect (one inline confirm) / reconnect. */
+export default function GoogleConnectCard({ status, notice, openList = false }: { status: GoogleStatus | null; notice: GoogleReturn | null; openList?: boolean }) {
   const { t } = useI18n();
   const m = googleCardModel(status);
   const [confirming, setConfirming] = useState(false);
@@ -25,6 +25,10 @@ export default function GoogleConnectCard({ status, notice }: { status: GoogleSt
     setConfirming(false); // disconnectGoogle() already refreshed /api/integrations, /api/month and /api/events
   };
 
+  const disconnectBtn = (
+    <button className={m.action ? "btn ghost" : "btn quiet"} aria-label={t("gc.disconnectAria")} aria-expanded={confirming} onClick={() => setConfirming(true)}>{t("int.disconnect")}</button>
+  );
+
   return (
     <div className="intslot">
       <div className="intcard">
@@ -35,12 +39,16 @@ export default function GoogleConnectCard({ status, notice }: { status: GoogleSt
           {m.state === "revoked" && <small className="intwarn"><i />{t("gc.revoked")}</small>}
           <small className="muted">{t("gc.perm")}</small>
         </div>
-        {m.action && <Button variant="primary" type="submit" onClick={startGoogleConnect}>{t(m.action === "connect" ? "gc.connect" : "gc.reconnect")}</Button>}
-        {m.canDisconnect && !confirming && (
-          <button className={m.action ? "btn ghost" : "btn quiet"} aria-label={t("gc.disconnectAria")} aria-expanded={confirming} onClick={() => setConfirming(true)}>{t("int.disconnect")}</button>
-        )}
+        {!m.action && m.canDisconnect && !confirming && disconnectBtn}
       </div>
-      {m.state === "connected" && !confirming && <GoogleCalendarPicker />}
+      {/* connect / reconnect sits under the text, so a long button never squeezes the name into a narrow column */}
+      {m.action && (
+        <div className="intacts">
+          <Button variant="primary" type="submit" onClick={startGoogleConnect}>{t(m.action === "connect" ? "gc.connect" : "gc.reconnect")}</Button>
+          {m.canDisconnect && !confirming && disconnectBtn}
+        </div>
+      )}
+      {m.state === "connected" && !confirming && <GoogleCalendarPicker defaultOpen={openList} />}
       {confirming && (
         <div className="intstate" role="group" aria-label={t("gc.disconnectAria")} onKeyDown={(e) => { if (e.key === "Escape") setConfirming(false); }}>
           <p>{t("gc.confirm")}</p>
