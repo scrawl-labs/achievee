@@ -82,30 +82,6 @@ function QuickMock() {
   );
 }
 
-function GrowthMock() {
-  const { t, locale } = useI18n();
-  const lang = emoLang(locale);
-  const month = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
-  const bars = [18, 22, 20, 27, 31, 36];
-  const fams: [string, number, number][] = [["calm", 64, 3], ["joy", 48, 2], ["weary", 30, 5]];
-  return (
-    <div className="ld-card ld-growth" aria-hidden="true">
-      <div>
-        <small>{t("gr.m.todos")}</small>
-        <b>{t("gr.u.n", { n: 48 })} <i>{t("gr.vsUp", { v: 12 })}</i></b>
-        <div className="ld-bars">{bars.map((h, i) => <span key={i} style={{ height: h * 1.6 }} className={i === bars.length - 1 ? "on" : ""} />)}</div>
-        <div className="ld-months">{bars.map((_, i) => <span key={i}>{month.format(Date.UTC(2026, 5 + i, 1))}</span>)}</div>
-      </div>
-      <div className="ld-fams">
-        <small>{t("land.st.fams")}</small>
-        {fams.map(([id, w, c]) => (
-          <div key={id}><span>{FAMILIES.find((f) => f.id === id)?.[lang] ?? id}</span><i><u style={{ width: `${w}%`, background: `var(--c${c})` }} /></i></div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 const MON = [1, 2, 3, 4, 5, 6, 0];
 // A made-up month of flowers (level 0..4, tasks done), Monday first; the last week is still to come.
 const MONTH: [number, number][] = [
@@ -115,13 +91,26 @@ const MONTH: [number, number][] = [
   [2, 3], [4, 5], [3, 3],
 ];
 
+/** The month as the app shows it, flowers for the days, with what grew and the feelings that came by most underneath. */
 function MonthMock() {
-  const { fmt } = useI18n();
+  const { t, fmt, locale } = useI18n();
+  const lang = emoLang(locale);
+  const fams: [string, number, number][] = [["calm", 64, 3], ["joy", 48, 2], ["weary", 30, 5]];
   return (
     <div className="ld-card ld-month" aria-hidden="true">
       <h4>{fmt.monthYear("2026-11")}</h4>
       <div className="ld-month-head">{MON.map((d) => <span key={d}>{fmt.weekdayShort(d)}</span>)}</div>
       <div className="ld-month-grid">{MONTH.map(([lv, n], i) => <span key={i}><Blob level={lv} label={lv ? n : ""} /></span>)}</div>
+      <div className="ld-grew">
+        <small>{t("gr.m.todos")}</small>
+        <b>{t("gr.u.n", { n: 48 })} <i>{t("gr.vsUp", { v: 12 })}</i></b>
+      </div>
+      <div className="ld-fams">
+        <small>{t("land.st.fams")}</small>
+        {fams.map(([id, w, c]) => (
+          <div key={id}><span>{FAMILIES.find((f) => f.id === id)?.[lang] ?? id}</span><i><u style={{ width: `${w}%`, background: `var(--c${c})` }} /></i></div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -169,13 +158,9 @@ export default function Landing() {
         <div>
           <h2 id="ld-st-title">{t("land.st.t")}</h2>
           <p>{t("land.st.d")}</p>
+          <p className="ld-note">{t("land.also")}</p>
         </div>
-        <div className="ld-stage end"><GrowthMock /></div>
-      </section>
-
-      <section className="ld-also">
-        <p>{t("land.also")}</p>
-        <MonthMock />
+        <div className="ld-stage end"><MonthMock /></div>
       </section>
 
       <section id="privacy" className="ld-trust">
