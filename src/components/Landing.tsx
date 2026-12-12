@@ -2,178 +2,134 @@
 import { useEffect, useState } from "react";
 import { clearPersistedCache } from "./useApi";
 import { signIn } from "next-auth/react";
-import { Button, Tabs } from "@achievee/ui";
-import LandingBori from "./LandingBori";
-import LandingFab from "./LandingFab";
+import { Button } from "@achievee/ui";
 import { GOOGLE_HL, type Key } from "@/lib/i18n";
-import { FAMILIES, WORDS, emoLang, wordText } from "@/lib/emotions";
+import { FAMILIES, WORDS, emoLang, suggestWords } from "@/lib/emotions";
 import Blob from "./Blob";
 import Footer from "./Footer";
-import GCalLogo from "./GCalLogo";
 import GoogleG from "./GoogleG";
-import Icon from "./Icon";
-import Summary from "./Summary";
 import Logo from "./Logo";
 import { useI18n } from "./I18n";
 import "./landing.css";
 
+const LANDING_BG = "#fbf7f3"; // the page colour: the phone's status bar takes it, so the top of the page does not start with a black strip
+
+/*
+ * The product shown as it really works, with sample data. They are decoration only (aria-hidden): nothing in them is a control.
+ */
+
+/** The emotion picker's own questions, answered one after another, ending on the words it really suggests for those answers. */
+const ASKS: { q: Key; opts: Key[]; on: number }[] = [
+  { q: "emo.q1", opts: ["emo.q1pos", "emo.q1neg", "emo.q1mixed"], on: 0 },
+  { q: "emo.q2", opts: ["emo.q2self", "emo.q2other", "emo.q2situation"], on: 0 },
+  { q: "emo.q3", opts: ["emo.q3high", "emo.q3low"], on: 1 },
+];
+const PICKED = suggestWords({ lean: "pos", focus: "self", energy: "low" }, 3);
+const STEPS = ASKS.length + 1;
+
+function FeelingFlow() {
+  const { t, locale } = useI18n();
+  const lang = emoLang(locale);
+  const [at, setAt] = useState(STEPS - 1); // the server and reduced motion show the words; the walk-through starts once mounted
+  const [paused, setPaused] = useState(false);
+  const [still, setStill] = useState(true);
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setStill(reduce);
+    if (!reduce) setAt(0);
+  }, []);
+  useEffect(() => {
+    if (still || paused) return;
+    const id = window.setTimeout(() => setAt((a) => (a + 1) % STEPS), at === STEPS - 1 ? 4200 : 2400);
+    return () => window.clearTimeout(id);
+  }, [at, still, paused]);
+  const ask = ASKS[at];
+  return (
+    <div className="ld-flow" aria-hidden="true" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+      <div className="ld-flow-steps">{Array.from({ length: STEPS }, (_, i) => <i key={i} className={i <= at ? "on" : ""} />)}</div>
+      {ask ? (
+        <div className="ld-flow-body" key={at}>
+          <b>{t(ask.q)}</b>
+          <div className="ld-flow-opts">{ask.opts.map((o, i) => <span key={o} className={i === ask.on ? "on" : ""}>{t(o)}</span>)}</div>
+        </div>
+      ) : (
+        <div className="ld-flow-body" key="words">
+          <b>{t("land.h.words")}</b>
+          <ul className="ld-flow-words">
+            {PICKED.map((w, i) => <li key={w.id} className={i === 0 ? "on" : ""}><b>{w[lang][0]}</b><small>{w[lang][1]}</small></li>)}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function QuickMock() {
+  const { t } = useI18n();
+  const rows: [string, Key, string, string][] = [
+    ["exp", "cal.spent", t("land.ai.lunch"), t("land.ai.amt")],
+    ["wo", "gr.m.workouts", t("wo.k.gym"), t("foc.min", { m: 60 })],
+    ["ev", "nav.google", t("land.ai.dentist"), t("land.ai.when")],
+  ];
+  return (
+    <div className="ld-card ld-quick" aria-hidden="true">
+      <div className="ld-say">{t("land.ai.say")}</div>
+      <div className="ld-reads">
+        {rows.map(([k, label, what, value]) => <div key={k}><span className={`ld-k ld-k-${k}`}>{t(label)}</span><b>{what}</b><em>{value}</em></div>)}
+      </div>
+      <div className="ld-save">{t("qa.saveN", { n: 3 })}</div>
+    </div>
+  );
+}
+
+function GrowthMock() {
+  const { t, locale } = useI18n();
+  const lang = emoLang(locale);
+  const month = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
+  const bars = [18, 22, 20, 27, 31, 36];
+  const fams: [string, number, number][] = [["calm", 64, 3], ["joy", 48, 2], ["weary", 30, 5]];
+  return (
+    <div className="ld-card ld-growth" aria-hidden="true">
+      <div>
+        <small>{t("gr.m.todos")}</small>
+        <b>{t("gr.u.n", { n: 48 })} <i>{t("gr.vsUp", { v: 12 })}</i></b>
+        <div className="ld-bars">{bars.map((h, i) => <span key={i} style={{ height: h * 1.6 }} className={i === bars.length - 1 ? "on" : ""} />)}</div>
+        <div className="ld-months">{bars.map((_, i) => <span key={i}>{month.format(Date.UTC(2026, 5 + i, 1))}</span>)}</div>
+      </div>
+      <div className="ld-fams">
+        <small>{t("land.st.fams")}</small>
+        {fams.map(([id, w, c]) => (
+          <div key={id}><span>{FAMILIES.find((f) => f.id === id)?.[lang] ?? id}</span><i><u style={{ width: `${w}%`, background: `var(--c${c})` }} /></i></div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const MON = [1, 2, 3, 4, 5, 6, 0];
-// A made-up month for the hero window (level 0..4, tasks done), Monday first.
+// A made-up month of flowers (level 0..4, tasks done), Monday first; the last week is still to come.
 const MONTH: [number, number][] = [
   [0, 0], [2, 2], [3, 4], [4, 5], [1, 2], [0, 0], [0, 0],
   [3, 3], [4, 5], [4, 6], [3, 4], [4, 5], [2, 3], [0, 0],
   [4, 5], [3, 4], [4, 6], [4, 5], [2, 3], [1, 1], [0, 0],
+  [2, 3], [4, 5], [3, 3],
 ];
-const NAV: { icon: "home" | "calendar" | "chart" | "book" | "wallet"; k: Key }[] = [
-  { icon: "home", k: "nav.calendar" }, { icon: "chart", k: "nav.stats" }, { icon: "book", k: "nav.diary" },
-  { icon: "wallet", k: "nav.expense" }, { icon: "calendar", k: "nav.google" },
-];
-const INTEGRATIONS: { name: string; icon: React.ReactNode; d: Key }[] = [
-  { name: "Google Calendar and Tasks", icon: <GCalLogo size={24} />, d: "land.i.google" },
-];
-const TRUST = ["t1", "t2", "t3", "t4", "t5"] as const;
-const LANDING_BG = "#fbf7f3"; // the page colour: the phone's status bar takes it, so the top of the page does not start with a black strip
 
-/*
- * The product shown as it really looks, with sample data. Each scene pairs a short text with one of these.
- * They are decoration only (aria-hidden): nothing in them is a control.
- */
-function DayMock() {
-  const { t, fmt, locale } = useI18n();
-  const lang = emoLang(locale);
+function MonthMock() {
+  const { fmt } = useI18n();
   return (
-    <div className="sm sm-day">
-      <h4>{fmt.monthDay("2026-10-19")} <small>{fmt.weekdayLong(1)}</small></h4>
-      <div className="sm-goal"><i className="ring" />{t("land.mk.goal")}</div>
-      <ul className="sm-tasks">
-        <li className="done"><i className="check on" />{t("land.mk.todo1")}</li>
-        <li><i className="check" />{t("land.mk.todo2")}</li>
-      </ul>
-      <div className="sm-line"><time>10:00</time>{t("land.mk.event")}</div>
-      <div className="sm-row"><span className="kind">{t("wo.k.run")}</span><b>{t("foc.min", { m: 45 })}</b></div>
-      <div className="sm-row"><span>{t("in.title")}</span><b>{t("in.dayLine", { water: "1.25L", protein: "72g" })}</b></div>
-      <div className="sm-row"><span>{t("cal.spent")}</span><b>{fmt.money(4500)}</b></div>
-      <div className="sm-diary">
-        <span className="tags"><i>{wordText("proud", lang)}</i><i>{wordText("relieved", lang)}</i></span>
-        <p>{t("land.mk.diary")}</p>
-      </div>
+    <div className="ld-card ld-month" aria-hidden="true">
+      <h4>{fmt.monthYear("2026-11")}</h4>
+      <div className="ld-month-head">{MON.map((d) => <span key={d}>{fmt.weekdayShort(d)}</span>)}</div>
+      <div className="ld-month-grid">{MONTH.map(([lv, n], i) => <span key={i}><Blob level={lv} label={lv ? n : ""} /></span>)}</div>
     </div>
   );
 }
-
-function GridMock() {
-  const { t } = useI18n();
-  return (
-    <div className="sm sm-grid">
-      <div className="sm-strip"><span className="chip"><i className="check" />{t("land.mk.todo2")}</span></div>
-      <div className="sm-hours">
-        {[9, 10, 11, 12, 13, 14, 15].map((h) => <div key={h}><em>{h}</em></div>)}
-        <b className="blk blue" style={{ top: 48 }}>{t("land.mk.event")}<small>10:00</small></b>
-        <b className="blk pink" style={{ top: 144 }}>{t("land.mk.lunch")}<small>12:00</small></b>
-        <b className="blk draft" style={{ top: 240 }}><small>14:00</small></b>
-        <span className="ghost">{t("land.mk.plan")}</span>
-      </div>
-    </div>
-  );
-}
-
-function EmotionMock() {
-  const { t, locale } = useI18n();
-  const lang = emoLang(locale);
-  return (
-    <div className="sm sm-emo">
-      <small>1 / 3</small>
-      <b className="q">{t("emo.q1")}</b>
-      <div className="opts"><span className="on">{t("emo.q1pos")}</span><span>{t("emo.q1neg")}</span><span>{t("emo.q1mixed")}</span></div>
-      <div className="words">
-        {["proud", "glad", "relieved", "happy"].map((id, i) => <i key={id} className={i === 0 ? "on" : ""}>{wordText(id, lang)}</i>)}
-      </div>
-    </div>
-  );
-}
-
-function MoneyMock() {
-  const { t, fmt, locale } = useI18n();
-  const month = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
-  const rows: [number, number, number, number][] = [[7, 19, 22, 45], [8, 19, 17, 52], [9, 19, 12, 58]]; // month, fixed %, variable %, saved %
-  return (
-    <div className="sm sm-money">
-      <div className="nums">
-        <div><small>{t("inc.income")}</small><b>{fmt.money(3700000)}</b></div>
-        <div><small>{t("cal.spent")}</small><b>{fmt.money(805000)}</b></div>
-        <div><small>{t("sav.title")}</small><b>{fmt.money(2000000)}</b></div>
-        <div><small>{t("inc.balance")}</small><b>{fmt.money(895000)}</b></div>
-      </div>
-      <div className="bars">
-        {rows.map(([m, a, b, c]) => (
-          <div key={m}><span>{month.format(new Date(Date.UTC(2026, m, 1)))}</span>
-            <div><i style={{ width: `${a}%`, background: "var(--c6)" }} /><i style={{ width: `${b}%`, background: "var(--c1)" }} /><i style={{ width: `${c}%`, background: "var(--c3)" }} /></div>
-          </div>
-        ))}
-      </div>
-      <div className="legend"><span><i style={{ background: "var(--c6)" }} />{t("wk.fixed")}</span><span><i style={{ background: "var(--c1)" }} />{t("wk.variable")}</span><span><i style={{ background: "var(--c3)" }} />{t("sav.title")}</span></div>
-    </div>
-  );
-}
-
-function BodyMock() {
-  const { t, fmt } = useI18n();
-  return (
-    <div className="sm sm-body">
-      <div className="week">
-        {MON.map((d, i) => <div key={d} className={[0, 2, 3, 5].includes(i) ? "on" : ""}><i>{[0, 2, 3, 5].includes(i) && <Icon name="check" size={14} />}</i><span>{fmt.weekdayShort(d)}</span></div>)}
-      </div>
-      <div className="meters">
-        <div><span>{t("in.water")}</span><div><i style={{ width: "62%" }} /></div><b>1.25L / 2L</b></div>
-        <div><span>{t("in.protein")}</span><div><i style={{ width: "72%" }} /></div><b>72g / 100g</b></div>
-      </div>
-      <div className="trend">
-        <small>{t("bw.title")}</small>
-        <svg viewBox="0 0 240 70" role="presentation"><polyline fill="none" points="8,12 50,18 92,26 134,32 176,44 232,54" /><circle cx="232" cy="54" r="4" /></svg>
-        <b>21.4%</b>
-      </div>
-    </div>
-  );
-}
-
-function PatternMock() {
-  const { t, locale } = useI18n();
-  const lang = emoLang(locale);
-  const name = (id: string) => FAMILIES.find((f) => f.id === id)?.[lang] ?? id;
-  const BARS: [string, number][] = [["weary", 78], ["anx", 52], ["joy", 40], ["calm", 24]];
-  return (
-    <div className="sm sm-pattern">
-      <b>{t("emo.pTitle")}</b>
-      <div className="fams">
-        {BARS.map(([id, w], i) => (
-          <div key={id}><span>{name(id)}</span><i><u style={{ width: `${w}%`, background: `var(--c${[2, 5, 3, 6][i]})` }} /></i></div>
-        ))}
-      </div>
-      <p className="verdict">{t("emo.cEx", { f: name("weary"), a: 12, b: 38 })}</p>
-      <div className="faint">
-        <b>{t("emo.pLight", { d: new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(Date.UTC(2026, 9, 3)) })}</b>
-        <small>{t("emo.cNote")}</small>
-      </div>
-    </div>
-  );
-}
-
-const SCENES = [
-  { k: "c", tone: "pink", mock: <EmotionMock /> },
-  { k: "f", tone: "yellow", mock: <PatternMock /> },
-  { k: "a", tone: "blue", mock: <DayMock /> },
-  { k: "b", tone: "lav", mock: <GridMock /> },
-  { k: "d", tone: "green", mock: <MoneyMock /> },
-  { k: "e", tone: "yellow", mock: <BodyMock /> },
-] as const;
 
 export default function Landing() {
-  const { t, fmt, locale } = useI18n();
-  const [scene, setScene] = useState(0);
+  const { t, locale } = useI18n();
   const go = () => signIn("google", undefined, { hl: GOOGLE_HL[locale] });
-  const gbtn = () => (
-    <Button className="gbtn" onClick={go}><GoogleG size={18} />{t("login.cta")}</Button>
-  );
+  const gbtn = <Button className="gbtn" onClick={go}><GoogleG size={18} />{t("login.cta")}</Button>;
 
   // signed out: drop the schedule kept for quick launches, so the next account never sees it
   useEffect(() => { clearPersistedCache(); }, []);
@@ -189,81 +145,46 @@ export default function Landing() {
     <div className="land">
       <header className="ld-nav">
         <div className="brand"><Logo height={26} /></div>
-        <nav className="ld-nav-links" aria-label={t("land.nav.f")}>
-          <a href="#features">{t("land.nav.f")}</a>
-          <a href="#privacy">{t("land.nav.privacy")}</a>
-        </nav>
+        <button type="button" className="ld-login" onClick={go}>{t("land.nav.login")}</button>
       </header>
 
       <section className="ld-hero" aria-labelledby="ld-hero-title">
-        <div className="ld-hero-copy">
-          <h1 id="ld-hero-title">{t("login.tagline")}</h1>
-          <p>{t("land.hero.sub", { n: WORDS.length })}</p>
-          <div className="ld-hero-actions">
-            {gbtn()}
-          </div>
-        </div>
-
-        <div className="ld-hero-stage" aria-hidden="true">
-          <div className="ld-app">
-            <aside className="ld-app-side">
-              {NAV.map((n, i) => (
-                <span key={n.k} className={i === 0 ? "on" : ""}><Icon name={n.icon} size={16} />{t(n.k)}</span>
-              ))}
-            </aside>
-            <div className="ld-app-main">
-              <h4>{fmt.monthYear("2026-10")}</h4>
-              <Summary items={[[t("cal.rate"), "86%"], [t("cal.done"), "42 / 49"], [t("wk.diaryDays"), t("cal.days", { n: 5 })]]} />
-              <div className="ld-app-head">{MON.map((d) => <span key={d}>{fmt.weekdayShort(d)}</span>)}</div>
-              <div className="ld-app-grid">
-                {MONTH.map(([lv, n], i) => <span key={i}><Blob level={lv} label={lv ? n : ""} /></span>)}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <LandingBori />
-      <LandingFab />
-
-      <section id="features" className="ld-feats">
-        <Tabs variant="pill" idPrefix="ld" className="ld-tabs" label={t("land.nav.f")} value={SCENES[scene].k}
-          items={SCENES.map((s) => ({ value: s.k, label: t(`land.${s.k}.e` as Key) }))} onChange={(k) => setScene(SCENES.findIndex((s) => s.k === k))} />
-        {SCENES.map((s, i) => (
-          <article key={s.k} role="tabpanel" id={`ld-panel-${s.k}`} aria-labelledby={`ld-tab-${s.k}`} hidden={i !== scene} className="ld-scene">
-            <div className="ld-scene-copy">
-              <h2>{t(`land.${s.k}.t` as Key)}</h2>
-              <p>{t(`land.${s.k}.d` as Key, { n: WORDS.length })}</p>
-            </div>
-            <div className={`ld-stage ${s.tone}`} aria-hidden="true">{s.mock}</div>
-          </article>
-        ))}
-      </section>
-
-      <section className="ld-integ" aria-labelledby="ld-integ-title">
-        <h2 id="ld-integ-title">{t("land.more.title")}</h2>
-        <ul>
-          {INTEGRATIONS.map((x) => (
-            <li key={x.name}><span className="ld-integ-logo" aria-hidden="true">{x.icon}</span><b>{x.name}</b><span>{t(x.d)}</span></li>
-          ))}
-        </ul>
-      </section>
-
-      <section id="privacy" className="ld-trust" aria-labelledby="ld-trust-title">
-        <h2 id="ld-trust-title">{t("land.trust.title")}</h2>
-        <dl>
-          {TRUST.map((k) => (
-            <div key={k}><dt>{t(`land.${k}.t` as Key)}</dt><dd>{t(`land.${k}.d` as Key)}</dd></div>
-          ))}
-        </dl>
-      </section>
-
-      <section className="ld-start" aria-labelledby="ld-start-title">
         <div>
-          <h2 id="ld-start-title">{t("land.final.title")}</h2>
-          <p>{t("land.final.sub")}</p>
+          <h1 id="ld-hero-title">{t("land.h.title")}</h1>
+          <p>{t("land.h.sub", { n: WORDS.length })}</p>
+          <div className="ld-actions">{gbtn}</div>
         </div>
-        {gbtn()}
+        <div className="ld-stage end"><FeelingFlow /></div>
+      </section>
+
+      <section className="ld-row flip" aria-labelledby="ld-ai-title">
+        <div>
+          <h2 id="ld-ai-title">{t("land.ai.t")}</h2>
+          <p>{t("land.ai.d")}</p>
+        </div>
+        <div className="ld-stage"><QuickMock /></div>
+      </section>
+
+      <section className="ld-row" aria-labelledby="ld-st-title">
+        <div>
+          <h2 id="ld-st-title">{t("land.st.t")}</h2>
+          <p>{t("land.st.d")}</p>
+        </div>
+        <div className="ld-stage end"><GrowthMock /></div>
+      </section>
+
+      <section className="ld-also">
+        <p>{t("land.also")}</p>
+        <MonthMock />
+      </section>
+
+      <section id="privacy" className="ld-trust">
+        <p>{t("land.trust")} <a href="/privacy">{t("legal.privacy")}</a></p>
+      </section>
+
+      <section className="ld-end" aria-labelledby="ld-end-title">
+        <h2 id="ld-end-title">{t("land.end")}</h2>
+        {gbtn}
       </section>
 
       <Footer theme={false} />
