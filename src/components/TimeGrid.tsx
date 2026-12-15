@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { DayEvent } from "@/lib/types";
 import { dow } from "@/lib/dates";
 import { browserTz, todayStr } from "@/lib/clientTime";
-import { nativeIdOf, type EventKind, type NativeEventCreate } from "@/lib/nativeEvents";
+import { allDayMove, nativeIdOf, type EventKind, type NativeEventCreate, type NativeMove } from "@/lib/nativeEvents";
 import { eventSource } from "@/lib/calendarSources";
 import { cellOfY, columnAt, moveRange, resizeEnd, selectionRange, slotAtPoint } from "@/lib/slotSelect";
 import type { TaskEntry } from "@/lib/taskList";
@@ -46,6 +46,7 @@ export function nowMinutes(now: Date) {
 const NO_TASKS: Record<string, TaskEntry[]> = {};
 
 type Pick = { date: string; start: number; end: number };
+
 /** An own event being dragged (move) or stretched (resize). `cur` is where it would land if released now. */
 type Gesture = { id: number; kind: "move" | "resize"; x0: number; y0: number; moved: boolean; orig: Pick; cur: Pick };
 const SAME = (a: Pick, b: Pick) => a.date === b.date && a.start === b.start && a.end === b.end;
@@ -67,7 +68,8 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
   onCreate?: (e: NativeEventCreate) => Promise<boolean>; onRename?: (id: number, title: string, kind?: EventKind, sameTitle?: boolean) => Promise<boolean>;
   /** Kind of a new own event made by clicking or dragging an empty slot (dropping a to-do always makes a plan). */
   newKind?: EventKind; onRemove?: (id: number) => Promise<boolean>;
-  onMove?: (id: number, to: { date: string; startMin: number; endMin: number }) => Promise<boolean>;
+  /** Moves an own event; `endDate` and `allDay` come from the composer (all day over one or more days, or back to timed). */
+  onMove?: (id: number, to: NativeMove) => Promise<boolean>;
   onAddTask?: (date: string, text: string) => Promise<boolean>;
 }) {
   const { t, fmt } = useI18n();
@@ -201,6 +203,7 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
     document.body.style.userSelect = "none";
   };
   const taskDragApi: TaskDrag = { onPointerDown: (ev, task) => startTaskDrag(ev, task), suppressClick: () => justDragged.current };
+  const ownEdit = onCreate && onRename && onMove ? { rename: onRename, move: onMove, remove: onRemove } : undefined;
   const side = (i: number) => (days.length > 2 && i >= days.length - 2 ? "right" : "left"); // keep the popover inside the grid
 
   return (
@@ -222,8 +225,8 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
           </div>
         )}
         {taskRow === "none"
-          ? days.some((d) => byDay[d].some((e) => e.allDay)) && <AllDayRow days={days} byDay={byDay} tasks={NO_TASKS} cols={cols} badge={badge} fmtDay={fmt.monthDay} />
-          : (anyAllDay || onAddTask) && <AllDayRow days={days} byDay={byDay} tasks={tasks} cols={cols} badge={badge} onToggle={onToggleTask} onAdd={onAddTask} fmtDay={fmt.monthDay} drag={onCreate ? taskDragApi : undefined} chips={taskRow === "chips"} />}
+          ? days.some((d) => byDay[d].some((e) => e.allDay)) && <AllDayRow days={days} byDay={byDay} tasks={NO_TASKS} cols={cols} badge={badge} fmtDay={fmt.monthDay} edit={ownEdit} />
+          : (anyAllDay || onAddTask) && <AllDayRow days={days} byDay={byDay} tasks={tasks} cols={cols} badge={badge} onToggle={onToggleTask} onAdd={onAddTask} fmtDay={fmt.monthDay} drag={onCreate ? taskDragApi : undefined} chips={taskRow === "chips"} edit={ownEdit} />}
         {error && <p className="error" style={{ padding: 16 }}>{t("common.loadFail")}</p>}
         <div className="tl" ref={scroller}>
           <div className="tl-in" style={{ height: 24 * H }}>
@@ -261,11 +264,14 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
                         </button>
                         {editing === own && (
                           <EventComposer initial={e.title} kind={e.kind ?? "appointment"} offerSameTitle when={fmt.monthDay(e.date)} span={{ start: e.startMin, end: e.endMin }} align={side(i)} top={(e.startMin / 60) * H}
+                            days={onMove && { allDay: false, from: e.date, to: e.date }}
                             onCancel={() => setEditing(null)}
-                            onSave={async (title, kind, sameTitle, span) => {
+                            onSave={async (title, kind, sameTitle, span, days) => {
                               let ok = (await onRename?.(own, title, kind, sameTitle)) ?? false;
+                              // switched to all day: it leaves the time grid for the all-day strip
+                              if (ok && days?.allDay && onMove) ok = await onMove(own, allDayMove(days));
                               // a typed time moves the event like a drag would
-                              if (ok && span && onMove && (span.start !== e.startMin || span.end !== e.endMin)) ok = await onMove(own, { date: e.date, startMin: span.start, endMin: span.end });
+                              else if (ok && span && onMove && (span.start !== e.startMin || span.end !== e.endMin)) ok = await onMove(own, { date: e.date, startMin: span.start, endMin: span.end });
                               if (ok) setEditing(null);
                               return ok;
                             }}
@@ -283,8 +289,16 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
                   )}
                   {pick && pick.date === d && !drag && (
                     <EventComposer when={fmt.monthDay(pick.date)} span={{ start: pick.start, end: pick.end }} kind={newKind} align={side(i)} top={(pick.start / 60) * H}
+                      days={{ allDay: false, from: pick.date, to: pick.date }}
                       onCancel={() => setPick(null)}
-                      onSave={async (title, kind, _same, span) => { const at = span ?? { start: pick.start, end: pick.end }; const ok = (await onCreate?.({ date: pick.date, startMin: at.start, endMin: at.end, title, kind: kind ?? newKind })) ?? false; if (ok) setPick(null); return ok; }} />
+                      onSave={async (title, kind, _same, span, days) => {
+                        const at = span ?? { start: pick.start, end: pick.end };
+                        const ok = (await onCreate?.(days?.allDay
+                          ? { ...allDayMove(days), title, kind: kind ?? newKind }
+                          : { date: pick.date, startMin: at.start, endMin: at.end, title, kind: kind ?? newKind })) ?? false;
+                        if (ok) setPick(null);
+                        return ok;
+                      }} />
                   )}
                   {d === today && nowMin >= 0 && <div className="nowline" style={{ top: (nowMin / 60) * H }} />}
                 </div>

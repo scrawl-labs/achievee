@@ -1,20 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { mergeEvents } from "@/lib/calendarSources";
 import {
-  mergeNativeIntoMonth, nativeIdOf, parseNativeCreate, parseNativeId, parseNativeKindByTitle, parseNativePatch, toDayEvent, type NativeEventRow,
+  allDayMove, daysOf, MAX_SPAN_DAYS, mergeNativeIntoMonth, nativeIdOf, parseNativeCreate, parseNativeId, parseNativeKindByTitle, parseNativePatch, toDayEvent, toDayEvents, type NativeEventRow,
 } from "@/lib/nativeEvents";
 import type { DayData, DayEvent } from "@/lib/types";
 
 const create = { date: "2026-10-14", startMin: 600, endMin: 660, title: "Planning", kind: "plan" as const };
+const parsed = { ...create, endDate: "2026-10-14", allDay: false };
 const day = (date: string, over: Partial<DayData> = {}): DayData => ({ date, done: 0, total: 0, events: 0, tasks: [], eventList: [], ...over });
 
 describe("parseNativeCreate", () => {
   it("accepts a valid event and trims the title", () => {
-    expect(parseNativeCreate({ ...create, title: "  Planning  " })).toEqual({ ok: true, value: create });
+    expect(parseNativeCreate({ ...create, title: "  Planning  " })).toEqual({ ok: true, value: parsed });
   });
   it("makes an appointment when no kind is sent (what clients did before kinds existed), and rejects an unknown kind", () => {
     const { kind: _k, ...noKind } = create;
-    expect(parseNativeCreate(noKind)).toEqual({ ok: true, value: { ...create, kind: "appointment" } });
+    expect(parseNativeCreate(noKind)).toEqual({ ok: true, value: { ...parsed, kind: "appointment" } });
     expect(parseNativeCreate({ ...create, kind: "meeting" }).ok).toBe(false);
   });
   it.each([
@@ -27,6 +28,22 @@ describe("parseNativeCreate", () => {
   it("allows an event that ends exactly at midnight", () => {
     expect(parseNativeCreate({ ...create, startMin: 1380, endMin: 1440 }).ok).toBe(true);
   });
+  it("takes an all-day event over several days, covering whole days whatever times were sent", () => {
+    expect(parseNativeCreate({ ...create, allDay: true, endDate: "2026-10-17", startMin: 600, endMin: 660 }))
+      .toEqual({ ok: true, value: { ...parsed, allDay: true, endDate: "2026-10-17", startMin: 0, endMin: 1440 } });
+    expect(parseNativeCreate({ ...create, allDay: true, startMin: 0, endMin: 1440 })).toMatchObject({ ok: true, value: { endDate: "2026-10-14", allDay: true } });
+  });
+  it.each([
+    ["a timed event over several days", { ...create, endDate: "2026-10-15" }],
+    ["a last day before the first", { ...create, allDay: true, endDate: "2026-10-13" }],
+    ["a bad last day", { ...create, allDay: true, endDate: "2026-10-32" }],
+    ["more days than allowed", { ...create, allDay: true, endDate: "2027-01-14" }],
+    ["a non-boolean allDay", { ...create, allDay: "yes" }],
+  ])("rejects %s", (_name, body) => { expect(parseNativeCreate(body).ok).toBe(false); });
+  it("allows exactly the longest span", () => {
+    const d = new Date(Date.parse("2026-10-14T00:00:00Z") + (MAX_SPAN_DAYS - 1) * 864e5).toISOString().slice(0, 10);
+    expect(parseNativeCreate({ ...create, allDay: true, endDate: d }).ok).toBe(true);
+  });
 });
 
 describe("parseNativePatch", () => {
@@ -38,6 +55,17 @@ describe("parseNativePatch", () => {
     expect(parseNativePatch({ id: 3, title: "New" })).toEqual({ ok: true, value: { id: 3, title: "New" } });
     expect(parseNativePatch({ id: 3, date: "2026-10-15" })).toEqual({ ok: true, value: { id: 3, date: "2026-10-15" } });
     expect(parseNativePatch({ id: 3, startMin: 540, endMin: 600 })).toEqual({ ok: true, value: { id: 3, startMin: 540, endMin: 600 } });
+  });
+  it("switches to all-day over several days with the first day, and back to timed with times", () => {
+    expect(parseNativePatch({ id: 3, ...allDayMove({ allDay: true, from: "2026-12-20", to: "2026-12-23" }) }))
+      .toEqual({ ok: true, value: { id: 3, date: "2026-12-20", endDate: "2026-12-23", allDay: true, startMin: 0, endMin: 1440 } });
+    expect(parseNativePatch({ id: 3, date: "2026-12-20", startMin: 540, endMin: 600, allDay: false }))
+      .toEqual({ ok: true, value: { id: 3, date: "2026-12-20", startMin: 540, endMin: 600, allDay: false } });
+  });
+  it("rejects a last day without a first one, a timed several-day event, and leaving all-day without times", () => {
+    expect(parseNativePatch({ id: 3, endDate: "2026-12-23" }).ok).toBe(false);
+    expect(parseNativePatch({ id: 3, date: "2026-12-20", endDate: "2026-12-23", startMin: 540, endMin: 600 }).ok).toBe(false);
+    expect(parseNativePatch({ id: 3, allDay: false }).ok).toBe(false);
   });
   it("rejects a time change that carries only one end, nothing to update, and a bad id", () => {
     expect(parseNativePatch({ id: 3, startMin: 540 }).ok).toBe(false);
@@ -57,10 +85,20 @@ describe("parseNativeId", () => {
 });
 
 describe("toDayEvent / nativeIdOf", () => {
-  const row: NativeEventRow = { id: 12, date: "2026-10-14", startMin: 600, endMin: 660, title: "Planning", kind: "plan" };
+  const row: NativeEventRow = { id: 12, date: "2026-10-14", endDate: "2026-10-14", allDay: false, startMin: 600, endMin: 660, title: "Planning", kind: "plan" };
+  const trip: NativeEventRow = { id: 7, date: "2026-12-20", endDate: "2026-12-23", allDay: true, startMin: 0, endMin: 1440, title: "Jeju", kind: "appointment" };
   it("draws like any other event, marked native, with an id that cannot clash with Google ids", () => {
     expect(toDayEvent(row)).toMatchObject({ id: "n12", source: "native", allDay: false, startMin: 600, endMin: 660, title: "Planning", calendar: "Achievee", kind: "plan" });
     expect(toDayEvent(row).link).toBeUndefined();
+    expect(toDayEvent(row).spanFrom).toBeUndefined();
+  });
+  it("puts a several-day event on each of its days inside the range, each knowing the whole span", () => {
+    const all = toDayEvents(trip);
+    expect(all.map((e) => [e.id, e.date])).toEqual([["n7:2026-12-20", "2026-12-20"], ["n7:2026-12-21", "2026-12-21"], ["n7:2026-12-22", "2026-12-22"], ["n7:2026-12-23", "2026-12-23"]]);
+    expect(all.every((e) => e.allDay && e.spanFrom === "2026-12-20" && e.spanTo === "2026-12-23")).toBe(true);
+    expect(toDayEvents(trip, "2026-12-21", "2026-12-23").map((e) => e.date)).toEqual(["2026-12-21", "2026-12-22"]);
+    expect(daysOf(trip, "2026-12-24")).toEqual([]);
+    expect(nativeIdOf(all[2])).toBe(7);
   });
   it("gives back the numeric id for own events only", () => {
     expect(nativeIdOf(toDayEvent(row))).toBe(12);
@@ -75,9 +113,9 @@ describe("toDayEvent / nativeIdOf", () => {
 
 describe("mergeNativeIntoMonth", () => {
   const rows: NativeEventRow[] = [
-    { id: 1, date: "2026-10-05", startMin: 600, endMin: 660, title: "own a", kind: "appointment" },
-    { id: 2, date: "2026-10-05", startMin: 480, endMin: 510, title: "own b", kind: "appointment" },
-    { id: 3, date: "2026-11-01", startMin: 600, endMin: 660, title: "outside the month", kind: "appointment" },
+    { id: 1, date: "2026-10-05", endDate: "2026-10-05", allDay: false, startMin: 600, endMin: 660, title: "own a", kind: "appointment" },
+    { id: 2, date: "2026-10-05", endDate: "2026-10-05", allDay: false, startMin: 480, endMin: 510, title: "own b", kind: "appointment" },
+    { id: 3, date: "2026-11-01", endDate: "2026-11-01", allDay: false, startMin: 600, endMin: 660, title: "outside the month", kind: "appointment" },
   ];
   it("adds to the count and list in time order, ignores other months, never touches the input", () => {
     const days = { "2026-10-05": day("2026-10-05", { events: 1, eventList: [{ title: "g", time: "09:00" }] }), "2026-10-06": day("2026-10-06") };
@@ -92,6 +130,13 @@ describe("mergeNativeIntoMonth", () => {
   it("keeps all-day Google entries (no time) first", () => {
     const days = { "2026-10-05": day("2026-10-05", { events: 1, eventList: [{ title: "trip", time: null }] }) };
     expect(mergeNativeIntoMonth(days, rows)["2026-10-05"].eventList[0].title).toBe("trip");
+  });
+  it("counts a several-day event on every one of its days in the month, with no time", () => {
+    const days = { "2026-09-30": day("2026-09-30"), "2026-10-01": day("2026-10-01"), "2026-10-02": day("2026-10-02") };
+    const trip: NativeEventRow = { id: 9, date: "2026-09-29", endDate: "2026-10-01", allDay: true, startMin: 0, endMin: 1440, title: "trip", kind: "appointment" };
+    const out = mergeNativeIntoMonth(days, [trip]);
+    expect([out["2026-09-30"].events, out["2026-10-01"].events, out["2026-10-02"].events]).toEqual([1, 1, 0]);
+    expect(out["2026-10-01"].eventList).toEqual([{ title: "trip", time: null }]);
   });
 });
 

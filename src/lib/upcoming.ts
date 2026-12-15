@@ -18,9 +18,9 @@ export function ddayLabel(date: string, today: string): { key: Key; n?: number }
 
 /**
  * One event, not one segment: /api/events splits a Google event into a segment per day ("cal:event:2026-11-29"),
- * so a 3-day trip or a party past midnight would otherwise fill three rows. Own events are one day each ("n12").
+ * so a 3-day trip or a party past midnight would otherwise fill three rows. A several-day own event does the same ("n12:2026-12-21").
  */
-export const eventKey = (e: Pick<DayEvent, "id" | "source">) => (eventSource(e) === "native" ? e.id : e.id.replace(/:\d{4}-\d{2}-\d{2}$/, ""));
+export const eventKey = (e: Pick<DayEvent, "id" | "source">) => e.id.replace(/:\d{4}-\d{2}-\d{2}$/, "");
 
 export type Upcoming = {
   rows: DayEvent[];   // what the strip lists, in time order

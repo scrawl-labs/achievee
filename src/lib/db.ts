@@ -65,6 +65,8 @@ async function sql() {
     s`CREATE INDEX IF NOT EXISTS native_event_user_date ON native_event ("user", date)`,
     // an appointment (shown in Upcoming) or a plan block (a time slot you set yourself); rows from before are appointments
     s`ALTER TABLE native_event ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'appointment'`,
+    s`ALTER TABLE native_event ADD COLUMN IF NOT EXISTS end_date TEXT NOT NULL DEFAULT ''`, // '' (rows from before): the same day as date
+    s`ALTER TABLE native_event ADD COLUMN IF NOT EXISTS all_day BOOLEAN NOT NULL DEFAULT false`,
     s`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
     // Mallow's monthly letter, written once per month (pages are kept encrypted)
     s`CREATE TABLE IF NOT EXISTS monthly_letter (
@@ -554,44 +556,49 @@ export const todos = {
   },
 };
 
-type NativeDb = { id: number; date: string; start_min: number; end_min: number; title: string; kind: string };
-const toNative = (r: NativeDb): NativeEventRow => ({ id: r.id, date: r.date, startMin: r.start_min, endMin: r.end_min, title: decrypt(r.title), kind: r.kind === "plan" ? "plan" : "appointment" });
+type NativeDb = { id: number; date: string; end_date?: string; all_day?: boolean; start_min: number; end_min: number; title: string; kind: string };
+const toNative = (r: NativeDb): NativeEventRow => ({
+  id: r.id, date: r.date, endDate: r.end_date && r.end_date > r.date ? r.end_date : r.date, allDay: r.all_day === true,
+  startMin: r.start_min, endMin: r.end_min, title: decrypt(r.title), kind: r.kind === "plan" ? "plan" : "appointment",
+});
 
 /** Own calendar events (created in Achievee, shown beside the Google ones). The title is encrypted at rest. */
 export const nativeEvents = {
-  /** [from, to): `to` exclusive, like /api/events. */
+  /** Events touching [from, to): `to` exclusive, like /api/events. A several-day event counts from any of its days. */
   async range(user: string, from: string, to: string): Promise<NativeEventRow[]> {
     const s = await sql();
-    const rows = (await s`SELECT id, date, start_min, end_min, title, kind FROM native_event
-      WHERE "user"=${user} AND date >= ${from} AND date < ${to} ORDER BY date, start_min, id`) as NativeDb[];
+    const rows = (await s`SELECT id, date, end_date, all_day, start_min, end_min, title, kind FROM native_event
+      WHERE "user"=${user} AND date < ${to} AND GREATEST(date, end_date) >= ${from} ORDER BY date, start_min, id`) as NativeDb[];
     return rows.map(toNative);
   },
-  /** One month, for the day panel's event count and list. */
+  /** One month (any day of it), for the day panel's event count and list. */
   async month(user: string, ym: string): Promise<NativeEventRow[]> {
     const s = await sql(), [a, b] = bounds(ym);
-    const rows = (await s`SELECT id, date, start_min, end_min, title, kind FROM native_event
-      WHERE "user"=${user} AND date BETWEEN ${a} AND ${b} ORDER BY date, start_min, id`) as NativeDb[];
+    const rows = (await s`SELECT id, date, end_date, all_day, start_min, end_min, title, kind FROM native_event
+      WHERE "user"=${user} AND date <= ${b} AND GREATEST(date, end_date) >= ${a} ORDER BY date, start_min, id`) as NativeDb[];
     return rows.map(toNative);
   },
   /** Returns null when the per-day hard limit is already reached (a loose abuse guard, like todos). */
   async add(user: string, e: NativeEventCreate): Promise<NativeEventRow | null> {
     const s = await sql();
-    const rows = (await s`INSERT INTO native_event ("user", date, start_min, end_min, title, kind)
-      SELECT ${user}::text, ${e.date}::text, ${e.startMin}::int, ${e.endMin}::int, ${encrypt(e.title)}::text, ${e.kind}::text
+    const rows = (await s`INSERT INTO native_event ("user", date, end_date, all_day, start_min, end_min, title, kind)
+      SELECT ${user}::text, ${e.date}::text, ${e.endDate ?? e.date}::text, ${e.allDay === true}::boolean, ${e.startMin}::int, ${e.endMin}::int, ${encrypt(e.title)}::text, ${e.kind}::text
       FROM native_event WHERE "user"=${user} AND date=${e.date}
       HAVING COUNT(*) < ${NATIVE_EVENT_HARD_LIMIT}::int
-      RETURNING id, date, start_min, end_min, title, kind`) as NativeDb[];
+      RETURNING id, date, end_date, all_day, start_min, end_min, title, kind`) as NativeDb[];
     return rows[0] ? toNative(rows[0]) : null;
   },
   /** Partial update; null when there is no such event for this user. */
   async update(user: string, p: NativeEventPatch): Promise<NativeEventRow | null> {
     const s = await sql();
     const title = p.title === undefined ? null : encrypt(p.title);
+    // a new first day without a last one (a timed event dragged to another day) makes it a one-day event again
     const rows = (await s`UPDATE native_event SET title=COALESCE(${title}::text, title), date=COALESCE(${p.date ?? null}::text, date),
+      end_date=COALESCE(${p.endDate ?? p.date ?? null}::text, end_date), all_day=COALESCE(${p.allDay ?? null}::boolean, all_day),
       start_min=COALESCE(${p.startMin ?? null}::int, start_min), end_min=COALESCE(${p.endMin ?? null}::int, end_min),
       kind=COALESCE(${p.kind ?? null}::text, kind)
       WHERE id=${p.id} AND "user"=${user}
-      RETURNING id, date, start_min, end_min, title, kind`) as NativeDb[];
+      RETURNING id, date, end_date, all_day, start_min, end_min, title, kind`) as NativeDb[];
     return rows[0] ? toNative(rows[0]) : null;
   },
   async remove(user: string, id: number): Promise<boolean> {

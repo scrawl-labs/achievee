@@ -29,7 +29,7 @@ describe("nativeEvents db layer", () => {
   it("add stores the title encrypted, returns it decrypted, and applies the per-day limit in the same statement", async () => {
     queue.v = [[dbRow("plain title")]];
     const row = await nativeEvents.add("me", { date: "2026-10-14", startMin: 600, endMin: 660, title: "plain title", kind: "plan" });
-    expect(row).toEqual({ id: 1, date: "2026-10-14", startMin: 600, endMin: 660, title: "plain title", kind: "plan" });
+    expect(row).toEqual({ id: 1, date: "2026-10-14", endDate: "2026-10-14", allDay: false, startMin: 600, endMin: 660, title: "plain title", kind: "plan" });
     expect(last().params).toContain("plan");
     const c = last();
     expect(c.text).toContain("INSERT INTO native_event");
@@ -38,6 +38,19 @@ describe("nativeEvents db layer", () => {
     expect(c.params.some(encrypted)).toBe(true);
     expect(c.params).not.toContain("plain title");
     expect(c.params).toContain("me");
+  });
+
+  it("add stores the last day and all-day flag, and reads a several-day row back", async () => {
+    queue.v = [[dbRow("trip", { date: "2026-12-20", end_date: "2026-12-23", all_day: true, start_min: 0, end_min: 1440 })]];
+    const row = await nativeEvents.add("me", { date: "2026-12-20", endDate: "2026-12-23", allDay: true, startMin: 0, endMin: 1440, title: "trip", kind: "appointment" });
+    expect(row).toMatchObject({ date: "2026-12-20", endDate: "2026-12-23", allDay: true });
+    expect(last().params).toContain("2026-12-23");
+    expect(last().params).toContain(true);
+  });
+
+  it("reads a row from before several-day events (no last day) as one day", async () => {
+    queue.v = [[dbRow("old", { end_date: "" })]];
+    expect((await nativeEvents.range("me", "2026-10-14", "2026-10-15"))[0]).toMatchObject({ date: "2026-10-14", endDate: "2026-10-14", allDay: false });
   });
 
   it("add returns null when the limit blocks the insert", async () => {
@@ -50,16 +63,16 @@ describe("nativeEvents db layer", () => {
     const rows = await nativeEvents.range("me", "2026-10-14", "2026-10-15");
     expect(rows.map((r) => r.title)).toEqual(["a", "b"]);
     const c = last();
-    expect(c.text).toContain("date >=");
+    expect(c.text).toContain("GREATEST(date, end_date) >=");
     expect(c.text).toMatch(/date < \?/);
     expect(c.text).toContain("ORDER BY date, start_min, id");
-    expect(c.params).toEqual(["me", "2026-10-14", "2026-10-15"]);
+    expect(c.params).toEqual(["me", "2026-10-15", "2026-10-14"]); // date < to, last day >= from
   });
 
   it("month reads the calendar month of one user", async () => {
     queue.v = [[dbRow("m")]];
     expect((await nativeEvents.month("me", "2026-10")).map((r) => r.title)).toEqual(["m"]);
-    expect(last().params).toEqual(["me", "2026-10-01", "2026-10-31"]);
+    expect(last().params).toEqual(["me", "2026-10-31", "2026-10-01"]); // starts by the month's end, ends on or after its start
   });
 
   it("update only touches rows of the same user, encrypts a new title, and is null for someone else's id", async () => {

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getUser } from "@/lib/auth";
 import { fetchRange } from "@/lib/google";
 import { nativeEvents } from "@/lib/db";
-import { toDayEvent } from "@/lib/nativeEvents";
+import { toDayEvents } from "@/lib/nativeEvents";
 import { mergeEvents } from "@/lib/calendarSources";
 import type { DayEvent } from "@/lib/types";
 import { resolveGoogleAccess } from "@/lib/googleToken";
@@ -16,7 +16,7 @@ const YMD = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Own events are an overlay: if reading them fails, Google still answers (they reappear on the next load). Fixed message only. */
 async function ownEvents(user: string, from: string, to: string): Promise<{ events: DayEvent[]; ok: boolean }> {
-  try { return { events: (await nativeEvents.range(user, from, to)).map(toDayEvent), ok: true }; } catch {
+  try { return { events: (await nativeEvents.range(user, from, to)).flatMap((r) => toDayEvents(r, from, to)), ok: true }; } catch {
     console.warn("events: own events unavailable, showing Google events only");
     return { events: [], ok: false };
   }

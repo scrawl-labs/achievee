@@ -2,6 +2,7 @@ import type { DayData, DayEvent } from "./types";
 import { shownCalendars, type GoogleCalendar } from "./calendarSources";
 import { fetchAllPages } from "./paginate";
 import { dayStart } from "./tz";
+import { addDays } from "./dates";
 
 async function g<T>(url: string, token: string): Promise<T> {
   const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
@@ -145,7 +146,9 @@ export async function fetchRange(from: string, to: string, token: string, tz: st
         meeting: (e.attendees?.filter((a) => !a.resource).length ?? 0) > 1 || !!e.hangoutLink || !!e.conferenceData,
       };
       if (!e.start?.dateTime) { // all-day: end.date is exclusive
-        for (const d of days) if (d >= e.start!.date! && d < (e.end?.date ?? e.start!.date!) ) out.push({ ...base, id: `${c.id}:${e.id}:${d}`, date: d, allDay: true, startMin: 0, endMin: 1440 });
+        const first = e.start!.date!, last = e.end?.date ? addDays(e.end.date, -1) : first;
+        const span = last > first ? { spanFrom: first, spanTo: last } : {};
+        for (const d of days) if (d >= first && d <= last) out.push({ ...base, ...span, id: `${c.id}:${e.id}:${d}`, date: d, allDay: true, startMin: 0, endMin: 1440 });
         continue;
       }
       const s0 = new Date(e.start.dateTime).getTime();

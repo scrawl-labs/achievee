@@ -5,6 +5,7 @@ import { addDays } from "@/lib/dates";
 import { todayStr } from "@/lib/clientTime";
 import { eventSource } from "@/lib/calendarSources";
 import { ddayLabel, selectUpcoming, UPCOMING_DAYS, UPCOMING_MAX } from "@/lib/upcoming";
+import { dayOfSpan } from "@/lib/spanLanes";
 import { useEvents } from "./useEvents";
 import { hhmm, nowMinutes } from "./TimeGrid";
 import { useI18n } from "./I18n";
@@ -52,13 +53,17 @@ export default function Upcoming({ onOpen }: { onOpen: (date: string, mode: "DAY
           {up.rows.map((e) => {
             const d = ddayLabel(e.date, today);
             const own = eventSource(e) === "native";
+            // several days: one row with the whole range; once it has started, which day of it today is
+            const of = dayOfSpan(e, e.date);
+            const when = of && of.i > 1 ? t("ev.dayOf", { i: of.i, n: of.n }) : e.allDay ? t("common.allDay") : hhmm(e.startMin);
+            const range = of ? `${fmt.shortDay(e.spanFrom!)} – ${fmt.shortDay(e.spanTo!)} · ${t("ev.nDays", { n: of.n })}` : fmt.shortDay(e.date);
             return (
               <li key={e.id}>
                 {/* when, the calendar's colour, what: a plain line, the day's count-down in the accent only when it is today */}
                 <button type="button" className="up-row" aria-label={`${e.title || t("common.untitled")} · ${t("up.open", { day: fmt.shortDay(e.date) })}`} onClick={() => onOpen(e.date, "DAY")}>
-                  <span className="up-when"><b className={d.key === "up.today" ? "now" : ""}>{t(d.key, { n: d.n ?? 0 })}</b><small>{e.allDay ? t("common.allDay") : hhmm(e.startMin)}</small></span>
+                  <span className="up-when"><b className={d.key === "up.today" ? "now" : ""}>{t(d.key, { n: d.n ?? 0 })}</b><small>{when}</small></span>
                   <i className="up-bar" style={own ? undefined : { background: e.color }} />
-                  <span className="up-what"><b>{e.title || t("common.untitled")}</b><small>{fmt.shortDay(e.date)}{own ? "" : ` · ${e.calendar}`}</small></span>
+                  <span className="up-what"><b>{e.title || t("common.untitled")}</b><small>{range}{own ? "" : ` · ${e.calendar}`}</small></span>
                 </button>
               </li>
             );

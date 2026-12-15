@@ -1,4 +1,4 @@
-import { isYmd } from "./dates";
+import { addDays, isYmd } from "./dates";
 import { fail, isGoalId, isRecord, parseText, type Parsed } from "./goals";
 import type { DayData, DayEvent } from "./types";
 
@@ -6,16 +6,30 @@ import type { DayData, DayEvent } from "./types";
 /** appointment: something booked (shown in Upcoming). plan: a block you set aside for yourself (shown only in the calendar). */
 export type EventKind = "appointment" | "plan";
 export const isEventKind = (v: unknown): v is EventKind => v === "appointment" || v === "plan";
-export type NativeEventRow = { id: number; date: string; startMin: number; endMin: number; title: string; kind: EventKind };
-export type NativeEventCreate = { date: string; startMin: number; endMin: number; title: string; kind: EventKind };
-export type NativeEventPatch = { id: number; title?: string; date?: string; startMin?: number; endMin?: number; kind?: EventKind };
+/** `endDate` is the last day (inclusive), the same as `date` for a one-day event. Only all-day events span several days. */
+export type NativeEventRow = { id: number; date: string; endDate: string; allDay: boolean; startMin: number; endMin: number; title: string; kind: EventKind };
+export type NativeEventCreate = { date: string; endDate?: string; allDay?: boolean; startMin: number; endMin: number; title: string; kind: EventKind };
+export type NativeEventPatch = { id: number; title?: string; date?: string; endDate?: string; allDay?: boolean; startMin?: number; endMin?: number; kind?: EventKind };
 
 export const NATIVE_CALENDAR = "Achievee";
 export const NATIVE_COLOR = "#7c8cff";
 /** Abuse guard only: more own events than this on one (user, date) is rejected with 400. */
 export const NATIVE_EVENT_HARD_LIMIT = 100;
 export const MIN_EVENT_MINUTES = 15;
+/** The longest all-day event, first and last day included. */
+export const MAX_SPAN_DAYS = 92;
 const DAY_MIN = 1440;
+
+/** Days from `from` to `to`, both included (1 for the same day). */
+export const spanDays = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 864e5) + 1;
+/** All-day events: a last day not before the first and at most MAX_SPAN_DAYS days in all. Timed events stay on one day. */
+function parseDays(date: string, allDay: boolean, end: unknown): Parsed<string> {
+  if (end === undefined) return { ok: true, value: date };
+  if (!isYmd(end)) return fail("bad end date");
+  if (end === date) return { ok: true, value: date };
+  if (!allDay || end < date || spanDays(date, end) > MAX_SPAN_DAYS) return fail("bad end date");
+  return { ok: true, value: end };
+}
 
 const isMinute = (v: unknown, max: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max;
 /** A start before the end, at least MIN_EVENT_MINUTES long, inside one day. */
@@ -27,9 +41,16 @@ export function parseNativeCreate(b: unknown): Parsed<NativeEventCreate> {
   if (!isYmd(b.date)) return fail("bad date");
   if (!validSpan(b.startMin, b.endMin)) return fail("bad time");
   if (b.kind !== undefined && !isEventKind(b.kind)) return fail("bad kind");
+  if (b.allDay !== undefined && typeof b.allDay !== "boolean") return fail("bad allDay");
+  const allDay = b.allDay === true;
+  const endDate = parseDays(b.date, allDay, b.endDate);
+  if (!endDate.ok) return endDate;
   const kind: EventKind = isEventKind(b.kind) ? b.kind : "appointment"; // a client that sends no kind made appointments before
   const title = parseText(b.title);
-  return title.ok ? { ok: true, value: { date: b.date, startMin: b.startMin, endMin: b.endMin as number, title: title.value, kind } } : title;
+  if (!title.ok) return title;
+  // an all-day event covers the whole day whatever times were sent
+  const [startMin, endMin] = allDay ? [0, DAY_MIN] : [b.startMin, b.endMin as number];
+  return { ok: true, value: { date: b.date, endDate: endDate.value, allDay, startMin, endMin, title: title.value, kind } };
 }
 
 export function parseNativePatch(b: unknown): Parsed<NativeEventPatch> {
@@ -52,6 +73,19 @@ export function parseNativePatch(b: unknown): Parsed<NativeEventPatch> {
     if (!validSpan(b.startMin, b.endMin)) return fail("bad time");
     value = { ...value, startMin: b.startMin as number, endMin: b.endMin as number };
   }
+  if (b.allDay !== undefined) {
+    if (typeof b.allDay !== "boolean") return fail("bad allDay");
+    // switching to all-day covers the whole day; switching back needs the times it gets
+    if (b.allDay) value = { ...value, allDay: true, startMin: 0, endMin: DAY_MIN };
+    else if (b.startMin === undefined) return fail("bad time");
+    else value = { ...value, allDay: false };
+  }
+  if (b.endDate !== undefined) { // the last day is only ever set together with the first one
+    if (b.date === undefined) return fail("bad end date");
+    const end = parseDays(b.date as string, b.allDay === true, b.endDate);
+    if (!end.ok) return end;
+    value = { ...value, endDate: end.value };
+  }
   return Object.keys(value).length > 1 ? { ok: true, value } : fail("nothing to update");
 }
 
@@ -70,15 +104,38 @@ export function parseNativeId(raw: string | null): Parsed<number> {
   return isGoalId(id) ? { ok: true, value: id } : fail("bad id");
 }
 
-/** The shape every calendar view already draws. The id keeps own events apart from Google ids. */
-export const toDayEvent = (r: NativeEventRow): DayEvent => ({
-  id: `n${r.id}`, date: r.date, title: r.title, calendar: NATIVE_CALENDAR, color: NATIVE_COLOR,
-  allDay: false, startMin: r.startMin, endMin: r.endMin, source: "native", kind: r.kind,
-});
+/** What the composer chose: the first and last day (the same for one day), and whether it is all-day. */
+export type EventDays = { allDay: boolean; from: string; to: string };
+/** Where an own event goes when it is dragged or edited; `endDate` and `allDay` only when the composer changed them. */
+export type NativeMove = { date: string; startMin: number; endMin: number; endDate?: string; allDay?: boolean };
+/** The composer's "all day" choice as an event change: the whole of each day from the first to the last. */
+export const allDayMove = (d: EventDays): NativeMove => ({ date: d.from, endDate: d.to, allDay: true, startMin: 0, endMin: DAY_MIN });
 
-/** "n12" -> 12; anything else (a Google id) -> null. */
+/** Every day an own event covers, inside [from, to) when given (`to` exclusive, like /api/events). */
+export function daysOf(r: Pick<NativeEventRow, "date" | "endDate">, from?: string, to?: string): string[] {
+  const out: string[] = [], last = r.endDate > r.date ? r.endDate : r.date; // a missing last day is the first one
+  for (let d = from && from > r.date ? from : r.date; d <= last && (!to || d < to) && out.length < MAX_SPAN_DAYS; d = addDays(d, 1)) out.push(d);
+  return out;
+}
+
+/**
+ * The shape every calendar view already draws: one entry per day, like the Google events. The id keeps own events apart from
+ * Google ids ("n12"); a several-day event gets the day on it ("n12:2026-12-21") and its first and last day in spanFrom / spanTo.
+ */
+export function toDayEvents(r: NativeEventRow, from?: string, to?: string): DayEvent[] {
+  const multi = !!r.endDate && r.endDate > r.date;
+  return daysOf(r, from, to).map((d) => ({
+    id: multi ? `n${r.id}:${d}` : `n${r.id}`, date: d, title: r.title, calendar: NATIVE_CALENDAR, color: NATIVE_COLOR,
+    allDay: r.allDay === true, startMin: r.startMin, endMin: r.endMin, source: "native", kind: r.kind,
+    ...(multi ? { spanFrom: r.date, spanTo: r.endDate } : {}),
+  }));
+}
+/** One-day events only (the single entry); kept for callers that have one row of one day. */
+export const toDayEvent = (r: NativeEventRow): DayEvent => toDayEvents(r)[0];
+
+/** "n12" or "n12:2026-12-21" -> 12; anything else (a Google id) -> null. */
 export const nativeIdOf = (e: Pick<DayEvent, "id" | "source">): number | null => {
-  const m = e.source === "native" ? /^n(\d+)$/.exec(e.id) : null;
+  const m = e.source === "native" ? /^n(\d+)(?::\d{4}-\d{2}-\d{2})?$/.exec(e.id) : null;
   return m ? Number(m[1]) : null;
 };
 
@@ -90,14 +147,14 @@ const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${St
  */
 export function mergeNativeIntoMonth(days: Readonly<Record<string, DayData>>, rows: readonly NativeEventRow[]): Record<string, DayData> {
   const add = new Map<string, NativeEventRow[]>();
-  for (const r of rows) {
-    if (!Object.prototype.hasOwnProperty.call(days, r.date)) continue;
-    add.set(r.date, [...(add.get(r.date) ?? []), r]);
+  for (const r of rows) for (const d of daysOf(r)) {
+    if (!Object.prototype.hasOwnProperty.call(days, d)) continue;
+    add.set(d, [...(add.get(d) ?? []), r]);
   }
   return Object.fromEntries(Object.entries(days).map(([date, d]) => {
     const extra = add.get(date);
     if (!extra) return [date, { ...d }];
-    const eventList = [...d.eventList, ...extra.map((r) => ({ title: r.title, time: hhmm(r.startMin) }))]
+    const eventList = [...d.eventList, ...extra.map((r) => ({ title: r.title, time: r.allDay ? null : hhmm(r.startMin) }))]
       .sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
     return [date, { ...d, events: d.events + extra.length, eventList }];
   }));
