@@ -769,6 +769,8 @@ button.note.open { display: block; -webkit-line-clamp: unset; overflow: visible;
 .dp-btn:hover, .dp-btn[aria-expanded="true"] { border-color: var(--accent); }
 .dp-btn svg { color: var(--fg-3); flex: none; }
 .dp-pop { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; width: 292px; max-width: calc(100vw - 32px); padding: var(--s3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: 0 12px 32px rgba(0, 0, 0, .35); display: flex; flex-direction: column; gap: var(--s2); }
+/* a list card clips its rows to the rounded corners; while a date popover is open inside it, let it spill out */
+.ac-list:has(.dp-pop) { overflow: visible; }
 .dp-head { display: flex; align-items: center; justify-content: space-between; }
 .dp-head b { font-size: 14px; }
 .dp-head .icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--r-s); color: var(--fg-2); }
