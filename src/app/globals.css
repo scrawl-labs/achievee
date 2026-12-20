@@ -1934,8 +1934,7 @@ button.chipday { cursor: pointer; }
 .emo-eyebrow { font-size: 13px; font-weight: 600; color: var(--fg-2); }
 .emo-top { display: flex; flex-direction: column; gap: 2px; }
 .emo-top small { font-size: 13px; color: var(--fg-2); }
-.emo-top b { display: flex; align-items: center; gap: 10px; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; }
-.emo-top b i { width: 14px; height: 14px; border-radius: 99px; background: var(--tone); box-shadow: 0 0 0 4px color-mix(in oklab, var(--tone) 35%, transparent); }
+.emo-top b { font-size: 30px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; }
 .emo-words { display: flex; flex-wrap: wrap; gap: 6px; }
 .emo-words span { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 99px; font-size: 14px; font-weight: 600; background: var(--surface); border: 1px solid color-mix(in oklab, var(--tone) 70%, var(--line)); }
 .emo-words em { font-style: normal; font-size: 12px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
@@ -1947,7 +1946,6 @@ button.chipday { cursor: pointer; }
 .emo-lean p { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--fg-2); }
 .emo-lean p span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 99px; background: var(--dot); margin-right: 6px; vertical-align: 1px; }
 .emo-notes { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--fg-2); }
-.emo-notes li::before { content: "· "; color: var(--fg-3); }
 .emo-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; padding-top: var(--s3); border-top: 1px solid color-mix(in oklab, var(--tone) 30%, var(--line)); font-size: 13px; color: var(--fg-2); }
 .emo-foot .link, .estats .link { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .emo-fams { max-width: 720px; display: grid; grid-template-columns: max-content 1fr auto; gap: 4px var(--s3); align-items: center; }
@@ -1956,7 +1954,8 @@ button.chipday { cursor: pointer; }
 .emo-fam .bar { height: 8px; border-radius: 9px; background: var(--surface-2); overflow: hidden; }
 .emo-fam .bar i { display: block; height: 100%; border-radius: 9px; background: var(--tone); }
 .emo-fam em { font-style: normal; font-size: 13px; color: var(--fg-3); font-variant-numeric: tabular-nums; text-align: right; }
-.emo-fam small { grid-column: 2 / -1; margin: -2px 0 var(--s2); font-size: 12.5px; color: var(--fg-3); }
+.emo-fam small { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: -2px 0 var(--s2); font-size: 12.5px; color: var(--fg-2); }
+.emo-fam small em { font-style: normal; margin-left: 4px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
 .emo-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-width: 420px; }
 .emo-week > div { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .emo-week i { width: 36px; height: 36px; border-radius: 99px; }
@@ -1969,3 +1968,21 @@ button.chipday { cursor: pointer; }
 .emo-pairs > span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--r-m); background: var(--surface-2); font-size: 13px; color: var(--fg-3); }
 .emo-pairs b { font-size: 14px; font-weight: 600; color: var(--fg); padding-left: 8px; border-left: 3px solid var(--tone); }
 .emo-pairs em { font-style: normal; font-size: 12px; }
+
+/* every section is a soft tinted card; on wide screens they sit in a two-column bento */
+.emo-vocab { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.emo-bento { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+@media (min-width: 900px) { .emo-bento { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.emo-card { display: flex; flex-direction: column; gap: var(--s4); padding: var(--s5); border-radius: var(--r-l); background: color-mix(in oklab, var(--tone) 16%, var(--surface)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .emo-card { background: color-mix(in oklab, var(--tone) 10%, var(--surface)); } }
+:root[data-theme="dark"] .emo-card { background: color-mix(in oklab, var(--tone) 10%, var(--surface)); }
+.emo-card h3 { margin: 0; }
+.emo-card .emo-fam .bar { background: color-mix(in oklab, var(--c5) 18%, var(--surface)); }
+.emo-card .emo-pairs > span { background: var(--surface); }
+.emo-card .emo-week .none i { border-color: color-mix(in oklab, var(--c6) 40%, var(--line)); }
+.emo-ctx:empty { display: none; }
+.emo-ctx > .panel { padding: 0; background: none; border: 0; box-shadow: none; border-radius: 0; border-top: 0; }
+.emo-fams { max-width: none; }
+.emo-week, .emo-legend { max-width: 360px; }
+.t-diary .estats .emo-card h3 { font-size: 17px; font-weight: 800; color: var(--fg); letter-spacing: -.01em; margin: 0; }
+.t-diary .estats .emo-ctx > .panel { border-top: 0; padding-top: 0; }

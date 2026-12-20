@@ -116,7 +116,7 @@ export default function EmotionStats({ ym, onDict }: { ym?: string; onDict?: () 
           <>
             <div className="emo-top">
               <small>{t("emo.hTop")}</small>
-              <b><i aria-hidden />{familyById(me.topFamily!)?.[lang]}</b>
+              <b>{familyById(me.topFamily!)?.[lang]}</b>
             </div>
             <div className="emo-words">
               {s.words.slice(0, 5).map(([id, n]) => (
@@ -138,13 +138,14 @@ export default function EmotionStats({ ym, onDict }: { ym?: string; onDict?: () 
           <p className="muted">{t("emo.hFew", { n: days.length, m: MIN_PORTRAIT_DAYS })}</p>
         )}
         <div className="emo-foot">
-          <span>{t("emo.hVocab", { n: vocab, total: WORDS.length })}{onDict && <> · <button type="button" className="link" onClick={onDict}>{t("emo.dictLink")}</button></>}</span>
+          <div className="emo-vocab"><span>{t("emo.hVocab", { n: vocab, total: WORDS.length })}</span>{onDict && <button type="button" className="link" onClick={onDict}>{t("emo.dictLink")}</button>}</div>
           {enough && !all && mon.days >= MIN_PORTRAIT_DAYS && <Button type="button" size="sm" variant="ghost" onClick={saveCard}>{t("emo.shareBtn")}</Button>}
         </div>
       </section>
 
+      <div className="emo-bento">
       {enough && (
-        <section className="panel">
+        <section className="emo-card" style={{ ["--tone" as string]: "var(--c5)" }}>
           <h3>{t("emo.fTitle")}</h3>
           <div className="emo-fams">
             {s.families.map((f) => (
@@ -152,7 +153,7 @@ export default function EmotionStats({ ym, onDict }: { ym?: string; onDict?: () 
                 <b>{familyById(f.id)?.[lang]}</b>
                 <div className="bar"><i style={{ width: `${(f.n / famMax) * 100}%` }} /></div>
                 <em>{f.n}</em>
-                <small>{f.words.map(([id, n]) => `${wordText(id, lang)} ${n}`).join(" · ")}</small>
+                <small>{f.words.map(([id, n]) => <span key={id}>{wordText(id, lang)}<em>{n}</em></span>)}</small>
               </div>
             ))}
           </div>
@@ -160,7 +161,7 @@ export default function EmotionStats({ ym, onDict }: { ym?: string; onDict?: () 
       )}
 
       {enough && (
-        <section className="panel">
+        <section className="emo-card" style={{ ["--tone" as string]: "var(--c6)" }}>
           <h3>{t("emo.wTitle")}</h3>
           <div className="emo-week">
             {MON_FIRST.map((d, i) => {
@@ -181,14 +182,14 @@ export default function EmotionStats({ ym, onDict }: { ym?: string; onDict?: () 
             : shown < 7 && <p className="muted">{t("emo.wFew", { n: MIN_WEEKDAY })}</p>}
           {s.peaks.length > 0 && (
             <ul className="emo-notes">
-              {s.peaks.map((p) => <li key={p.id}>{t("emo.wPeak", { w: wordText(p.id, lang), d: fmt.weekdayLong(p.day), n: p.hits, t: p.n })}</li>)}
+              {s.peaks.map((p) => <li key={p.id}>{t("emo.wPeak", { w: wordText(p.id, lang), d: fmt.weekdayLong(p.day) })}</li>)}
             </ul>
           )}
         </section>
       )}
 
       {s.topPairs.length > 0 && (
-        <section className="panel">
+        <section className="emo-card" style={{ ["--tone" as string]: "var(--c4)" }}>
           <h3>{t("emo.statsPairs")}</h3>
           <div className="emo-pairs">
             {s.topPairs.map(([k, n]) => {
@@ -204,7 +205,8 @@ export default function EmotionStats({ ym, onDict }: { ym?: string; onDict?: () 
           </div>
         </section>
       )}
-      <EmotionContext />
+      <div className="emo-card emo-ctx" style={{ ["--tone" as string]: "var(--c3)" }}><EmotionContext /></div>
+      </div>
       <small className="muted estats-foot">{t("emo.statsMin")}</small>
     </div>
   );
