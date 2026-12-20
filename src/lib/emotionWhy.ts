@@ -7,20 +7,20 @@ export const MIN_SIDE = 3;            // each side of a comparison needs this ma
 export const MIN_RATE_GAP = 0.2;      // "more often" needs at least 20 points between the two sides
 export const MIN_BUSY_RATIO = 1.4;    // "more events" needs one side 1.4× the other …
 export const MIN_BUSY_DIFF = 1;       // … and at least one event a day apart
-const LINE_MAX = 80;
+const BODY_MAX = 2000;                // diary text sent per day, at most
 
 export type EmoDay = { date: string; ids: string[] };
 export type EmotionDayFacts = {
   date: string;
-  line: string;                                                   // the diary's first line, shortened
+  body: string;                                                   // that day's diary, trimmed (and capped at BODY_MAX)
   workouts: { kind: string; minutes: number }[];
   expenses: { memo: string; category: string; amount: number; need: boolean }[];
 };
 
-/** The diary's first non-empty line, cut at LINE_MAX characters. */
-export function firstLine(body: string): string {
-  const line = body.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? "";
-  return line.length > LINE_MAX ? `${line.slice(0, LINE_MAX - 1).trimEnd()}…` : line;
+/** The diary as it is shown under a feeling: trimmed, blank runs squeezed, cut at BODY_MAX characters. */
+export function diaryText(body: string): string {
+  const s = body.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  return s.length > BODY_MAX ? `${s.slice(0, BODY_MAX - 1).trimEnd()}…` : s;
 }
 
 const familiesOf = (d: EmoDay) => new Set(d.ids.map((id) => wordById(id)?.family).filter((f): f is string => !!f));
@@ -30,6 +30,23 @@ export function familyDays(days: readonly EmoDay[]): { family: string; dates: st
   const m = new Map<string, string[]>();
   for (const d of days) for (const f of familiesOf(d)) (m.get(f) ?? m.set(f, []).get(f)!).push(d.date);
   return [...m.entries()].map(([family, dates]) => ({ family, dates })).sort((a, b) => b.dates.length - a.dates.length || a.family.localeCompare(b.family));
+}
+
+/** The day's main feeling: the family with the most words that day; a tie goes to the one picked first. */
+export function mainFamily(ids: readonly string[]): string | null {
+  const m = new Map<string, number>();
+  for (const id of ids) { const f = wordById(id)?.family; if (f) m.set(f, (m.get(f) ?? 0) + 1); }
+  let best: string | null = null, n = 0;
+  for (const [f, k] of m) if (k > n) { best = f; n = k; }
+  return best;
+}
+
+/** Days grouped under their main feeling, biggest group first; dates newest first. Each day is in exactly one group. */
+export function groupByMain(days: readonly EmoDay[]): { family: string; dates: string[] }[] {
+  const m = new Map<string, string[]>();
+  for (const d of days) { const f = mainFamily(d.ids); if (f) (m.get(f) ?? m.set(f, []).get(f)!).push(d.date); }
+  return [...m.entries()].map(([family, dates]) => ({ family, dates: dates.sort().reverse() }))
+    .sort((a, b) => b.dates.length - a.dates.length || b.dates[0].localeCompare(a.dates[0]));
 }
 
 /** A family is "heavy" when its words lean unpleasant on average. */

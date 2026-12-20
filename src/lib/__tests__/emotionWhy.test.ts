@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commonOf, familyAdj, familyDays, firstLine, isHeavy, pairsOf, whyOf, type EmotionDayFacts, type WhyInput } from "@/lib/emotionWhy";
+import { commonOf, familyAdj, diaryText, familyDays, groupByMain, mainFamily, isHeavy, pairsOf, whyOf, type EmotionDayFacts, type WhyInput } from "@/lib/emotionWhy";
 
 const d = (n: number) => `2026-12-${String(n).padStart(2, "0")}`;
 // tired → weary family, glad → joy family
@@ -15,6 +15,14 @@ describe("emotionWhy", () => {
     expect(familyDays(days).slice(0, 2)).toEqual([{ family: "joy", dates: [d(2), d(4), d(6), d(8)] }, { family: "weary", dates: [d(1), d(3), d(5), d(7)] }]);
     expect(isHeavy("weary")).toBe(true);
     expect(isHeavy("joy")).toBe(false);
+  });
+  it("puts each day under its main feeling once", () => {
+    expect(mainFamily(["anxious", "tired"])).toBe("anx");
+    expect(mainFamily(["tired", "anxious", "glad", "exhausted-x"])).toBe("weary");
+    expect(mainFamily([])).toBeNull();
+    const g = groupByMain(days);
+    expect(g.map((x) => x.family)).toEqual(["joy", "weary"]);
+    expect(g[1].dates).toEqual([d(7), d(5), d(3), d(1)]);
   });
   it("finds pairs picked together on two or more days", () => {
     expect(pairsOf(days)).toEqual([{ a: "anxious", b: "tired", days: 2 }, { a: "glad", b: "proud", days: 2 }]);
@@ -35,16 +43,16 @@ describe("emotionWhy", () => {
   it("sums up what a feeling's days had in common", () => {
     const dates = [d(1), d(3), d(5), d(7)];
     const events = new Map<string, string[]>(dates.map((x) => [x, ["주간 회의", "보고서", "1:1"]]));
-    const facts: EmotionDayFacts[] = dates.map((x, i) => ({ date: x, line: "", workouts: [], expenses: i < 2 ? [{ memo: "택시", category: "transport", amount: 1, need: true }] : [] }));
+    const facts: EmotionDayFacts[] = dates.map((x, i) => ({ date: x, body: "", workouts: [], expenses: i < 2 ? [{ memo: "택시", category: "transport", amount: 1, need: true }] : [] }));
     const c = commonOf(dates, { ...none, busyFrom: d(1) }, facts, events, (e) => e.memo);
     expect(c).toEqual([
       { kind: "busy3", k: 4, n: 4 }, { kind: "noExercise", k: 4, n: 4 }, { kind: "event", label: "1:1", k: 4, n: 4 },
     ]);
     expect(commonOf([d(1)], none, [], null, (e) => e.memo)).toEqual([]);
   });
-  it("shortens the diary to its first line and words a family for a sentence", () => {
-    expect(firstLine("\n  첫 줄이에요  \n둘째 줄")).toBe("첫 줄이에요");
-    expect(firstLine("가".repeat(100))).toHaveLength(80);
+  it("tidies the diary text and words a family for a sentence", () => {
+    expect(diaryText("\n  첫 줄이에요\r\n\n\n\n둘째 줄  ")).toBe("첫 줄이에요\n\n둘째 줄");
+    expect(diaryText("가".repeat(3000))).toHaveLength(2000);
     expect(familyAdj("weary", "ko")).toBe("지친");
     expect(familyAdj("weary", "en")).toBe("worn out");
     expect(familyAdj("joy", "es")).toBe(familyAdj("joy", "es").toLowerCase());

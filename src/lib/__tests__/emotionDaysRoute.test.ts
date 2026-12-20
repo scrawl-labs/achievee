@@ -14,7 +14,7 @@ beforeEach(() => {
 });
 
 describe("GET /api/emotions/days", () => {
-  it("answers each asked date with the diary's first line, workouts and expenses", async () => {
+  it("answers each asked date with the diary, workouts and expenses", async () => {
     month.mockImplementation(async (_u: string, ym: string) => ym === "2026-11"
       ? [{ date: "2026-11-30", mood: null, body: "월말.\n둘째 줄", emotions: [] }]
       : [{ date: "2026-12-02", mood: null, body: "회의가 많았다.", emotions: [] }, { date: "2026-12-01", mood: null, body: "안 물어본 날", emotions: [] }]);
@@ -22,8 +22,8 @@ describe("GET /api/emotions/days", () => {
     erange.mockResolvedValue([{ id: 1, date: "2026-11-30", category: "transport", memo: "택시", amount: 18000, need: 1 }, { id: 2, date: "2026-12-01", category: "food", memo: "x", amount: 1, need: 0 }]);
     const j = await (await call("dates=2026-12-02,2026-11-30")).json();
     expect(j).toEqual([
-      { date: "2026-11-30", line: "월말.", workouts: [], expenses: [{ memo: "택시", category: "transport", amount: 18000, need: true }] },
-      { date: "2026-12-02", line: "회의가 많았다.", workouts: [{ kind: "run", minutes: 30 }], expenses: [] },
+      { date: "2026-11-30", body: "월말.\n둘째 줄", workouts: [], expenses: [{ memo: "택시", category: "transport", amount: 18000, need: true }] },
+      { date: "2026-12-02", body: "회의가 많았다.", workouts: [{ kind: "run", minutes: 30 }], expenses: [] },
     ]);
     expect(wrange).toHaveBeenCalledWith("me", "2026-11-30", "2026-12-03");
     expect(month.mock.calls.map((c) => c[1]).sort()).toEqual(["2026-11", "2026-12"]);

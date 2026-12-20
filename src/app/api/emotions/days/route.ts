@@ -3,11 +3,11 @@ import { getUser } from "@/lib/auth";
 import { diary, expenses, workouts } from "@/lib/db";
 import { bad, privateCache, unauthorized } from "@/lib/api";
 import { addDays, isYmd } from "@/lib/dates";
-import { MAX_FACT_DAYS, firstLine, type EmotionDayFacts } from "@/lib/emotionWhy";
+import { MAX_FACT_DAYS, diaryText, type EmotionDayFacts } from "@/lib/emotionWhy";
 
 export const dynamic = "force-dynamic";
 /**
- * ?dates=YYYY-MM-DD,… (up to 31) → for each date, the first line of that day's diary, its workouts and its expenses,
+ * ?dates=YYYY-MM-DD,… (up to 31) → for each date, that day's diary, its workouts and its expenses,
  * so "My emotions" can show what else happened on the days a feeling was picked. Events come from /api/events.
  */
 export async function GET(req: Request) {
@@ -25,7 +25,7 @@ export async function GET(req: Request) {
   ]);
   const out: EmotionDayFacts[] = dates.map((date) => ({
     date,
-    line: firstLine(entries.find((e) => e.date === date)?.body ?? ""),
+    body: diaryText(entries.find((e) => e.date === date)?.body ?? ""),
     workouts: sessions.filter((w) => w.date === date).map((w) => ({ kind: w.kind, minutes: w.minutes })),
     expenses: spent.filter((e) => e.date === date).map((e) => ({ memo: e.memo, category: e.category, amount: e.amount, need: !!e.need })),
   })).filter((d) => want.has(d.date));

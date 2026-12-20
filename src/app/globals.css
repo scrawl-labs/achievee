@@ -1926,57 +1926,40 @@ button.chipday { cursor: pointer; }
 .adcol.chips .chipday.span { margin: 0; border-radius: 6px; }
 .mcell:nth-child(7n) .mev.span, .tl-allday .cols > .adcol:last-child .chipday.span { margin-right: 0; }
 
-/* ---- My emotions: lately → together → why → what happened ---- */
-.emo-scope { margin-bottom: calc(var(--s2) * -1); }
-.emo-card { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s5); border-radius: var(--r-l); background: color-mix(in oklab, var(--tone) 17%, var(--surface)); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .emo-card { background: color-mix(in oklab, var(--tone) 10%, var(--surface)); } }
-:root[data-theme="dark"] .emo-card { background: color-mix(in oklab, var(--tone) 10%, var(--surface)); }
-.t-diary .estats .emo-card h3, .emo-card h3 { font-size: 17px; font-weight: 800; color: var(--fg); letter-spacing: -.01em; margin: 0; }
-.emo-eyebrow { font-size: 13px; font-weight: 600; color: var(--fg-2); }
-.emo-big { font-size: 26px; line-height: 1.3; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; }
-.emo-soft { font-size: 14.5px; color: var(--fg-2); }
-.emo-words { display: flex; flex-wrap: wrap; gap: 6px; }
-.emo-words span { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 99px; font-size: 14px; font-weight: 600; background: var(--surface); border: 1px solid color-mix(in oklab, var(--tone) 70%, var(--line)); }
-.emo-words em { font-style: normal; font-size: 12px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
-.emo-foot { display: flex; justify-content: flex-end; }
-.emo-pairs { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.emo-pairs li { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: var(--r-m); background: var(--surface); }
-.emo-pairs b { font-size: 14.5px; font-weight: 700; }
-.emo-pairs span { color: var(--fg-3); }
-.emo-pairs em { margin-left: auto; font-style: normal; font-size: 13px; color: var(--fg-3); }
-.emo-why { display: flex; flex-direction: column; gap: var(--s2); padding: 14px; border-radius: var(--r-m); background: var(--surface); }
-.emo-why p { font-size: 15px; font-weight: 700; line-height: 1.45; }
-.emo-cmp { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 6px 10px; align-items: center; font-size: 12.5px; color: var(--fg-2); }
-.emo-cmp i { display: block; height: 8px; min-width: 4px; border-radius: 9px; background: var(--tone); }
-.emo-cmp i.o { background: color-mix(in oklab, var(--fg-3) 30%, var(--surface)); }
-.emo-cmp b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-.emo-pick { display: flex; flex-wrap: wrap; gap: 6px; }
-.emo-pick button { display: inline-flex; align-items: baseline; gap: 6px; padding: 9px 14px; border-radius: var(--r-m); font-size: 14.5px; font-weight: 700; background: color-mix(in oklab, var(--tone) 45%, var(--surface)); }
-.emo-pick button:hover { background: color-mix(in oklab, var(--tone) 65%, var(--surface)); }
-.emo-pick small { font-size: 12.5px; font-weight: 500; color: var(--fg-2); }
-.emo-back { align-self: flex-start; font-size: 14px; font-weight: 600; color: var(--fg-2); padding: 4px 0; }
-.emo-common { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.emo-common li { display: flex; justify-content: space-between; gap: var(--s3); padding: 11px 14px; border-radius: var(--r-m); background: var(--surface); font-size: 14.5px; }
-.emo-common b { font-weight: 700; }
-.emo-common span { flex: none; font-size: 13px; color: var(--fg-3); }
-.emo-day { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4); border-radius: var(--r-l); background: var(--surface); box-shadow: var(--shadow-surface); }
-.emo-day header { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); flex-wrap: wrap; }
-.emo-day header b { font-size: 15px; font-weight: 700; }
-.emo-day header span { display: flex; flex-wrap: wrap; gap: 4px; }
-.emo-day header i { font-style: normal; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: color-mix(in oklab, var(--tone) 32%, var(--surface)); }
-.emo-line { font-size: 14.5px; padding-left: 10px; border-left: 3px solid color-mix(in oklab, var(--accent) 45%, var(--line)); }
-.emo-day dl { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; color: var(--fg-2); }
-.emo-day dl > div { display: flex; gap: var(--s3); }
-.emo-day dt { flex: none; width: 40px; font-size: 12.5px; color: var(--fg-3); padding-top: 1px; }
-.emo-day dd { margin: 0; min-width: 0; }
-.emo-day .tag { display: inline-block; padding: 1px 8px; margin: 0 4px 4px 0; border-radius: 6px; background: var(--surface-2); font-size: 12.5px; color: var(--fg); }
-.estats:has(> .emo-card) { gap: var(--s3); }
-.emo-whys { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--s2); }
-/* wide screens: a two-column bento; the period, the headline and "why" take the whole row */
-@media (min-width: 900px) {
-  .estats:has(> .emo-hero) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
-  .estats > .emo-scope, .estats > .emo-hero, .estats > .emo-c-why { grid-column: 1 / -1; }
-  .estats > .emo-c-pairs, .estats > .emo-c-days { order: 2; }
-  .estats > .emo-c-why { order: 3; }
-  .estats > .emo-c-days:nth-last-child(1):nth-child(3), .estats > .emo-c-pairs:only-of-type { grid-column: auto; }
-}
+/* ---- My emotions: one sentence, a strip of days, then the days under each feeling. No cards, no chips. ---- */
+.emo { display: flex; flex-direction: column; max-width: 680px; }
+/* a feeling's colour as text: a deeper ink of it on light, the pastel itself on dark */
+.emo-lead em, .emo-e header i { font-style: normal; color: var(--tone-ink); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.emo-lead em, .emo-e header i) { color: var(--tone); } }
+:root[data-theme="dark"] :is(.emo-lead em, .emo-e header i) { color: var(--tone); }
+.emo-range { display: flex; gap: 18px; }
+.emo-range button { padding: 4px 0; font-size: 14.5px; font-weight: 500; color: var(--fg-3); }
+.emo-range button[aria-pressed="true"] { color: var(--fg); font-weight: 700; }
+.emo-lead { margin-top: 14px; font-size: 26px; line-height: 1.35; font-weight: 800; letter-spacing: -.025em; text-wrap: balance; }
+.emo-sub { margin-top: 14px; font-size: 15px; color: var(--fg-2); }
+.emo-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 10px; margin: 22px 0 8px; max-width: 420px; }
+.emo-strip > * { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; font-size: 11px; color: var(--fg-3); }
+.emo-strip > .today { color: var(--fg); font-weight: 700; }
+.emo-strip > .later { opacity: .4; }
+.emo-fl { display: block; flex: none; }
+.emo-fl circle { fill: var(--tone); }
+.emo-fl.none circle { fill: color-mix(in oklab, var(--fg-3) 20%, var(--bg)); }
+.emo-g { padding: 22px 0 6px; border-top: 1px solid var(--line); }
+.emo-sub + .emo-g, .emo-lead + .emo-g { margin-top: 22px; }
+.emo-g > header { display: flex; align-items: center; gap: 10px; }
+.emo .emo-g h3 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: var(--fg); }
+.emo-g > header small { font-size: 13px; color: var(--fg-3); }
+.emo-g-note { margin-top: 6px; font-size: 14px; line-height: 1.55; color: var(--fg-2); }
+.emo-e { padding: 14px 0 4px; scroll-margin-top: 80px; }
+.emo-e header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 12.5px; }
+.emo-e header b { font-weight: 600; color: var(--fg-3); }
+.emo-e header i { font-weight: 700; }
+.emo-e p { margin-top: 4px; font-size: 15px; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
+.emo-e p.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.emo-more { padding: 2px 0; font-size: 13px; color: var(--fg-3); }
+.emo-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; font-size: 12.5px; color: var(--fg-3); }
+.emo-meta span { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.emo-meta b { font-weight: 600; color: var(--fg-2); }
+.emo-g-more { margin-top: 8px; padding: 4px 0; font-size: 13.5px; font-weight: 600; color: var(--fg-2); }
+.emo-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--fg-3); }
+.emo-foot button { font-size: 13.5px; font-weight: 600; color: var(--fg-2); }

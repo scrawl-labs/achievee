@@ -1,10 +1,9 @@
 "use client";
-import { Button, Chip, ChipRow } from "@achievee/ui";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { addDays, dow } from "@/lib/dates";
 import { emoLang, familyById, wordById, wordText } from "@/lib/emotions";
 import { MIN_PORTRAIT_DAYS, monthSummary } from "@/lib/emotionContext";
-import { commonOf, familyAdj, familyDays, isHeavy, pairsOf, whyOf, type Common, type EmotionDayFacts, type Why, type WhyInput } from "@/lib/emotionWhy";
+import { commonOf, familyAdj, groupByMain, mainFamily, MAX_FACT_DAYS, whyOf, type Common, type EmotionDayFacts, type WhyInput } from "@/lib/emotionWhy";
 import { categoryOf, type Key } from "@/lib/i18n";
 import type { DayEvent } from "@/lib/types";
 import { browserTz, todayStr } from "@/lib/clientTime";
@@ -17,27 +16,44 @@ type Ctx = { exercise: string[]; unneeded: string[]; from: string };
 type Scope = "recent" | "month" | "all";
 const RECENT_DAYS = 14;
 const EVENT_DAYS = 62;   // the events API answers for at most this many days at once
-const SHOWN_DAYS = 20;   // days listed for one feeling (the latest ones)
+const FACT_CALLS = 4;    // /api/emotions/days calls at once, MAX_FACT_DAYS each
+const ALL_FIRST = 3;     // "all time": days shown per feeling before "more"
+const ALL_STEP = 10;
+const LONG_CHARS = 140, LONG_LINES = 4; // longer diaries start folded
 /** one soft colour per family: warm for the light ones, cool for the heavy ones */
 const TONE: Record<string, string> = {
   joy: "var(--c2)", calm: "var(--c3)", warm: "var(--c1)", moved: "var(--c4)", surprise: "var(--c2)",
   sad: "var(--c6)", hurt: "var(--c6)", lonely: "var(--c6)", weary: "var(--c6)",
   anx: "var(--c5)", mixed: "var(--c5)", envy: "var(--c5)", shame: "var(--c4)", anger: "var(--c1)",
 };
+/** the same tones, deep enough to read as text on a light background */
+const INK: Record<string, string> = { "var(--c1)": "#c8582f", "var(--c2)": "#a8730c", "var(--c3)": "#23885a", "var(--c4)": "#c83a78", "var(--c5)": "#7a55d4", "var(--c6)": "#3567d0" };
 const tone = (fam?: string | null) => (fam && TONE[fam]) || "var(--c5)";
-const toneOfWord = (id: string) => tone(wordById(id)?.family);
-const css = (v: string) => ({ ["--tone" as string]: v });
+const css = (v: string) => ({ ["--tone" as string]: v, ["--tone-ink" as string]: INK[v] ?? "inherit" });
+const PETALS = [0, 1, 2, 3, 4, 5].map((i) => [22 + 11 * Math.cos((i * Math.PI) / 3), 22 + 11 * Math.sin((i * Math.PI) / 3)]);
+const MARK = "\u0001";
+
+/** The logo's flower in one feeling's colour; an outline when there is no feeling that day. */
+function Flower({ fam, size = 28 }: { fam: string | null; size?: number }) {
+  return (
+    <svg className={fam ? "emo-fl" : "emo-fl none"} style={fam ? css(tone(fam)) : undefined} width={size} height={size} viewBox="0 0 44 44" aria-hidden>
+      {PETALS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="7.5" />)}<circle cx="22" cy="22" r="11" />
+    </svg>
+  );
+}
 
 /**
- * "My emotions": what you have been feeling lately, which feelings came together, what tended to go with them
- * in your own records, and — tap a feeling — what happened on those days.
+ * "My emotions": one sentence on what you have been feeling, a strip of days coloured by each day's main feeling,
+ * then the days themselves under each feeling — the diary, what was on the calendar, workouts and spending — with a
+ * line on what those days had in common. Nothing to open: it reads top to bottom.
  */
 export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void }) {
   const { t, fmt, locale } = useI18n();
   const lang = emoLang(locale);
   const today = todayStr(), thisMonth = today.slice(0, 7), month = ym ?? thisMonth;
   const [scope, setScope] = useState<Scope>("recent");
-  const [focus, setFocus] = useState<string | null>(null);
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
+  const [extra, setExtra] = useState<Record<string, number>>({});
 
   const { data } = useApi<Day[]>("/api/emotions?days=1");
   const { data: ctx } = useApi<Ctx>(`/api/stats/emotion-context?today=${today}`);
@@ -46,8 +62,9 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
     : scope === "month" ? [`${month}-01`, `${addDays(`${month}-28`, 7).slice(0, 7)}-01`]
     : [data?.[0]?.date ?? today, addDays(today, 1)];
   const days = useMemo(() => (data ?? []).filter((d) => d.ids.length && d.date >= from && d.date < to), [data, from, to]);
+  const idsOf = useMemo(() => new Map(days.map((d) => [d.date, d.ids])), [days]);
 
-  // events, for "busy" days: the part of the period inside the last EVENT_DAYS days
+  // events: the part of the period inside the last EVENT_DAYS days
   const evTo = to < addDays(today, 1) ? to : addDays(today, 1);
   const evFrom = from > addDays(evTo, -EVENT_DAYS) ? from : addDays(evTo, -EVENT_DAYS);
   const ev = useApi<DayEvent[]>(evFrom < evTo ? `/api/events?from=${evFrom}&to=${evTo}&tz=${encodeURIComponent(browserTz())}` : null).data;
@@ -62,82 +79,81 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
     busy: events ? new Map([...events].map(([d, xs]) => [d, xs.length])) : null, busyFrom: events ? evFrom : "",
   } : null;
 
-  const fams = useMemo(() => familyDays(days), [days]);
-  const focusDates = useMemo(() => (fams.find((f) => f.family === focus)?.dates ?? []).slice().sort().reverse(), [fams, focus]);
-  const shown = focusDates.slice(0, SHOWN_DAYS);
-  const facts = useApi<EmotionDayFacts[]>(shown.length ? `/api/emotions/days?dates=${shown.join(",")}` : null).data;
+  const groups = useMemo(() => groupByMain(days), [days]);
+  const shownOf = (g: { family: string; dates: string[] }) => scope === "all" ? g.dates.slice(0, ALL_FIRST + (extra[g.family] ?? 0)) : g.dates;
+  const shown = groups.flatMap(shownOf).sort().slice(-FACT_CALLS * MAX_FACT_DAYS);
+  const chunk = (i: number) => { const xs = shown.slice(i * MAX_FACT_DAYS, (i + 1) * MAX_FACT_DAYS); return xs.length ? `/api/emotions/days?dates=${xs.join(",")}` : null; };
+  const f0 = useApi<EmotionDayFacts[]>(chunk(0)).data, f1 = useApi<EmotionDayFacts[]>(chunk(1)).data;
+  const f2 = useApi<EmotionDayFacts[]>(chunk(2)).data, f3 = useApi<EmotionDayFacts[]>(chunk(3)).data;
+  const facts = useMemo(() => new Map([f0, f1, f2, f3].flatMap((x) => x ?? []).map((f) => [f.date, f])), [f0, f1, f2, f3]);
 
   if (data && data.length === 0) return <p className="muted">{t("emo.statsEmpty")}</p>;
   if (!data) return null;
 
   const adj = (f: string) => familyAdj(f, lang);
-  const scopeChips = (
-    <ChipRow className="emo-scope" role="group">
-      <Chip selected={scope === "recent"} onClick={() => setScope("recent")}>{t("emo.y.scopeRecent")}</Chip>
-      <Chip selected={scope === "month"} onClick={() => setScope("month")}>{fmt.monthShort(month)}</Chip>
-      <Chip selected={scope === "all"} onClick={() => setScope("all")}>{t("emo.all")}</Chip>
-    </ChipRow>
-  );
-  const eyebrow = scope === "recent" ? t("emo.y.eyeRecent", { n: days.length })
-    : scope === "month" ? t("emo.y.eyeMonth", { m: fmt.monthShort(month), n: days.length }) : t("emo.y.eyeAll", { n: days.length });
-
-  // ---- one feeling, opened: the days it showed up and what happened on them
-  if (focus) {
-    const catName = (c: string) => t(`cat.${categoryOf(c)}` as Key);
-    const spendLabel = (e: EmotionDayFacts["expenses"][number]) => e.memo.trim() || catName(e.category);
-    const common = input && facts ? commonOf(focusDates.slice(0, SHOWN_DAYS), input, facts, events, spendLabel) : [];
-    const byDate = new Map((facts ?? []).map((f) => [f.date, f]));
-    const commonText = (c: Common) => c.kind === "busy3" ? t("emo.y.cBusy3") : c.kind === "exercise" ? t("emo.y.cEx") : c.kind === "noExercise" ? t("emo.y.cNoEx")
-      : c.kind === "unneeded" ? t("emo.y.cWs") : !("label" in c) ? "" : c.kind === "event" ? t("emo.y.cEvent", { x: c.label }) : t("emo.y.cSpend", { x: c.label });
-    return (
-      <div className="estats">
-        <button type="button" className="emo-back" onClick={() => setFocus(null)}>‹ {t("emo.statsTab")}</button>
-        <section className="emo-card emo-hero" style={css(tone(focus))}>
-          <small className="emo-eyebrow">{eyebrow}</small>
-          <p className="emo-big">{t("emo.y.detailBig", { a: adj(focus), n: focusDates.length })}</p>
-          {common.length > 0 && (
-            <ul className="emo-common">
-              {common.map((c) => <li key={c.kind + ((c as { label?: string }).label ?? "")}><b>{commonText(c)}</b><span>{t("emo.y.kOfN", { k: c.k, n: c.n })}</span></li>)}
-            </ul>
-          )}
-        </section>
-        {shown.map((d) => {
-          const f = byDate.get(d), ids = days.find((x) => x.date === d)?.ids ?? [];
-          const evs = events && d >= evFrom ? events.get(d) ?? [] : null;
-          return (
-            <article key={d} className="emo-day">
-              <header>
-                <b>{fmt.monthDay(d)} {fmt.weekdayLong(dow(d))}</b>
-                <span>{ids.map((id) => <i key={id} style={css(toneOfWord(id))}>{wordText(id, lang)}</i>)}</span>
-              </header>
-              {f?.line && <p className="emo-line">{f.line}</p>}
-              <dl>
-                {evs && <div><dt>{t("emo.y.rEv")}</dt><dd>{evs.length ? evs.map((x, i) => <span key={i} className="tag">{x}</span>) : <span className="muted">{t("emo.y.none")}</span>}</dd></div>}
-                {f && <div><dt>{t("emo.y.rSp")}</dt><dd>{f.expenses.length ? f.expenses.map((e) => `${spendLabel(e)} ${fmt.money(e.amount)}`).join(", ") : <span className="muted">{t("emo.y.none")}</span>}</dd></div>}
-                {f && <div><dt>{t("emo.y.rWo")}</dt><dd>{f.workouts.length ? f.workouts.map((w) => `${t(`wo.k.${w.kind}` as Key)} ${t("foc.min", { m: w.minutes })}`).join(", ") : <span className="muted">{t("emo.y.none")}</span>}</dd></div>}
-              </dl>
-            </article>
-          );
-        })}
-        {focusDates.length > SHOWN_DAYS && <small className="muted estats-foot">{t("emo.y.recent", { n: SHOWN_DAYS })}</small>}
-      </div>
-    );
-  }
-
-  // ---- the overview
-  const top = fams[0]?.family ?? null;
+  const top = groups[0]?.family ?? null;
   const enough = days.length >= MIN_PORTRAIT_DAYS && !!top;
-  const count = new Map<string, number>();
-  for (const d of days) for (const id of d.ids) count.set(id, (count.get(id) ?? 0) + 1);
-  const words = [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
-  const heavy = top ? isHeavy(top) : false;
-  const others = fams.slice(1).filter((f) => f.dates.length >= 2 && (!heavy || !isHeavy(f.family))).slice(0, 2);
-  const also = others.length === 0 ? null
-    : others.length === 1 ? t(heavy ? "emo.y.yet1" : "emo.y.also1", { a: adj(others[0].family), n: others[0].dates.length })
-    : t(heavy ? "emo.y.yet2" : "emo.y.also2", { a: adj(others[0].family), n: others[0].dates.length, b: adj(others[1].family), k: others[1].dates.length });
-  const big = !top ? "" : scope === "recent" ? t("emo.y.bigRecent", { a: adj(top) }) : scope === "month" ? t("emo.y.bigMonth", { m: fmt.monthShort(month), a: adj(top) }) : t("emo.y.bigAll", { a: adj(top) });
-  const pairs = pairsOf(days);
-  const whys = input ? fams.slice(0, 2).flatMap((f) => whyOf(days, f.family, input)).sort((a, b) => b.strength - a.strength).slice(0, 3) : null;
+  const lead = (() => {
+    if (!top) return null;
+    const s = scope === "recent" ? t("emo.y.bigRecent", { a: MARK }) : scope === "month" ? t("emo.y.bigMonth", { m: fmt.monthShort(month), a: MARK }) : t("emo.y.bigAll", { a: MARK });
+    const [x, y = ""] = s.split(MARK);
+    return <>{x}<em style={css(tone(top))}>{adj(top)}</em>{y}</>;
+  })();
+
+  // ---- the strip: two weeks, or the month's days; "all time" is too long for one
+  const strip = scope === "recent" ? Array.from({ length: RECENT_DAYS }, (_, i) => addDays(today, i - (RECENT_DAYS - 1)))
+    : scope === "month" ? Array.from({ length: 31 }, (_, i) => addDays(`${month}-01`, i)).filter((d) => d.startsWith(month)) : [];
+  const jump = (d: string) => document.getElementById(`emo-${d}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  // ---- one line on what a feeling's days had in common: a comparison with the other days first, then a shared fact
+  const stop = lang === "ja" || lang === "zh" ? "。" : ".";
+  const catName = (c: string) => t(`cat.${categoryOf(c)}` as Key);
+  const spendLabel = (e: EmotionDayFacts["expenses"][number]) => e.memo.trim() || catName(e.category);
+  const noteOf = (fam: string, dates: string[]): string | null => {
+    if (!input) return null;
+    const a = adj(fam), out: string[] = [];
+    const w = whyOf(days, fam, input)[0];
+    if (w) out.push(w.kind === "busy" ? t("emo.g.busy", { a, x: w.withAvg, y: w.otherAvg })
+      : t(w.kind === "exercise" ? (w.more ? "emo.y.exMore" : "emo.y.exLess") : (w.more ? "emo.y.wsMore" : "emo.y.wsLess"), { a }) + stop);
+    const overlap = (c: Common) => !!w && ((w.kind === "busy" && c.kind === "busy3") || (w.kind === "exercise" && (c.kind === "exercise" || c.kind === "noExercise")) || (w.kind === "unneeded" && c.kind === "unneeded"));
+    const c = commonOf(dates.slice(0, MAX_FACT_DAYS), input, [...facts.values()], events, spendLabel).find((x) => !overlap(x));
+    if (c) {
+      const x = c.kind === "busy3" ? t("emo.g.busy3") : c.kind === "exercise" ? t("emo.g.ex") : c.kind === "noExercise" ? t("emo.g.noEx") : c.kind === "unneeded" ? t("emo.g.ws")
+        : !("label" in c) ? "" : c.kind === "event" ? t("emo.g.event", { e: c.label }) : t("emo.g.spend", { e: c.label });
+      out.push(c.k === c.n ? t("emo.g.all", { n: c.n, x }) : t("emo.g.some", { k: c.k, n: c.n, x }));
+    }
+    return out.length ? out.join(" ") : null;
+  };
+
+  // ---- what else happened that day, in one quiet line
+  const meta = (d: string) => {
+    const f = facts.get(d), out: ReactNode[] = [];
+    const evs = events && d >= evFrom ? events.get(d) ?? [] : null;
+    if (evs) out.push(evs.length === 0 ? <span key="e">{t("emo.m.noEv")}</span>
+      : <span key="e"><b>{t("emo.m.ev", { n: evs.length })}</b> {evs.length > 1 ? t("emo.m.evMore", { x: evs[0] }) : evs[0]}</span>);
+    if (f) {
+      if (!f.workouts.length) out.push(<span key="w">{t("emo.m.noWo")}</span>);
+      else f.workouts.slice(0, 2).forEach((w, i) => out.push(<span key={`w${i}`}><b>{t(`wo.k.${w.kind}` as Key)}</b> {t("foc.min", { m: w.minutes })}</span>));
+      [...f.expenses].sort((a, b) => b.amount - a.amount).slice(0, 2).forEach((e, i) => out.push(<span key={`s${i}`}><b>{spendLabel(e)}</b> {fmt.money(e.amount)}</span>));
+    }
+    return out.length ? <div className="emo-meta">{out}</div> : null;
+  };
+
+  const entry = (d: string) => {
+    const body = facts.get(d)?.body ?? "", long = body.length > LONG_CHARS || body.split("\n").length > LONG_LINES, open = unfolded.has(d);
+    const toggle = () => setUnfolded((s) => { const n = new Set(s); if (n.has(d)) n.delete(d); else n.add(d); return n; });
+    return (
+      <article key={d} id={`emo-${d}`} className="emo-e">
+        <header>
+          <b>{fmt.monthDay(d)} {fmt.weekdayLong(dow(d))}</b>
+          {(idsOf.get(d) ?? []).map((id) => <i key={id} style={css(tone(wordById(id)?.family))}>{wordText(id, lang)}</i>)}
+        </header>
+        {body && <p className={long && !open ? "clamp" : undefined}>{body}</p>}
+        {body && long && <button type="button" className="emo-more" onClick={toggle}>{open ? t("emo.g.less") : t("emo.more")}</button>}
+        {meta(d)}
+      </article>
+    );
+  };
 
   const mon = monthSummary(data, month);
   const saveCard = async () => {
@@ -155,85 +171,49 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
     });
     await shareCard(canvas, `achievee-${mon.month}`);
   };
-
-  const whyRow = (w: Why) => {
-    const a = adj(w.family);
-    if (w.kind === "busy") {
-      const max = Math.max(w.withAvg, w.otherAvg, 1);
-      return (
-        <div className="emo-why" key={w.kind + w.family} style={css(tone(w.family))}>
-          <p>{t(w.more ? "emo.y.busyMore" : "emo.y.busyLess", { a })}</p>
-          <div className="emo-cmp">
-            <span>{t("emo.y.thoseDays", { a })}</span><i style={{ width: `${(w.withAvg / max) * 100}%` }} /><b>{t("emo.y.perDay", { x: w.withAvg })}</b>
-            <span>{t("emo.y.otherDays")}</span><i className="o" style={{ width: `${(w.otherAvg / max) * 100}%` }} /><b>{t("emo.y.perDay", { x: w.otherAvg })}</b>
-          </div>
-        </div>
-      );
-    }
-    const ex = w.kind === "exercise";
-    return (
-      <div className="emo-why" key={w.kind + w.family} style={css(tone(w.family))}>
-        <p>{t(ex ? (w.more ? "emo.y.exMore" : "emo.y.exLess") : (w.more ? "emo.y.wsMore" : "emo.y.wsLess"), { a })}</p>
-        <div className="emo-cmp">
-          <span>{t(ex ? "emo.y.exOn" : "emo.y.wsOn")}</span><i style={{ width: `${(w.withK / w.withN) * 100}%` }} /><b>{t("emo.y.kOfN", { k: w.withK, n: w.withN })}</b>
-          <span>{t(ex ? "emo.y.exOff" : "emo.y.wsOff")}</span><i className="o" style={{ width: `${(w.otherK / w.otherN) * 100}%` }} /><b>{t("emo.y.kOfN", { k: w.otherK, n: w.otherN })}</b>
-        </div>
-      </div>
-    );
-  };
+  const notes = groups.map((g) => (g.dates.length >= 2 ? noteOf(g.family, g.dates) : null));
 
   return (
-    <div className="estats">
-      {scopeChips}
+    <div className="emo">
+      <div className="emo-range" role="group">
+        {([["recent", t("emo.y.scopeRecent")], ["month", fmt.monthShort(month)], ["all", t("emo.all")]] as const).map(([s, label]) => (
+          <button key={s} type="button" aria-pressed={scope === s} onClick={() => { setScope(s); setExtra({}); }}>{label}</button>
+        ))}
+      </div>
 
-      <section className="emo-card emo-hero" style={css(tone(top))}>
-        <small className="emo-eyebrow">{eyebrow}</small>
-        {days.length === 0 ? <p className="muted">{t("emo.y.emptyScope")}</p> : !enough ? <p className="muted">{t("emo.hFew", { n: days.length, m: MIN_PORTRAIT_DAYS })}</p> : (
-          <>
-            <p className="emo-big">{big}</p>
-            <div className="emo-words">
-              {words.map(([id, n]) => <span key={id} style={css(toneOfWord(id))}>{wordText(id, lang)}<em>{n}</em></span>)}
-            </div>
-            {also && <p className="emo-soft">{also}</p>}
-            {scope === "month" && mon.days >= MIN_PORTRAIT_DAYS && <div className="emo-foot"><Button type="button" size="sm" variant="ghost" onClick={saveCard}>{t("emo.shareBtn")}</Button></div>}
-          </>
-        )}
-      </section>
+      {days.length === 0 ? <p className="emo-sub">{t("emo.y.emptyScope")}</p>
+        : enough ? <p className="emo-lead">{lead}</p> : <p className="emo-sub">{t("emo.hFew", { n: days.length, m: MIN_PORTRAIT_DAYS })}</p>}
 
-      {enough && pairs.length > 0 && (
-        <section className="emo-card emo-c-pairs" style={css("var(--c5)")}>
-          <h3>{t("emo.y.pairs")}</h3>
-          <ul className="emo-pairs">
-            {pairs.map((p) => (
-              <li key={p.a + p.b}>
-                <b style={css(toneOfWord(p.a))}>{wordText(p.a, lang)}</b><span>+</span><b style={css(toneOfWord(p.b))}>{wordText(p.b, lang)}</b>
-                <em>{t("emo.y.nDays", { n: p.days })}</em>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {strip.length > 0 && days.length > 0 && (
+        <div className="emo-strip">
+          {strip.map((d) => {
+            const ids = idsOf.get(d), fam = ids ? mainFamily(ids) : null;
+            const label = scope === "recent" ? (d === today ? t("common.today") : fmt.weekdayShort(dow(d))) : String(Number(d.slice(8)));
+            const cls = d === today ? "today" : d > today ? "later" : undefined;
+            return fam
+              ? <button key={d} type="button" className={cls} onClick={() => jump(d)} aria-label={`${fmt.monthDay(d)} ${familyById(fam)?.[lang] ?? ""}`}><Flower fam={fam} /><small>{label}</small></button>
+              : <div key={d} className={cls}><Flower fam={null} /><small>{label}</small></div>;
+          })}
+        </div>
       )}
 
-      {enough && whys && (
-        <section className="emo-card emo-c-why" style={css("var(--c3)")}>
-          <h3>{t("emo.y.why")}</h3>
-          {whys.length ? <div className="emo-whys">{whys.map(whyRow)}</div> : <p className="emo-soft">{t("emo.y.whyNone")}</p>}
-          <small className="muted">{t("emo.cNote")}</small>
-        </section>
-      )}
+      {groups.map((g, i) => {
+        const list = shownOf(g), rest = g.dates.length - list.length;
+        return (
+          <section key={g.family} className="emo-g">
+            <header><Flower fam={g.family} size={22} /><h3>{familyById(g.family)?.[lang]}</h3><small>{t("emo.y.nDays", { n: g.dates.length })}</small></header>
+            {notes[i] && <p className="emo-g-note">{notes[i]}</p>}
+            {list.map(entry)}
+            {rest > 0 && <button type="button" className="emo-g-more" onClick={() => setExtra((x) => ({ ...x, [g.family]: (x[g.family] ?? 0) + ALL_STEP }))}>{t("emo.g.moreDays", { n: Math.min(rest, ALL_STEP) })}</button>}
+          </section>
+        );
+      })}
 
-      {enough && (
-        <section className="emo-card emo-c-days" style={css("var(--c2)")}>
-          <h3>{t("emo.y.days")}</h3>
-          <p className="emo-soft">{t("emo.y.daysHint")}</p>
-          <div className="emo-pick">
-            {fams.slice(0, 6).map((f) => (
-              <button type="button" key={f.family} style={css(tone(f.family))} onClick={() => { setFocus(f.family); window.scrollTo?.({ top: 0 }); }}>
-                {familyById(f.family)?.[lang]}<small>{t("emo.y.nDays", { n: f.dates.length })}</small>
-              </button>
-            ))}
-          </div>
-        </section>
+      {days.length > 0 && (
+        <footer className="emo-foot">
+          {notes.some(Boolean) && <small>{t("emo.cNote")}</small>}
+          {scope === "month" && mon.days >= MIN_PORTRAIT_DAYS && <button type="button" onClick={saveCard}>{t("emo.shareBtn")}</button>}
+        </footer>
       )}
     </div>
   );
