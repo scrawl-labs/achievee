@@ -52,6 +52,7 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
   const today = todayStr(), thisMonth = today.slice(0, 7), month = ym ?? thisMonth;
   const [scope, setScope] = useState<Scope>("recent");
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
+  const [shownRare, setShownRare] = useState<ReadonlySet<string>>(new Set());
   const [extra, setExtra] = useState<Record<string, number>>({});
 
   const { data } = useApi<Day[]>("/api/emotions?days=1");
@@ -137,35 +138,30 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
   };
 
   const toggle = (d: string) => setUnfolded((s) => { const n = new Set(s); if (n.has(d)) n.delete(d); else n.add(d); return n; });
-  const wordsOf = (d: string) => (idsOf.get(d) ?? []).map((id) => wordText(id, lang)).join(" ");
+  /** the day's feeling words as quiet labels next to the date */
+  const labels = (d: string) => (idsOf.get(d) ?? []).map((id) => <span key={id} className="emo-tag">{wordText(id, lang)}</span>);
   // folded: the diary runs on in three lines; opened: as written, with what else happened that day
-  const entry = (d: string) => {
+  const entry = (d: string, withDate = true) => {
     const body = facts.get(d)?.body ?? "", open = unfolded.has(d);
     return (
-      <article key={d} id={`emo-${d}`} className="emo-e">
+      <article key={d} id={withDate ? `emo-${d}` : undefined} className="emo-e">
         <button type="button" aria-expanded={open} onClick={() => toggle(d)}>
-          <span className="emo-e-d"><b>{fmt.monthDay(d)} {fmt.weekdayLong(dow(d))}</b>{wordsOf(d)}</span>
+          <span className="emo-e-d">{withDate && <b>{fmt.monthDay(d)} {fmt.weekdayLong(dow(d))}</b>}{labels(d)}</span>
           {body && <span className={open ? "emo-e-body" : "emo-e-body fold"}>{open ? body : body.replace(/\s*\n\s*/g, " ")}</span>}
         </button>
         {open && meta(d)}
       </article>
     );
   };
-  // a feeling that came on one day only: one row, opened in place
+  // a feeling that came on one day only: one row; it opens to that day, which folds and unfolds like the others
   const rareRow = (g: { family: string; dates: string[] }) => {
-    const d = g.dates[0], open = unfolded.has(d), body = facts.get(d)?.body ?? "";
+    const d = g.dates[0], open = shownRare.has(d);
     return (
       <div key={d} id={`emo-${d}`} className="emo-r">
-        <button type="button" aria-expanded={open} onClick={() => toggle(d)}>
-          <Flower fam={g.family} size={18} /><b>{familyById(g.family)?.[lang]}</b><span>{fmt.monthDay(d)}</span><i aria-hidden>›</i>
+        <button type="button" aria-expanded={open} onClick={() => setShownRare((s) => { const n = new Set(s); if (n.has(d)) n.delete(d); else n.add(d); return n; })}>
+          <Flower fam={g.family} size={18} /><b>{familyById(g.family)?.[lang]}</b><span>{fmt.monthDay(d)} {fmt.weekdayShort(dow(d))}</span><i aria-hidden>›</i>
         </button>
-        {open && (
-          <div className="emo-r-body">
-            <span className="emo-e-d"><b>{fmt.weekdayLong(dow(d))}</b>{wordsOf(d)}</span>
-            {body && <span className="emo-e-body">{body}</span>}
-            {meta(d)}
-          </div>
-        )}
+        {open && <div className="emo-r-body">{entry(d, false)}</div>}
       </div>
     );
   };
@@ -207,7 +203,7 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
             const label = scope === "recent" ? (d === today ? t("common.today") : fmt.weekdayShort(dow(d))) : String(Number(d.slice(8)));
             const cls = d === today ? "today" : d > today ? "later" : undefined;
             return fam
-              ? <button key={d} type="button" className={cls} onClick={() => { setUnfolded((x) => new Set(x).add(d)); jump(d); }} aria-label={`${fmt.monthDay(d)} ${familyById(fam)?.[lang] ?? ""}`}><Flower fam={fam} /><small>{label}</small></button>
+              ? <button key={d} type="button" className={cls} onClick={() => { setShownRare((x) => new Set(x).add(d)); setUnfolded((x) => new Set(x).add(d)); jump(d); }} aria-label={`${fmt.monthDay(d)} ${familyById(fam)?.[lang] ?? ""}`}><Flower fam={fam} /><small>{label}</small></button>
               : <div key={d} className={cls}><Flower fam={null} /><small>{label}</small></div>;
           })}
         </div>
@@ -219,7 +215,7 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
           <section key={g.family} className="emo-g">
             <header><Flower fam={g.family} size={22} /><h3>{familyById(g.family)?.[lang]}</h3><small>{t("emo.y.nDays", { n: g.dates.length })}</small></header>
             {notes[i] && <p className="emo-g-note">{notes[i]}</p>}
-            {list.map(entry)}
+            {list.map((d) => entry(d))}
             {rest > 0 && <button type="button" className="emo-g-more" onClick={() => setExtra((x) => ({ ...x, [g.family]: (x[g.family] ?? 0) + ALL_STEP }))}>{t("emo.g.moreDays", { n: Math.min(rest, ALL_STEP) })}</button>}
           </section>
         );

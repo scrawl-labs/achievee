@@ -1952,8 +1952,9 @@ button.chipday { cursor: pointer; }
 .emo-g-note { margin-top: 6px; font-size: 14px; line-height: 1.55; color: var(--fg-2); }
 .emo-e { scroll-margin-top: 80px; }
 .emo-e > button, .emo-r > button { display: block; width: 100%; padding: 14px 0 2px; text-align: left; color: inherit; }
-.emo-e-d { display: block; font-size: 12.5px; color: var(--fg-3); }
-.emo-e-d b { font-weight: 600; margin-right: 8px; }
+.emo-e-d { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12.5px; color: var(--fg-3); }
+.emo-e-d b { font-weight: 600; margin-right: 4px; }
+.emo-tag { padding: 1px 7px; border-radius: 5px; background: var(--surface-2); font-size: 12px; line-height: 1.5; color: var(--fg-2); }
 .emo-e-body { display: block; margin-top: 3px; font-size: 15px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 .emo-e-body.fold { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
 .emo-meta { display: flex; flex-direction: column; gap: 2px; margin: 10px 0 4px; padding: 2px 0 2px 12px; border-left: 2px solid var(--line); font-size: 12.5px; line-height: 1.6; color: var(--fg-3); }
@@ -1968,8 +1969,8 @@ button.chipday { cursor: pointer; }
 .emo-r > button span { font-size: 13px; color: var(--fg-3); }
 .emo-r > button i { margin-left: auto; font-style: normal; color: var(--fg-3); transition: transform .15s; }
 .emo-r > button[aria-expanded="true"] i { transform: rotate(90deg); }
-.emo-r-body { padding: 0 0 10px 28px; }
-.emo-r-body .emo-e-body { margin-bottom: 2px; }
+.emo-r-body { padding: 0 0 8px 28px; }
+.emo-r-body .emo-e > button { padding-top: 0; }
 .emo-g-more { margin-top: 8px; padding: 4px 0; font-size: 13.5px; font-weight: 600; color: var(--fg-2); }
 .emo-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--fg-3); }
 .emo-foot button { font-size: 13.5px; font-weight: 600; color: var(--fg-2); }
