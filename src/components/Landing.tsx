@@ -1,124 +1,55 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { clearPersistedCache } from "./useApi";
 import { signIn } from "next-auth/react";
-import { Button } from "@achievee/ui";
 import { GOOGLE_HL, type Key } from "@/lib/i18n";
-import { FAMILIES, WORDS, emoLang, suggestWords } from "@/lib/emotions";
-import Blob from "./Blob";
 import Footer from "./Footer";
 import GoogleG from "./GoogleG";
+import Icon, { type IconName } from "./Icon";
 import Logo from "./Logo";
+import { PETALS } from "./EmoFlower";
 import { useI18n } from "./I18n";
 import "./landing.css";
 
 const LANDING_BG = "#fbf7f3"; // the page colour: the phone's status bar takes it, so the top of the page does not start with a black strip
 
-/*
- * The product shown as it really works, with sample data. They are decoration only (aria-hidden): nothing in them is a control.
- */
+type Shot = "home" | "quick" | "sched" | "money" | "week" | "emo" | "stats";
+const ALT: Record<Shot, Key> = {
+  home: "land.alt.home", quick: "land.alt.quick", sched: "land.alt.sched", money: "land.alt.money",
+  week: "land.alt.week", emo: "land.alt.emo", stats: "land.alt.stats",
+};
 
-/** The emotion picker's own questions, answered one after another, ending on the words it really suggests for those answers. */
-const ASKS: { q: Key; opts: Key[]; on: number }[] = [
-  { q: "emo.q1", opts: ["emo.q1pos", "emo.q1neg", "emo.q1mixed"], on: 0 },
-  { q: "emo.q2", opts: ["emo.q2self", "emo.q2other", "emo.q2situation"], on: 0 },
-  { q: "emo.q3", opts: ["emo.q3high", "emo.q3low"], on: 1 },
-];
-const PICKED = suggestWords({ lean: "pos", focus: "self", energy: "low" }, 3);
-const STEPS = ASKS.length + 1;
-
-function FeelingFlow() {
+/** The real app, taken with sample data (Korean for Korean, English for everyone else), in a plain window frame. */
+function AppShot({ shot, eager }: { shot: Shot; eager?: boolean }) {
   const { t, locale } = useI18n();
-  const lang = emoLang(locale);
-  const [at, setAt] = useState(STEPS - 1); // the server and reduced motion show the words; the walk-through starts once mounted
-  const [paused, setPaused] = useState(false);
-  const [still, setStill] = useState(true);
-  useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setStill(reduce);
-    if (!reduce) setAt(0);
-  }, []);
-  useEffect(() => {
-    if (still || paused) return;
-    const id = window.setTimeout(() => setAt((a) => (a + 1) % STEPS), at === STEPS - 1 ? 4200 : 2400);
-    return () => window.clearTimeout(id);
-  }, [at, still, paused]);
-  const ask = ASKS[at];
   return (
-    <div className="ld-flow" aria-hidden="true" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-      <div className="ld-flow-steps">{Array.from({ length: STEPS }, (_, i) => <i key={i} className={i <= at ? "on" : ""} />)}</div>
-      {ask ? (
-        <div className="ld-flow-body" key={at}>
-          <b>{t(ask.q)}</b>
-          <div className="ld-flow-opts">{ask.opts.map((o, i) => <span key={o} className={i === ask.on ? "on" : ""}>{t(o)}</span>)}</div>
-        </div>
-      ) : (
-        <div className="ld-flow-body" key="words">
-          <b>{t("land.h.words")}</b>
-          <ul className="ld-flow-words">
-            {PICKED.map((w, i) => <li key={w.id} className={i === 0 ? "on" : ""}><b>{w[lang][0]}</b><small>{w[lang][1]}</small></li>)}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function QuickMock() {
-  const { t } = useI18n();
-  const rows: [string, Key, string, string][] = [
-    ["exp", "cal.spent", t("land.ai.lunch"), t("land.ai.amt")],
-    ["wo", "gr.m.workouts", t("wo.k.gym"), t("foc.min", { m: 60 })],
-    ["ev", "nav.google", t("land.ai.dentist"), t("land.ai.when")],
-  ];
-  return (
-    <div className="ld-card ld-quick" aria-hidden="true">
-      <div className="ld-say">{t("land.ai.say")}</div>
-      <div className="ld-reads">
-        {rows.map(([k, label, what, value]) => <div key={k}><span className={`ld-k ld-k-${k}`}>{t(label)}</span><b>{what}</b><em>{value}</em></div>)}
-      </div>
-      <div className="ld-save">{t("qa.saveN", { n: 3 })}</div>
-    </div>
-  );
-}
-
-const MON = [1, 2, 3, 4, 5, 6, 0];
-// A made-up month of flowers (level 0..4, tasks done), Monday first; the last week is still to come.
-const MONTH: [number, number][] = [
-  [0, 0], [2, 2], [3, 4], [4, 5], [1, 2], [0, 0], [0, 0],
-  [3, 3], [4, 5], [4, 6], [3, 4], [4, 5], [2, 3], [0, 0],
-  [4, 5], [3, 4], [4, 6], [4, 5], [2, 3], [1, 1], [0, 0],
-  [2, 3], [4, 5], [3, 3],
-];
-
-/** The month as the app shows it, flowers for the days, with what grew and the feelings that came by most underneath. */
-function MonthMock() {
-  const { t, fmt, locale } = useI18n();
-  const lang = emoLang(locale);
-  const fams: [string, number, number][] = [["calm", 64, 3], ["joy", 48, 2], ["weary", 30, 5]];
-  return (
-    <div className="ld-card ld-month" aria-hidden="true">
-      <h4>{fmt.monthYear("2026-11")}</h4>
-      <div className="ld-month-head">{MON.map((d) => <span key={d}>{fmt.weekdayShort(d)}</span>)}</div>
-      <div className="ld-month-grid">{MONTH.map(([lv, n], i) => <span key={i}><Blob level={lv} label={lv ? n : ""} /></span>)}</div>
-      <div className="ld-grew">
-        <small>{t("gr.m.todos")}</small>
-        <b>{t("gr.u.n", { n: 48 })} <i>{t("gr.vsUp", { v: 12 })}</i></b>
-      </div>
-      <div className="ld-fams">
-        <small>{t("land.st.fams")}</small>
-        {fams.map(([id, w, c]) => (
-          <div key={id}><span>{FAMILIES.find((f) => f.id === id)?.[lang] ?? id}</span><i><u style={{ width: `${w}%`, background: `var(--c${c})` }} /></i></div>
-        ))}
+    <div className="ld-win">
+      <div className="ld-win-bar" aria-hidden="true"><i /><i /><i /></div>
+      <div className="ld-win-img">
+        <img src={`/landing/${shot}-${locale === "ko" ? "ko" : "en"}.webp`} alt={t(ALT[shot])} width={2000} height={1250}
+          loading={eager ? "eager" : "lazy"} decoding="async" fetchPriority={eager ? "high" : undefined} />
       </div>
     </div>
   );
 }
+
+/** The logo's flower, scattered as decoration in the pastel feeling colours. */
+function Petal({ c, size, x, y, r = 0, o = 1, keep }: { c: number; size: number; x: string; y: string; r?: number; o?: number; keep?: boolean }) {
+  return (
+    <svg className={keep ? "ld-petal keep" : "ld-petal"} style={{ left: x, top: y, width: size, height: size, rotate: `${r}deg`, opacity: o, ["--c" as string]: `var(--land-c${c})` }} viewBox="0 0 44 44" aria-hidden="true">
+      {PETALS.map(([px, py], i) => <circle key={i} cx={px} cy={py} r="7.5" />)}<circle cx="22" cy="22" r="11" />
+    </svg>
+  );
+}
+
+const PARTS: [IconName, Key][] = [["book", "land.i.diary"], ["calendar", "land.i.sched"], ["check", "land.i.todo"], ["wallet", "land.i.money"], ["activity", "land.i.wo"]];
+const BACK: [Shot, Key][] = [["week", "wk.tab"], ["emo", "emo.statsTab"], ["stats", "nav.stats"]];
 
 export default function Landing() {
   const { t, locale } = useI18n();
   const go = () => signIn("google", undefined, { hl: GOOGLE_HL[locale] });
-  const gbtn = <Button className="gbtn" onClick={go}><GoogleG size={18} />{t("login.cta")}</Button>;
+  const gbtn = <button type="button" className="ld-gbtn" onClick={go}><GoogleG size={18} />{t("login.cta")}</button>;
+  const [back, setBack] = useState<Shot>("week");
 
   // signed out: drop the schedule kept for quick launches, so the next account never sees it
   useEffect(() => { clearPersistedCache(); }, []);
@@ -130,44 +61,71 @@ export default function Landing() {
     return () => metas.forEach((m, i) => { m.content = before[i]; });
   }, []);
 
+  const panel = (id: string, tone: string, k: Key, title: Key, desc: Key, stage: ReactNode) => (
+    <section id={id} className={`ld-panel ${tone}`} aria-labelledby={`${id}-t`}>
+      <div className="ld-copy">
+        <small>{t(k)}</small>
+        <h2 id={`${id}-t`}>{t(title)}</h2>
+        <p>{t(desc)}</p>
+      </div>
+      <div className="ld-stage">{stage}</div>
+    </section>
+  );
+
   return (
     <div className="land">
-      <header className="ld-nav">
-        <div className="brand"><Logo height={26} /></div>
-        <button type="button" className="ld-login" onClick={go}>{t("land.nav.login")}</button>
-      </header>
-
       <section className="ld-hero" aria-labelledby="ld-hero-title">
-        <div>
+        <nav className="ld-nav" aria-label="Achievee">
+          <span className="ld-brand"><Logo height={22} /></span>
+          <span className="ld-links">
+            <a href="#ld-ai">{t("land.ai.k")}</a><a href="#ld-sc">{t("land.sc.k")}</a><a href="#ld-mo">{t("land.mo.k")}</a><a href="#ld-bk">{t("land.bk.k")}</a>
+          </span>
+          <button type="button" className="ld-login" onClick={go}>{t("land.nav.login")}</button>
+          <button type="button" className="ld-start" onClick={go}>{t("land.nav.start")}</button>
+        </nav>
+        <Petal c={4} size={260} x="-5%" y="13%" r={10} o={0.55} keep />
+        <Petal c={5} size={90} x="17%" y="27%" r={15} o={0.5} />
+        <Petal c={6} size={120} x="6%" y="45%" o={0.6} />
+        <Petal c={2} size={150} x="85%" y="10%" r={-8} o={0.75} keep />
+        <Petal c={1} size={70} x="78%" y="28%" o={0.7} />
+        <Petal c={3} size={200} x="86%" y="35%" r={20} o={0.55} />
+        <div className="ld-hero-copy">
           <h1 id="ld-hero-title">{t("land.h.title")}</h1>
-          <p>{t("land.h.sub", { n: WORDS.length })}</p>
-          <div className="ld-actions">{gbtn}</div>
+          <p>{t("land.h.sub")}</p>
+          {gbtn}
         </div>
-        <div className="ld-stage end"><FeelingFlow /></div>
+        <div className="ld-stage"><AppShot shot="home" eager /></div>
       </section>
 
-      <section className="ld-row flip" aria-labelledby="ld-ai-title">
-        <div>
-          <h2 id="ld-ai-title">{t("land.ai.t")}</h2>
-          <p>{t("land.ai.d")}</p>
-        </div>
-        <div className="ld-stage"><QuickMock /></div>
+      <section className="ld-all" aria-labelledby="ld-all-t">
+        <h2 id="ld-all-t">{t("land.all")}</h2>
+        <ul>{PARTS.map(([icon, k]) => <li key={k}><Icon name={icon} size={28} />{t(k)}</li>)}</ul>
       </section>
 
-      <section className="ld-row" aria-labelledby="ld-st-title">
-        <div>
-          <h2 id="ld-st-title">{t("land.st.t")}</h2>
-          <p>{t("land.st.d")}</p>
-          <p className="ld-note">{t("land.also")}</p>
+      {panel("ld-ai", "blue", "land.ai.k", "land.ai.t", "land.ai.d", <>
+        <div className="ld-say" aria-hidden="true">{t("land.ai.say")}</div>
+        <AppShot shot="quick" />
+      </>)}
+      {panel("ld-sc", "lav", "land.sc.k", "land.sc.t", "land.sc.d", <AppShot shot="sched" />)}
+      {panel("ld-mo", "peach", "land.mo.k", "land.mo.t", "land.mo.d", <AppShot shot="money" />)}
+      {panel("ld-bk", "green", "land.bk.k", "land.bk.t", "land.bk.d", <>
+        <div className="ld-tabs" role="group" aria-label={t("land.bk.k")}>
+          {BACK.map(([s, k]) => <button key={s} type="button" aria-pressed={back === s} onClick={() => setBack(s)}>{t(k)}</button>)}
         </div>
-        <div className="ld-stage end"><MonthMock /></div>
-      </section>
+        <AppShot shot={back} />
+      </>)}
 
-      <section id="privacy" className="ld-trust">
-        <p>{t("land.trust")} <a href="/privacy">{t("legal.privacy")}</a></p>
+      <section id="privacy" className="ld-trust" aria-label={t("legal.privacy")}>
+        {([["land.tr.1t", "land.tr.1d"], ["land.tr.2t", "land.tr.2d"], ["land.tr.3t", "land.tr.3d"]] as const).map(([h, d]) => (
+          <div key={h}><b>{t(h)}</b><p>{t(d)}</p></div>
+        ))}
       </section>
 
       <section className="ld-end" aria-labelledby="ld-end-title">
+        <Petal c={6} size={90} x="10%" y="14%" o={0.55} />
+        <Petal c={4} size={220} x="-3%" y="46%" r={10} o={0.5} keep />
+        <Petal c={2} size={140} x="82%" y="10%" r={-8} o={0.7} keep />
+        <Petal c={3} size={120} x="88%" y="60%" r={20} o={0.6} />
         <h2 id="ld-end-title">{t("land.end")}</h2>
         {gbtn}
       </section>
