@@ -1,8 +1,9 @@
 "use client";
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { addDays, dow } from "@/lib/dates";
 import { emoLang, familyById, wordText } from "@/lib/emotions";
 import { MIN_PORTRAIT_DAYS, monthSummary } from "@/lib/emotionContext";
+import { EVENT_DAYS, eventWindows, factPages } from "@/lib/emotionLoad";
 import { commonOf, familyAdj, groupByMain, mainFamily, MAX_FACT_DAYS, whyOf, type Common, type EmotionDayFacts, type WhyInput } from "@/lib/emotionWhy";
 import { categoryOf, type Key } from "@/lib/i18n";
 import type { DayEvent } from "@/lib/types";
@@ -15,8 +16,6 @@ type Day = { date: string; mood: string | null; ids: string[] };
 type Ctx = { exercise: string[]; unneeded: string[]; from: string };
 type Scope = "recent" | "month" | "all";
 const RECENT_DAYS = 14;
-const EVENT_DAYS = 62;   // the events API answers for at most this many days at once
-const FACT_CALLS = 4;    // /api/emotions/days calls at once, MAX_FACT_DAYS each
 const ALL_FIRST = 3;     // "all time": days shown per feeling before "more"
 const ALL_STEP = 10;
 /** one soft colour per family: warm for the light ones, cool for the heavy ones */
@@ -31,6 +30,13 @@ const tone = (fam?: string | null) => (fam && TONE[fam]) || "var(--c5)";
 const css = (v: string) => ({ ["--tone" as string]: v, ["--tone-ink" as string]: INK[v] ?? "inherit" });
 const PETALS = [0, 1, 2, 3, 4, 5].map((i) => [22 + 11 * Math.cos((i * Math.PI) / 3), 22 + 11 * Math.sin((i * Math.PI) / 3)]);
 const MARK = "\u0001";
+
+/** Loads one URL and hands the answer up; one per piece, so the number of pieces can grow. */
+function Load({ url, onData }: { url: string; onData: (url: string, data: unknown) => void }) {
+  const { data } = useApi<unknown>(url);
+  useEffect(() => { if (data !== undefined && data !== null) onData(url, data); }, [url, data, onData]);
+  return null;
+}
 
 /** The logo's flower in one feeling's colour; an outline when there is no feeling that day. */
 function Flower({ fam, size = 28 }: { fam: string | null; size?: number }) {
@@ -64,28 +70,34 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
   const days = useMemo(() => (data ?? []).filter((d) => d.ids.length && d.date >= from && d.date < to), [data, from, to]);
   const idsOf = useMemo(() => new Map(days.map((d) => [d.date, d.ids])), [days]);
 
-  // events: the part of the period inside the last EVENT_DAYS days
-  const evTo = to < addDays(today, 1) ? to : addDays(today, 1);
-  const evFrom = from > addDays(evTo, -EVENT_DAYS) ? from : addDays(evTo, -EVENT_DAYS);
-  const ev = useApi<DayEvent[]>(evFrom < evTo ? `/api/events?from=${evFrom}&to=${evTo}&tz=${encodeURIComponent(browserTz())}` : null).data;
-  const events = useMemo(() => {
-    if (!ev) return null;
-    const m = new Map<string, string[]>();
-    for (const e of ev) (m.get(e.date) ?? m.set(e.date, []).get(e.date)!).push(e.title);
-    return m;
-  }, [ev]);
-  const input: WhyInput | null = ctx ? {
-    exercise: new Set(ctx.exercise), unneeded: new Set(ctx.unneeded),
-    busy: events ? new Map([...events].map(([d, xs]) => [d, xs.length])) : null, busyFrom: events ? evFrom : "",
-  } : null;
-
   const groups = useMemo(() => groupByMain(days), [days]);
   const shownOf = (g: { family: string; dates: string[] }) => scope === "all" ? g.dates.slice(0, ALL_FIRST + (extra[g.family] ?? 0)) : g.dates;
-  const shown = groups.flatMap(shownOf).sort().slice(-FACT_CALLS * MAX_FACT_DAYS);
-  const chunk = (i: number) => { const xs = shown.slice(i * MAX_FACT_DAYS, (i + 1) * MAX_FACT_DAYS); return xs.length ? `/api/emotions/days?dates=${xs.join(",")}` : null; };
-  const f0 = useApi<EmotionDayFacts[]>(chunk(0)).data, f1 = useApi<EmotionDayFacts[]>(chunk(1)).data;
-  const f2 = useApi<EmotionDayFacts[]>(chunk(2)).data, f3 = useApi<EmotionDayFacts[]>(chunk(3)).data;
-  const facts = useMemo(() => new Map([f0, f1, f2, f3].flatMap((x) => x ?? []).map((f) => [f.date, f])), [f0, f1, f2, f3]);
+
+  // what happened on the shown days comes in pieces (see emotionLoad): diaries, workouts and spending by date lists,
+  // events by fixed windows. "Busy" comparisons use one window: the period's own (or, for all time, the latest one).
+  const [got, setGot] = useState<Record<string, unknown>>({});
+  const onData = useCallback((u: string, d: unknown) => setGot((g) => (g[u] === d ? g : { ...g, [u]: d })), []);
+  const tz = encodeURIComponent(browserTz());
+  const evUrl = (w: { from: string; to: string }) => `/api/events?from=${w.from}&to=${w.to}&tz=${tz}`;
+  const evTo = to < addDays(today, 1) ? to : addDays(today, 1);
+  const evFrom = from > addDays(evTo, -EVENT_DAYS) ? from : addDays(evTo, -EVENT_DAYS);
+  const windows = scope === "all" ? eventWindows(groups.flatMap(shownOf), today) : evFrom < evTo ? [{ from: evFrom, to: evTo }] : [];
+  const factUrls = factPages(groups, scope === "all" ? { first: ALL_FIRST, step: ALL_STEP, extra } : null).map((xs) => `/api/emotions/days?dates=${xs.join(",")}`);
+  const loaded = windows.filter((w) => Array.isArray(got[evUrl(w)]));
+  const titlesOf = (evs: DayEvent[]) => {
+    const m = new Map<string, string[]>();
+    for (const e of evs) (m.get(e.date) ?? m.set(e.date, []).get(e.date)!).push(e.title);
+    return m;
+  };
+  const events = loaded.length ? titlesOf(loaded.flatMap((w) => got[evUrl(w)] as DayEvent[])) : null;
+  const evKnown = (d: string) => loaded.some((w) => d >= w.from && d < w.to);
+  const base = windows[0] && Array.isArray(got[evUrl(windows[0])]) ? windows[0] : null;
+  const input: WhyInput | null = ctx ? {
+    exercise: new Set(ctx.exercise), unneeded: new Set(ctx.unneeded),
+    busy: base ? new Map([...titlesOf(got[evUrl(base)] as DayEvent[])].map(([d, xs]) => [d, xs.length])) : null, busyFrom: base ? base.from : "",
+  } : null;
+  const facts = new Map(factUrls.flatMap((u) => (got[u] as EmotionDayFacts[] | undefined) ?? []).map((f) => [f.date, f]));
+  const loaders = [...factUrls, ...windows.map(evUrl)].map((u) => <Load key={u} url={u} onData={onData} />);
 
   if (data && data.length === 0) return <p className="muted">{t("emo.statsEmpty")}</p>;
   if (!data) return null;
@@ -128,7 +140,7 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
   // ---- what else happened that day: events, workouts, spending — one line each, shown once the day is opened
   const meta = (d: string) => {
     const f = facts.get(d), lines: ReactNode[] = [];
-    const evs = events && d >= evFrom ? events.get(d) ?? [] : null;
+    const evs = events && evKnown(d) ? events.get(d) ?? [] : null;
     if (evs) lines.push(evs.length === 0 ? t("emo.m.noEv") : <><b>{t("emo.m.ev", { n: evs.length })}</b> {evs.length > 1 ? t("emo.m.evMore", { x: evs[0] }) : evs[0]}</>);
     if (f) {
       lines.push(f.workouts.length ? f.workouts.slice(0, 2).map((w, i) => <span key={i}><b>{t(`wo.k.${w.kind}` as Key)}</b> {t("foc.min", { m: w.minutes })}</span>) : t("emo.m.noWo"));
@@ -187,6 +199,7 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
 
   return (
     <div className="emo">
+      {loaders}
       <div className="emo-side">
       <div className="emo-range" role="group">
         {([["recent", t("emo.y.scopeRecent")], ["month", fmt.monthShort(month)], ["all", t("emo.all")]] as const).map(([s, label]) => (
