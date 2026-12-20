@@ -1,0 +1,32 @@
+# Diagram diff: on every pull request that touches the code, draftr draws how the module structure
+# of src/ and the API routes changed, and posts it as one comment (updated on each push).
+# https://github.com/scrawl-labs/draftr#diagram-diffs-on-every-pull-request
+name: Diagram diff
+
+on:
+  pull_request:
+    paths: ['src/**', '.github/workflows/diagram-diff.yml']
+
+permissions:
+  contents: write # push the preview SVGs to the draftr-previews branch
+  pull-requests: write # comment
+
+concurrency:
+  group: diagram-diff-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: scrawl-labs/draftr@main
+        with:
+          extract: |
+            deps:src
+            routes:src
