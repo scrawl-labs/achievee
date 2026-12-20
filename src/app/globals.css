@@ -1926,63 +1926,57 @@ button.chipday { cursor: pointer; }
 .adcol.chips .chipday.span { margin: 0; border-radius: 6px; }
 .mcell:nth-child(7n) .mev.span, .tl-allday .cols > .adcol:last-child .chipday.span { margin-right: 0; }
 
-/* ---- My emotions: one month (or everything) told gently ---- */
+/* ---- My emotions: lately → together → why → what happened ---- */
 .emo-scope { margin-bottom: calc(var(--s2) * -1); }
-.emo-hero { display: flex; flex-direction: column; gap: var(--s4); padding: var(--s5); border-radius: var(--r-l); background: color-mix(in oklab, var(--tone) 20%, var(--surface)); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .emo-hero { background: color-mix(in oklab, var(--tone) 12%, var(--surface)); } }
-:root[data-theme="dark"] .emo-hero { background: color-mix(in oklab, var(--tone) 12%, var(--surface)); }
+.emo-card { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s5); border-radius: var(--r-l); background: color-mix(in oklab, var(--tone) 17%, var(--surface)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .emo-card { background: color-mix(in oklab, var(--tone) 10%, var(--surface)); } }
+:root[data-theme="dark"] .emo-card { background: color-mix(in oklab, var(--tone) 10%, var(--surface)); }
+.t-diary .estats .emo-card h3, .emo-card h3 { font-size: 17px; font-weight: 800; color: var(--fg); letter-spacing: -.01em; margin: 0; }
 .emo-eyebrow { font-size: 13px; font-weight: 600; color: var(--fg-2); }
-.emo-top { display: flex; flex-direction: column; gap: 2px; }
-.emo-top small { font-size: 13px; color: var(--fg-2); }
-.emo-top b { font-size: 30px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; }
+.emo-big { font-size: 26px; line-height: 1.3; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; }
+.emo-soft { font-size: 14.5px; color: var(--fg-2); }
 .emo-words { display: flex; flex-wrap: wrap; gap: 6px; }
 .emo-words span { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 99px; font-size: 14px; font-weight: 600; background: var(--surface); border: 1px solid color-mix(in oklab, var(--tone) 70%, var(--line)); }
 .emo-words em { font-style: normal; font-size: 12px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
-.emo-lean { display: flex; flex-direction: column; gap: 6px; }
-.emo-lean > div { display: flex; gap: 3px; height: 10px; }
-.emo-lean i { flex-basis: 0; border-radius: 99px; min-width: 6px; }
-.emo-lean .pos { --dot: var(--c2); } .emo-lean .mid { --dot: var(--c3); } .emo-lean .neg { --dot: var(--c6); }
-.emo-lean i { background: var(--dot); }
-.emo-lean p { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--fg-2); }
-.emo-lean p span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 99px; background: var(--dot); margin-right: 6px; vertical-align: 1px; }
-.emo-notes { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--fg-2); }
-.emo-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; padding-top: var(--s3); border-top: 1px solid color-mix(in oklab, var(--tone) 30%, var(--line)); font-size: 13px; color: var(--fg-2); }
-.emo-foot .link, .estats .link { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.emo-fams { max-width: 720px; display: grid; grid-template-columns: max-content 1fr auto; gap: 4px var(--s3); align-items: center; }
-.emo-fam { display: contents; }
-.emo-fam b { font-size: 14px; font-weight: 700; white-space: nowrap; }
-.emo-fam .bar { height: 8px; border-radius: 9px; background: var(--surface-2); overflow: hidden; }
-.emo-fam .bar i { display: block; height: 100%; border-radius: 9px; background: var(--tone); }
-.emo-fam em { font-style: normal; font-size: 13px; color: var(--fg-3); font-variant-numeric: tabular-nums; text-align: right; }
-.emo-fam small { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: -2px 0 var(--s2); font-size: 12.5px; color: var(--fg-2); }
-.emo-fam small em { font-style: normal; margin-left: 4px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
-.emo-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-width: 420px; }
-.emo-week > div { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.emo-week i { width: 36px; height: 36px; border-radius: 99px; }
-.emo-week .none i { background: transparent; border: 1.5px dashed var(--line); }
-.emo-week small { font-size: 12px; color: var(--fg-3); }
-.emo-legend { display: flex; justify-content: space-between; max-width: 420px; font-size: 11.5px; color: var(--fg-3); }
-.emo-legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: 5px; vertical-align: 0; }
-.emo-legend .h::before { background: var(--c6); } .emo-legend .l::before { background: var(--c2); }
-.emo-pairs { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.emo-pairs > span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--r-m); background: var(--surface-2); font-size: 13px; color: var(--fg-3); }
-.emo-pairs b { font-size: 14px; font-weight: 600; color: var(--fg); padding-left: 8px; border-left: 3px solid var(--tone); }
-.emo-pairs em { font-style: normal; font-size: 12px; }
-
-/* every section is a soft tinted card; on wide screens they sit in a two-column bento */
-.emo-vocab { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
-.emo-bento { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
-@media (min-width: 900px) { .emo-bento { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-.emo-card { display: flex; flex-direction: column; gap: var(--s4); padding: var(--s5); border-radius: var(--r-l); background: color-mix(in oklab, var(--tone) 16%, var(--surface)); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .emo-card { background: color-mix(in oklab, var(--tone) 10%, var(--surface)); } }
-:root[data-theme="dark"] .emo-card { background: color-mix(in oklab, var(--tone) 10%, var(--surface)); }
-.emo-card h3 { margin: 0; }
-.emo-card .emo-fam .bar { background: color-mix(in oklab, var(--c5) 18%, var(--surface)); }
-.emo-card .emo-pairs > span { background: var(--surface); }
-.emo-card .emo-week .none i { border-color: color-mix(in oklab, var(--c6) 40%, var(--line)); }
-.emo-ctx:empty { display: none; }
-.emo-ctx > .panel { padding: 0; background: none; border: 0; box-shadow: none; border-radius: 0; border-top: 0; }
-.emo-fams { max-width: none; }
-.emo-week, .emo-legend { max-width: 360px; }
-.t-diary .estats .emo-card h3 { font-size: 17px; font-weight: 800; color: var(--fg); letter-spacing: -.01em; margin: 0; }
-.t-diary .estats .emo-ctx > .panel { border-top: 0; padding-top: 0; }
+.emo-foot { display: flex; justify-content: flex-end; }
+.emo-pairs { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.emo-pairs li { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: var(--r-m); background: var(--surface); }
+.emo-pairs b { font-size: 14.5px; font-weight: 700; }
+.emo-pairs span { color: var(--fg-3); }
+.emo-pairs em { margin-left: auto; font-style: normal; font-size: 13px; color: var(--fg-3); }
+.emo-why { display: flex; flex-direction: column; gap: var(--s2); padding: 14px; border-radius: var(--r-m); background: var(--surface); }
+.emo-why p { font-size: 15px; font-weight: 700; line-height: 1.45; }
+.emo-cmp { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 6px 10px; align-items: center; font-size: 12.5px; color: var(--fg-2); }
+.emo-cmp i { display: block; height: 8px; min-width: 4px; border-radius: 9px; background: var(--tone); }
+.emo-cmp i.o { background: color-mix(in oklab, var(--fg-3) 30%, var(--surface)); }
+.emo-cmp b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.emo-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.emo-pick button { display: inline-flex; align-items: baseline; gap: 6px; padding: 9px 14px; border-radius: var(--r-m); font-size: 14.5px; font-weight: 700; background: color-mix(in oklab, var(--tone) 45%, var(--surface)); }
+.emo-pick button:hover { background: color-mix(in oklab, var(--tone) 65%, var(--surface)); }
+.emo-pick small { font-size: 12.5px; font-weight: 500; color: var(--fg-2); }
+.emo-back { align-self: flex-start; font-size: 14px; font-weight: 600; color: var(--fg-2); padding: 4px 0; }
+.emo-common { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.emo-common li { display: flex; justify-content: space-between; gap: var(--s3); padding: 11px 14px; border-radius: var(--r-m); background: var(--surface); font-size: 14.5px; }
+.emo-common b { font-weight: 700; }
+.emo-common span { flex: none; font-size: 13px; color: var(--fg-3); }
+.emo-day { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4); border-radius: var(--r-l); background: var(--surface); box-shadow: var(--shadow-surface); }
+.emo-day header { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.emo-day header b { font-size: 15px; font-weight: 700; }
+.emo-day header span { display: flex; flex-wrap: wrap; gap: 4px; }
+.emo-day header i { font-style: normal; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: color-mix(in oklab, var(--tone) 32%, var(--surface)); }
+.emo-line { font-size: 14.5px; padding-left: 10px; border-left: 3px solid color-mix(in oklab, var(--accent) 45%, var(--line)); }
+.emo-day dl { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; color: var(--fg-2); }
+.emo-day dl > div { display: flex; gap: var(--s3); }
+.emo-day dt { flex: none; width: 40px; font-size: 12.5px; color: var(--fg-3); padding-top: 1px; }
+.emo-day dd { margin: 0; min-width: 0; }
+.emo-day .tag { display: inline-block; padding: 1px 8px; margin: 0 4px 4px 0; border-radius: 6px; background: var(--surface-2); font-size: 12.5px; color: var(--fg); }
+.estats:has(> .emo-card) { gap: var(--s3); }
+.emo-whys { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--s2); }
+/* wide screens: a two-column bento; the period, the headline and "why" take the whole row */
+@media (min-width: 900px) {
+  .estats:has(> .emo-hero) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+  .estats > .emo-scope, .estats > .emo-hero, .estats > .emo-c-why { grid-column: 1 / -1; }
+  .estats > .emo-c-pairs, .estats > .emo-c-days { order: 2; }
+  .estats > .emo-c-why { order: 3; }
+  .estats > .emo-c-days:nth-last-child(1):nth-child(3), .estats > .emo-c-pairs:only-of-type { grid-column: auto; }
+}
