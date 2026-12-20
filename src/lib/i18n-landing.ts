@@ -7,7 +7,7 @@ import { ZH_LAND } from "./i18n-zh";
 const en = {
   "land.nav.login": "Sign in",
   "land.nav.start": "Get started",
-  "land.h.title": "Get to know how you really feel",
+  "land.h.title": "Get to know how\nyou really feel",
   "land.h.sub": "Write about your day and find the word for how you feel. Your to-dos and budget come along on their own.",
   "land.all": "From how you feel to what you need to do,\nall in one place.",
   "land.i.diary": "Diary & feelings",
@@ -48,7 +48,7 @@ type K = keyof typeof en;
 const ko: Record<K, string> = {
   "land.nav.login": "로그인",
   "land.nav.start": "시작하기",
-  "land.h.title": "오늘 진짜 기분을 알아가요",
+  "land.h.title": "오늘 솔직한 기분을\n알아가요",
   "land.h.sub": "하루를 적고, 마음에 맞는 말을 찾아요. 할 일과 가계부는 알아서 따라와요.",
   "land.all": "하루의 마음부터 할 일까지,\n모두 한곳에 있어요.",
   "land.i.diary": "일기와 감정",
@@ -88,7 +88,7 @@ const ko: Record<K, string> = {
 const ja: Record<K, string> = {
   "land.nav.login": "ログイン",
   "land.nav.start": "はじめる",
-  "land.h.title": "今日のほんとうの気持ちを知っていく",
+  "land.h.title": "今日のほんとうの\n気持ちを知っていく",
   "land.h.sub": "一日を書いて、気持ちにぴったりの言葉を見つけましょう。やることや家計簿も自然についてきます。",
   "land.all": "一日の気持ちからやることまで、\nぜんぶ一か所に。",
   "land.i.diary": "日記と気持ち",
@@ -128,7 +128,7 @@ const ja: Record<K, string> = {
 const es: Record<K, string> = {
   "land.nav.login": "Iniciar sesión",
   "land.nav.start": "Empezar",
-  "land.h.title": "Descubre cómo te sientes de verdad",
+  "land.h.title": "Descubre cómo te\nsientes de verdad",
   "land.h.sub": "Escribe sobre tu día y encuentra la palabra para lo que sientes. Tus tareas y tu presupuesto vienen solos.",
   "land.all": "De cómo te sientes a lo que tienes que hacer,\ntodo en un solo lugar.",
   "land.i.diary": "Diario y emociones",

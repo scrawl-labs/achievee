@@ -65,7 +65,7 @@ html:lang(ja) .land, html:lang(zh-Hant) .land { word-break: normal; line-break: 
 .ld-start { padding: 10px 16px; border: 0; border-radius: 999px; background: var(--fg); color: #fff; font: 650 14.5px/1 var(--font); cursor: pointer; white-space: nowrap; }
 
 .ld-hero-copy { position: relative; z-index: 2; padding-top: clamp(64px, 9vw, 112px); }
-.ld-hero h1 { max-width: 9em; margin: 0 auto; font-size: clamp(36px, 5vw, 64px); line-height: 1.2; }
+.ld-hero h1 { margin: 0 auto; font-size: clamp(32px, 5vw, 64px); line-height: 1.22; white-space: pre-line; text-wrap: initial; }
 .ld-hero-copy > p { max-width: 34em; margin: 18px auto 0; color: var(--fg-2); font-size: clamp(16px, 1.4vw, 18px); line-height: 1.7; text-wrap: pretty; }
 .ld-gbtn { display: inline-flex; align-items: center; gap: 10px; margin-top: 30px; padding: 0 24px; min-height: 52px; border: 0; border-radius: 999px; background: #fff; color: var(--fg);
   font: 650 16px/1 var(--font); cursor: pointer; white-space: nowrap; box-shadow: 0 0 0 1px rgb(28 27 31 / .08), 0 6px 18px rgb(60 30 30 / .08);
@@ -130,6 +130,8 @@ html:lang(ja) .land, html:lang(zh-Hant) .land { word-break: normal; line-break: 
   .ld-brand { margin-right: 6px; }
   .ld-petal { display: none; }
   .ld-petal.keep { display: block; scale: .5; }
+  /* the big left flower would sit behind the headline: tuck it into the gap above the app window */
+  .ld-hero > .ld-petal.keep:first-of-type { top: 34.5% !important; left: -34% !important; }
   /* small screens: skip the sidebar so the part that matters is big enough to read */
   .ld-win-img img { width: 160%; max-width: none; margin-left: -27.5%; }
   .ld-stage { height: 300px; }

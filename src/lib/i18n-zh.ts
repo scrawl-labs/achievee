@@ -60,7 +60,7 @@ export const ZH = {
 export const ZH_LAND = {
   "land.nav.login": "登入",
   "land.nav.start": "開始使用",
-  "land.h.title": "慢慢認識今天真正的心情",
+  "land.h.title": "慢慢認識\n今天真正的心情",
   "land.h.sub": "寫下今天，找到貼近心情的詞。待辦和記帳也會自然跟上。",
   "land.all": "從一天的心情到待辦事項，\n全都在同一個地方。",
   "land.i.diary": "日記與心情",
