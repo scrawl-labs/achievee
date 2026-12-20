@@ -1976,7 +1976,7 @@ button.chipday { cursor: pointer; }
 .emo-foot button { font-size: 13.5px; font-weight: 600; color: var(--fg-2); }
 /* wide screens: the period, the sentence and the flowers stay on the left; the days scroll on the right */
 @media (min-width: 1200px) {
-  .emo { display: grid; grid-template-columns: 320px minmax(0, 620px); gap: 56px; max-width: none; align-items: start; }
+  .emo { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 56px; max-width: none; align-items: start; }
   .emo-side { position: sticky; top: 24px; }
   .emo-strip { max-width: none; }
   .emo-main { margin-top: 0; }
