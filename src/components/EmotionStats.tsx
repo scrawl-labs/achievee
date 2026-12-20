@@ -4,7 +4,7 @@ import { addDays, dow } from "@/lib/dates";
 import { emoLang, familyById, wordText } from "@/lib/emotions";
 import { MIN_PORTRAIT_DAYS, monthSummary } from "@/lib/emotionContext";
 import { EVENT_DAYS, eventWindows, factPages } from "@/lib/emotionLoad";
-import { commonOf, familyAdj, groupByMain, mainFamily, MAX_FACT_DAYS, whyOf, type Common, type EmotionDayFacts, type WhyInput } from "@/lib/emotionWhy";
+import { bloomOf, commonOf, familyAdj, groupByMain, mainFamily, whyOf, type Common, type EmotionDayFacts, type WhyInput } from "@/lib/emotionWhy";
 import { categoryOf, type Key } from "@/lib/i18n";
 import type { DayEvent } from "@/lib/types";
 import { browserTz, todayStr } from "@/lib/clientTime";
@@ -18,6 +18,7 @@ type Scope = "recent" | "month" | "all";
 const RECENT_DAYS = 14;
 const ALL_FIRST = 3;     // "all time": days shown per feeling before "more"
 const ALL_STEP = 10;
+const BLOOM_MONTHS = 12; // all time: months shown as flowers before "earlier"
 /** one soft colour per family: warm for the light ones, cool for the heavy ones */
 const TONE: Record<string, string> = {
   joy: "var(--c2)", calm: "var(--c3)", warm: "var(--c1)", moved: "var(--c4)", surprise: "var(--c2)",
@@ -30,6 +31,16 @@ const tone = (fam?: string | null) => (fam && TONE[fam]) || "var(--c5)";
 const css = (v: string) => ({ ["--tone" as string]: v, ["--tone-ink" as string]: INK[v] ?? "inherit" });
 const PETALS = [0, 1, 2, 3, 4, 5].map((i) => [22 + 11 * Math.cos((i * Math.PI) / 3), 22 + 11 * Math.sin((i * Math.PI) / 3)]);
 const MARK = "\u0001";
+
+/** A month as the logo's flower: six petals in its feelings' colours, its most frequent feeling in the centre. */
+function Bloom({ petals, top, size = 52 }: { petals: string[] | null; top: string | null; size?: number }) {
+  return (
+    <svg className={top ? "emo-fl emo-bloom" : "emo-fl none"} width={size} height={size} viewBox="0 0 44 44" aria-hidden>
+      {PETALS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="7.5" style={petals ? css(tone(petals[i])) : undefined} />)}
+      <circle className="c" cx="22" cy="22" r="10" style={top ? css(tone(top)) : undefined} />
+    </svg>
+  );
+}
 
 /** Loads one URL and hands the answer up; one per piece, so the number of pieces can grow. */
 function Load({ url, onData }: { url: string; onData: (url: string, data: unknown) => void }) {
@@ -55,8 +66,12 @@ function Flower({ fam, size = 28 }: { fam: string | null; size?: number }) {
 export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void }) {
   const { t, fmt, locale } = useI18n();
   const lang = emoLang(locale);
-  const today = todayStr(), thisMonth = today.slice(0, 7), month = ym ?? thisMonth;
+  const today = todayStr(), thisMonth = today.slice(0, 7);
   const [scope, setScope] = useState<Scope>("recent");
+  // a month picked from the all-time flowers; it gives way when the page's own month changes
+  const [picked, setPicked] = useState<{ ym?: string; m: string } | null>(null);
+  const [allMonths, setAllMonths] = useState(false);
+  const month = picked && picked.ym === ym ? picked.m : ym ?? thisMonth;
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
   const [shownRare, setShownRare] = useState<ReadonlySet<string>>(new Set());
   const [extra, setExtra] = useState<Record<string, number>>({});
@@ -128,7 +143,7 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
     if (w) out.push(w.kind === "busy" ? t("emo.g.busy", { a, x: w.withAvg, y: w.otherAvg })
       : t(w.kind === "exercise" ? (w.more ? "emo.y.exMore" : "emo.y.exLess") : (w.more ? "emo.y.wsMore" : "emo.y.wsLess"), { a }) + stop);
     const overlap = (c: Common) => !!w && ((w.kind === "busy" && c.kind === "busy3") || (w.kind === "exercise" && (c.kind === "exercise" || c.kind === "noExercise")) || (w.kind === "unneeded" && c.kind === "unneeded"));
-    const c = commonOf(dates.slice(0, MAX_FACT_DAYS), input, [...facts.values()], events, spendLabel).find((x) => !overlap(x));
+    const c = commonOf(dates, input, [...facts.values()], events, spendLabel).find((x) => !overlap(x));
     if (c) {
       const x = c.kind === "busy3" ? t("emo.g.busy3") : c.kind === "exercise" ? t("emo.g.ex") : c.kind === "noExercise" ? t("emo.g.noEx") : c.kind === "unneeded" ? t("emo.g.ws")
         : !("label" in c) ? "" : c.kind === "event" ? t("emo.g.event", { e: c.label }) : t("emo.g.spend", { e: c.label });
@@ -222,6 +237,27 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
           })}
         </div>
       )}
+      {scope === "all" && days.length > 0 && (() => {
+        const first = days[0].date.slice(0, 7), months: string[] = [];
+        for (let m = thisMonth; m >= first; m = addDays(`${m}-01`, -1).slice(0, 7)) months.push(m);
+        const shown = allMonths ? months : months.slice(0, BLOOM_MONTHS), years = new Set(months.map((m) => m.slice(0, 4))).size > 1;
+        return (
+          <>
+            <p className="emo-sub">{t("emo.hDays", { n: days.length })}</p>
+            <div className="emo-blooms">
+              {shown.map((m, i) => {
+                const b = bloomOf(days.filter((d) => d.date.startsWith(m)));
+                const year = years && (i === 0 || m.slice(5) === "12") ? <small key={`y${m}`} className="emo-year">{t("emo.b.year", { y: m.slice(0, 4) })}</small> : null;
+                const label = <><Bloom petals={b?.petals ?? null} top={b?.top ?? null} /><b>{fmt.monthShort(m)}</b><small>{b ? t("emo.y.nDays", { n: b.n }) : "–"}</small></>;
+                return [year, b
+                  ? <button key={m} type="button" onClick={() => { setPicked({ ym, m }); setScope("month"); window.scrollTo?.({ top: 0 }); }} aria-label={`${fmt.monthShort(m)} ${familyById(b.top)?.[lang] ?? ""}`}>{label}</button>
+                  : <div key={m}>{label}</div>];
+              })}
+            </div>
+            {!allMonths && months.length > BLOOM_MONTHS && <button type="button" className="emo-g-more" onClick={() => setAllMonths(true)}>{t("emo.b.earlier")}</button>}
+          </>
+        );
+      })()}
       </div>
 
       <div className="emo-main">

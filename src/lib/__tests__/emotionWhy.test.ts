@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commonOf, familyAdj, diaryText, familyDays, groupByMain, mainFamily, isHeavy, pairsOf, whyOf, type EmotionDayFacts, type WhyInput } from "@/lib/emotionWhy";
+import { commonOf, familyAdj, bloomOf, diaryText, familyDays, groupByMain, mainFamily, isHeavy, pairsOf, whyOf, type EmotionDayFacts, type WhyInput } from "@/lib/emotionWhy";
 
 const d = (n: number) => `2026-12-${String(n).padStart(2, "0")}`;
 // tired → weary family, glad → joy family
@@ -23,6 +23,13 @@ describe("emotionWhy", () => {
     const g = groupByMain(days);
     expect(g.map((x) => x.family)).toEqual(["joy", "weary"]);
     expect(g[1].dates).toEqual([d(7), d(5), d(3), d(1)]);
+  });
+  it("shares a month's six petals out by its feelings", () => {
+    const of = (xs: string[][]) => xs.map((ids, i) => ({ date: d(i + 1), ids }));
+    expect(bloomOf(of([["glad"], ["glad"], ["glad"], ["tired"], ["tired"], ["anxious"]]))).toEqual({ n: 6, top: "joy", petals: ["joy", "joy", "joy", "weary", "weary", "anx"] });
+    expect(bloomOf(of([["glad"], ["glad"], ["glad"], ["glad"], ["tired"]]))!.petals).toEqual(["joy", "joy", "joy", "joy", "joy", "weary"]);
+    expect(bloomOf(of([["glad"]]))!.petals).toHaveLength(6);
+    expect(bloomOf([])).toBeNull();
   });
   it("finds pairs picked together on two or more days", () => {
     expect(pairsOf(days)).toEqual([{ a: "anxious", b: "tired", days: 2 }, { a: "glad", b: "proud", days: 2 }]);

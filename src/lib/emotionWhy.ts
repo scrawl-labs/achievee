@@ -53,6 +53,19 @@ export function groupByMain(days: readonly EmoDay[]): { family: string; dates: s
     .sort((a, b) => b.dates.length - a.dates.length || b.dates[0].localeCompare(a.dates[0]));
 }
 
+/**
+ * A month as one flower: its six petals shared out between the main feelings of its days (largest remainder, the more
+ * frequent feeling first on a tie), and the most frequent one for the centre. null for a month with no feelings.
+ */
+export function bloomOf(days: readonly EmoDay[]): { n: number; top: string; petals: string[] } | null {
+  const fams = groupByMain(days), n = fams.reduce((a, g) => a + g.dates.length, 0);
+  if (!n) return null;
+  const share = fams.map((g) => (g.dates.length * 6) / n), base = share.map(Math.floor);
+  const left = 6 - base.reduce((a, b) => a + b, 0);
+  share.map((x, i) => ({ i, r: x - base[i] })).sort((a, b) => b.r - a.r || a.i - b.i).slice(0, left).forEach(({ i }) => base[i]++);
+  return { n, top: fams[0].family, petals: fams.flatMap((g, i) => Array<string>(base[i]).fill(g.family)) };
+}
+
 /** A family is "heavy" when its words lean unpleasant on average. */
 export function isHeavy(family: string): boolean {
   const vs = Object.entries(VALENCE).filter(([id]) => wordById(id)?.family === family).map(([, v]) => v);
