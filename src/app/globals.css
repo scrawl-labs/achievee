@@ -1980,6 +1980,40 @@ button.chipday { cursor: pointer; }
 .emo-g-more { margin-top: 8px; padding: 4px 0; font-size: 13.5px; font-weight: 600; color: var(--fg-2); }
 .emo-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--fg-3); }
 .emo-foot button { font-size: 13.5px; font-weight: 600; color: var(--fg-2); }
+
+/* ---- Weekly review: the week as feelings, one question, then the numbers as sentences. Same parts as "My emotions". ---- */
+.wk { display: flex; flex-direction: column; max-width: 680px; }
+.wk .wk-head { margin-bottom: 0; }
+.wk .emo-lead, .wk .emo-sub { margin-top: 18px; }
+.wk-strip > button { color: inherit; }
+.wk-strip > button.on small { color: var(--fg); font-weight: 700; }
+.wk-strip > button.on .emo-fl { transform: scale(1.12); }
+.wk-strip .emo-fl { transition: transform .15s; }
+.wk-day { margin-top: 16px; padding: 2px 0 2px 14px; border-left: 2px solid var(--line); }
+.wk-day .emo-e-body { margin-top: 6px; }
+.wk-day-none { display: block; margin-top: 6px; font-size: 14px; color: var(--fg-3); }
+.wk-write { margin-top: 30px; }
+.wk .wk-q { display: flex; flex-direction: column; gap: 10px; }
+.wk .wk-q > span { font-size: 14px; font-weight: 600; color: var(--fg-2); }
+.wk .wk-q1 > span { font-size: 17px; font-weight: 700; color: var(--fg); letter-spacing: -.01em; }
+.wk-write-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; min-height: 22px; }
+.wk-status { font-size: 12.5px; color: var(--fg-3); }
+.wk-status button { font-size: 12.5px; font-weight: 600; color: var(--fg-2); text-decoration: underline; }
+.wk-more { padding: 4px 0; font-size: 13.5px; font-weight: 600; color: var(--fg-2); }
+.wk-more-qs { display: flex; flex-direction: column; gap: 18px; margin-top: 14px; }
+.t-diary .wk .wk-goals { margin: 28px 0 0; }
+.wk-rec, .wk-past { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
+.wk .wk-rec h3, .wk .wk-past h3 { margin: 0 0 8px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: var(--fg); }
+.wk-lines p { margin: 0; font-size: 15px; line-height: 1.9; color: var(--fg-2); }
+.wk-lines b { font-weight: 700; color: var(--fg); }
+.wk-rec > .wk-more { margin-top: 6px; }
+.wk-spend { margin-top: 6px; }
+.t-diary .wk-spend .spendrev { border-top: 0; padding-top: 0; margin-bottom: 0; }
+.wk-spend .spendrev > h3 { display: none; }
+.wk-past > button { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 10px 0; border-bottom: 1px solid var(--line); text-align: left; color: inherit; }
+.wk-past > button:last-child { border-bottom: 0; }
+.wk-past small { font-size: 12px; font-weight: 600; color: var(--fg-3); }
+.wk-past span { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* wide screens: the period, the sentence and the flowers stay on the left; the days scroll on the right */
 @media (min-width: 1200px) {
   .emo { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 56px; max-width: none; align-items: start; }
@@ -1987,4 +2021,8 @@ button.chipday { cursor: pointer; }
   .emo-strip { max-width: none; }
   .emo-main { margin-top: 0; }
   .emo-main > .emo-g:first-child { border-top: 0; padding-top: 4px; }
+  .wk { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 56px; max-width: none; align-items: start; }
+  .wk-side { position: sticky; top: 24px; }
+  .wk .wk-strip { max-width: none; }
+  .wk-main > .wk-write { margin-top: 4px; }
 }
