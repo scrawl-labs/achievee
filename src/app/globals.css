@@ -1937,15 +1937,15 @@ button.chipday { cursor: pointer; }
 .emo-range button[aria-pressed="true"] { color: var(--fg); font-weight: 700; }
 .emo-lead { margin-top: 14px; font-size: 26px; line-height: 1.35; font-weight: 800; letter-spacing: -.025em; text-wrap: balance; }
 .emo-sub { margin-top: 14px; font-size: 15px; color: var(--fg-2); }
-.emo-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 10px; margin: 22px 0 8px; max-width: 420px; }
+.emo-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 10px; margin-top: 22px; max-width: 420px; }
+.emo-main { margin-top: 14px; }
 .emo-strip > * { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; font-size: 11px; color: var(--fg-3); }
 .emo-strip > .today { color: var(--fg); font-weight: 700; }
 .emo-strip > .later { opacity: .4; }
 .emo-fl { display: block; flex: none; }
 .emo-fl circle { fill: var(--tone); }
-.emo-fl.none circle { fill: color-mix(in oklab, var(--fg-3) 20%, var(--bg)); }
+.emo-fl.none circle { fill: color-mix(in oklab, var(--fg-3) 26%, var(--bg)); }
 .emo-g { padding: 22px 0 6px; border-top: 1px solid var(--line); }
-.emo-sub + .emo-g, .emo-lead + .emo-g { margin-top: 22px; }
 .emo-g > header { display: flex; align-items: center; gap: 10px; }
 .emo .emo-g h3 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: var(--fg); }
 .emo-g > header small { font-size: 13px; color: var(--fg-3); }
@@ -1974,3 +1974,11 @@ button.chipday { cursor: pointer; }
 .emo-g-more { margin-top: 8px; padding: 4px 0; font-size: 13.5px; font-weight: 600; color: var(--fg-2); }
 .emo-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--fg-3); }
 .emo-foot button { font-size: 13.5px; font-weight: 600; color: var(--fg-2); }
+/* wide screens: the period, the sentence and the flowers stay on the left; the days scroll on the right */
+@media (min-width: 1200px) {
+  .emo { display: grid; grid-template-columns: 320px minmax(0, 620px); gap: 56px; max-width: none; align-items: start; }
+  .emo-side { position: sticky; top: 24px; }
+  .emo-strip { max-width: none; }
+  .emo-main { margin-top: 0; }
+  .emo-main > .emo-g:first-child { border-top: 0; padding-top: 4px; }
+}

@@ -187,6 +187,7 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
 
   return (
     <div className="emo">
+      <div className="emo-side">
       <div className="emo-range" role="group">
         {([["recent", t("emo.y.scopeRecent")], ["month", fmt.monthShort(month)], ["all", t("emo.all")]] as const).map(([s, label]) => (
           <button key={s} type="button" aria-pressed={scope === s} onClick={() => { setScope(s); setExtra({}); }}>{label}</button>
@@ -208,7 +209,9 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
           })}
         </div>
       )}
+      </div>
 
+      <div className="emo-main">
       {many.map((g, i) => {
         const list = shownOf(g), rest = g.dates.length - list.length;
         return (
@@ -234,6 +237,7 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
           {scope === "month" && mon.days >= MIN_PORTRAIT_DAYS && <button type="button" onClick={saveCard}>{t("emo.shareBtn")}</button>}
         </footer>
       )}
+      </div>
     </div>
   );
 }
