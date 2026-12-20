@@ -17,9 +17,13 @@ export type EmotionDayFacts = {
   expenses: { memo: string; category: string; amount: number; need: boolean }[];
 };
 
-/** The diary as it is shown under a feeling: trimmed, blank runs squeezed, cut at BODY_MAX characters. */
+/**
+ * The diary as it is shown under a feeling: markup pasted in from other apps (`<aside>`, a lone 💡) dropped,
+ * blank lines removed, cut at BODY_MAX characters.
+ */
 export function diaryText(body: string): string {
-  const s = body.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  const s = body.replace(/\r\n?/g, "\n").replace(/<\/?[a-z][a-z0-9-]*(\s[^<>]*)?\/?>/gi, "")
+    .split("\n").map((l) => l.trim()).filter((l) => /[\p{L}\p{N}]/u.test(l)).join("\n");
   return s.length > BODY_MAX ? `${s.slice(0, BODY_MAX - 1).trimEnd()}…` : s;
 }
 

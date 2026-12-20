@@ -51,7 +51,8 @@ describe("emotionWhy", () => {
     expect(commonOf([d(1)], none, [], null, (e) => e.memo)).toEqual([]);
   });
   it("tidies the diary text and words a family for a sentence", () => {
-    expect(diaryText("\n  첫 줄이에요\r\n\n\n\n둘째 줄  ")).toBe("첫 줄이에요\n\n둘째 줄");
+    expect(diaryText("\n  첫 줄이에요\r\n\n\n\n둘째 줄  ")).toBe("첫 줄이에요\n둘째 줄");
+    expect(diaryText("<aside>\n💡\n\n떠오르는 장면이 있을 때 <b>짧게</b> 적어요\n</aside>\n3 < 5")).toBe("떠오르는 장면이 있을 때 짧게 적어요\n3 < 5");
     expect(diaryText("가".repeat(3000))).toHaveLength(2000);
     expect(familyAdj("weary", "ko")).toBe("지친");
     expect(familyAdj("weary", "en")).toBe("worn out");

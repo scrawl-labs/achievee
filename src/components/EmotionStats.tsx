@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState, type ReactNode } from "react";
 import { addDays, dow } from "@/lib/dates";
-import { emoLang, familyById, wordById, wordText } from "@/lib/emotions";
+import { emoLang, familyById, wordText } from "@/lib/emotions";
 import { MIN_PORTRAIT_DAYS, monthSummary } from "@/lib/emotionContext";
 import { commonOf, familyAdj, groupByMain, mainFamily, MAX_FACT_DAYS, whyOf, type Common, type EmotionDayFacts, type WhyInput } from "@/lib/emotionWhy";
 import { categoryOf, type Key } from "@/lib/i18n";
@@ -19,7 +19,6 @@ const EVENT_DAYS = 62;   // the events API answers for at most this many days at
 const FACT_CALLS = 4;    // /api/emotions/days calls at once, MAX_FACT_DAYS each
 const ALL_FIRST = 3;     // "all time": days shown per feeling before "more"
 const ALL_STEP = 10;
-const LONG_CHARS = 140, LONG_LINES = 4; // longer diaries start folded
 /** one soft colour per family: warm for the light ones, cool for the heavy ones */
 const TONE: Record<string, string> = {
   joy: "var(--c2)", calm: "var(--c3)", warm: "var(--c1)", moved: "var(--c4)", surprise: "var(--c2)",
@@ -103,7 +102,7 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
   // ---- the strip: two weeks, or the month's days; "all time" is too long for one
   const strip = scope === "recent" ? Array.from({ length: RECENT_DAYS }, (_, i) => addDays(today, i - (RECENT_DAYS - 1)))
     : scope === "month" ? Array.from({ length: 31 }, (_, i) => addDays(`${month}-01`, i)).filter((d) => d.startsWith(month)) : [];
-  const jump = (d: string) => document.getElementById(`emo-${d}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const jump = (d: string) => requestAnimationFrame(() => document.getElementById(`emo-${d}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
 
   // ---- one line on what a feeling's days had in common: a comparison with the other days first, then a shared fact
   const stop = lang === "ja" || lang === "zh" ? "。" : ".";
@@ -125,33 +124,49 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
     return out.length ? out.join(" ") : null;
   };
 
-  // ---- what else happened that day, in one quiet line
+  // ---- what else happened that day: events, workouts, spending — one line each, shown once the day is opened
   const meta = (d: string) => {
-    const f = facts.get(d), out: ReactNode[] = [];
+    const f = facts.get(d), lines: ReactNode[] = [];
     const evs = events && d >= evFrom ? events.get(d) ?? [] : null;
-    if (evs) out.push(evs.length === 0 ? <span key="e">{t("emo.m.noEv")}</span>
-      : <span key="e"><b>{t("emo.m.ev", { n: evs.length })}</b> {evs.length > 1 ? t("emo.m.evMore", { x: evs[0] }) : evs[0]}</span>);
+    if (evs) lines.push(evs.length === 0 ? t("emo.m.noEv") : <><b>{t("emo.m.ev", { n: evs.length })}</b> {evs.length > 1 ? t("emo.m.evMore", { x: evs[0] }) : evs[0]}</>);
     if (f) {
-      if (!f.workouts.length) out.push(<span key="w">{t("emo.m.noWo")}</span>);
-      else f.workouts.slice(0, 2).forEach((w, i) => out.push(<span key={`w${i}`}><b>{t(`wo.k.${w.kind}` as Key)}</b> {t("foc.min", { m: w.minutes })}</span>));
-      [...f.expenses].sort((a, b) => b.amount - a.amount).slice(0, 2).forEach((e, i) => out.push(<span key={`s${i}`}><b>{spendLabel(e)}</b> {fmt.money(e.amount)}</span>));
+      lines.push(f.workouts.length ? f.workouts.slice(0, 2).map((w, i) => <span key={i}><b>{t(`wo.k.${w.kind}` as Key)}</b> {t("foc.min", { m: w.minutes })}</span>) : t("emo.m.noWo"));
+      if (f.expenses.length) lines.push([...f.expenses].sort((a, b) => b.amount - a.amount).slice(0, 2).map((e, i) => <span key={i}><b>{spendLabel(e)}</b> {fmt.money(e.amount)}</span>));
     }
-    return out.length ? <div className="emo-meta">{out}</div> : null;
+    return lines.length ? <div className="emo-meta">{lines.map((l, i) => <div key={i}>{l}</div>)}</div> : null;
   };
 
+  const toggle = (d: string) => setUnfolded((s) => { const n = new Set(s); if (n.has(d)) n.delete(d); else n.add(d); return n; });
+  const wordsOf = (d: string) => (idsOf.get(d) ?? []).map((id) => wordText(id, lang)).join(" ");
+  // folded: the diary runs on in three lines; opened: as written, with what else happened that day
   const entry = (d: string) => {
-    const body = facts.get(d)?.body ?? "", long = body.length > LONG_CHARS || body.split("\n").length > LONG_LINES, open = unfolded.has(d);
-    const toggle = () => setUnfolded((s) => { const n = new Set(s); if (n.has(d)) n.delete(d); else n.add(d); return n; });
+    const body = facts.get(d)?.body ?? "", open = unfolded.has(d);
     return (
       <article key={d} id={`emo-${d}`} className="emo-e">
-        <header>
-          <b>{fmt.monthDay(d)} {fmt.weekdayLong(dow(d))}</b>
-          {(idsOf.get(d) ?? []).map((id) => <i key={id} style={css(tone(wordById(id)?.family))}>{wordText(id, lang)}</i>)}
-        </header>
-        {body && <p className={long && !open ? "clamp" : undefined}>{body}</p>}
-        {body && long && <button type="button" className="emo-more" onClick={toggle}>{open ? t("emo.g.less") : t("emo.more")}</button>}
-        {meta(d)}
+        <button type="button" aria-expanded={open} onClick={() => toggle(d)}>
+          <span className="emo-e-d"><b>{fmt.monthDay(d)} {fmt.weekdayLong(dow(d))}</b>{wordsOf(d)}</span>
+          {body && <span className={open ? "emo-e-body" : "emo-e-body fold"}>{open ? body : body.replace(/\s*\n\s*/g, " ")}</span>}
+        </button>
+        {open && meta(d)}
       </article>
+    );
+  };
+  // a feeling that came on one day only: one row, opened in place
+  const rareRow = (g: { family: string; dates: string[] }) => {
+    const d = g.dates[0], open = unfolded.has(d), body = facts.get(d)?.body ?? "";
+    return (
+      <div key={d} id={`emo-${d}`} className="emo-r">
+        <button type="button" aria-expanded={open} onClick={() => toggle(d)}>
+          <Flower fam={g.family} size={18} /><b>{familyById(g.family)?.[lang]}</b><span>{fmt.monthDay(d)}</span><i aria-hidden>›</i>
+        </button>
+        {open && (
+          <div className="emo-r-body">
+            <span className="emo-e-d"><b>{fmt.weekdayLong(dow(d))}</b>{wordsOf(d)}</span>
+            {body && <span className="emo-e-body">{body}</span>}
+            {meta(d)}
+          </div>
+        )}
+      </div>
     );
   };
 
@@ -171,7 +186,8 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
     });
     await shareCard(canvas, `achievee-${mon.month}`);
   };
-  const notes = groups.map((g) => (g.dates.length >= 2 ? noteOf(g.family, g.dates) : null));
+  const many = groups.filter((g) => g.dates.length > 1), rare = groups.filter((g) => g.dates.length === 1);
+  const notes = many.map((g) => noteOf(g.family, g.dates));
 
   return (
     <div className="emo">
@@ -191,13 +207,13 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
             const label = scope === "recent" ? (d === today ? t("common.today") : fmt.weekdayShort(dow(d))) : String(Number(d.slice(8)));
             const cls = d === today ? "today" : d > today ? "later" : undefined;
             return fam
-              ? <button key={d} type="button" className={cls} onClick={() => jump(d)} aria-label={`${fmt.monthDay(d)} ${familyById(fam)?.[lang] ?? ""}`}><Flower fam={fam} /><small>{label}</small></button>
+              ? <button key={d} type="button" className={cls} onClick={() => { setUnfolded((x) => new Set(x).add(d)); jump(d); }} aria-label={`${fmt.monthDay(d)} ${familyById(fam)?.[lang] ?? ""}`}><Flower fam={fam} /><small>{label}</small></button>
               : <div key={d} className={cls}><Flower fam={null} /><small>{label}</small></div>;
           })}
         </div>
       )}
 
-      {groups.map((g, i) => {
+      {many.map((g, i) => {
         const list = shownOf(g), rest = g.dates.length - list.length;
         return (
           <section key={g.family} className="emo-g">
@@ -208,6 +224,13 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
           </section>
         );
       })}
+
+      {rare.length > 0 && (
+        <section className="emo-rare">
+          {many.length > 0 && <h4>{t("emo.g.rare")}</h4>}
+          {rare.map(rareRow)}
+        </section>
+      )}
 
       {days.length > 0 && (
         <footer className="emo-foot">
