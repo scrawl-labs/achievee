@@ -1562,6 +1562,8 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
 .t-expense .ac-surface, .t-expense .panel, .t-expense .ac-list, .t-expense .ex-sum { background: none; box-shadow: none; border: 0; border-radius: 0; padding-left: 0; padding-right: 0; }
 .t-expense .ex-layout > .stack-l > * + * { border-top: 1px solid var(--line); padding-top: var(--s4); }
 .t-expense .ac-list { border-top: 1px solid var(--line); }
+/* flat lists have no rounded corners to clip, and clipping cut off the focus/hover ring of edit fields that touch the edge */
+.t-expense .ac-list, .t-workout .ac-list { overflow: visible; }
 .t-expense .ac-row__main { padding-left: 13px; }
 .t-expense .sechead h3, .t-expense .budget-head h4, .t-expense .ex-cats > h3 { font-size: 18px; font-weight: 800; color: var(--fg); letter-spacing: -.01em; }
 .t-expense .ex-cats { padding-top: 0; }
