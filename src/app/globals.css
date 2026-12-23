@@ -63,7 +63,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .nav button:hover { background: var(--surface); color: var(--fg); }
 .nav button.on { background: var(--surface-2); color: var(--fg); font-weight: 600; }
 .account { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: 0 var(--s3); }
-.page { padding: var(--s6) var(--s6) var(--s7); max-width: 1240px; width: 100%; overflow-x: clip; } /* nothing (a burst of confetti on the last column) pushes the screen sideways */
+.page { padding: var(--s6) clamp(var(--s6), 2.5vw, 56px) var(--s7); width: 100%; max-width: 1840px; margin-inline: auto; overflow-x: clip; } /* fills a 1920 screen; past that the page stays this wide, in the middle */ /* nothing (a burst of confetti on the last column) pushes the screen sideways */
 .pagehead { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s5); }
 /* ‹ Today › as one control */
 .datenav { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-s); overflow: hidden; flex: none; }
@@ -2536,9 +2536,9 @@ button.chipday { cursor: pointer; }
 /* ===== Money log on wide screens (P3): the month's summaries in one row, then the spending as a table across the page ===== */
 .ac-badge { color: var(--sun); background: color-mix(in oklab, var(--sun) 14%, transparent); }
 .mx-sec { margin: 8px 0 10px; font-size: 13px; font-weight: 700; color: var(--fg-2); letter-spacing: 0; }
-.mx-sum3 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, 0.95fr); gap: 12px; align-items: stretch; margin-bottom: 12px; }
+.mx-sum3 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, 0.95fr); gap: 12px; align-items: start; margin-bottom: 12px; } /* a long income list does not stretch the other two into empty boxes */
 .mx-sum3 > * { min-width: 0; }
-.mx-sum3 > .mx-budget, .mx-sum3 > .mx-budget > .st-panel { height: 100%; }
+
 .mx-sum3 > .st-panel, .mx-sum3 > .mx-budget > .st-panel { margin: 0; }
 .mx-io > .st-pb { padding: 4px 20px 14px; display: flex; flex-direction: column; gap: 10px; }
 .mx-io section > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
@@ -2600,3 +2600,10 @@ button.chipday { cursor: pointer; }
 .mx-pick > button.hbar.on span { color: var(--fg); font-weight: 650; }
 .intake-val small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--fg-3); }
 .intake-val small.met { color: var(--good); }
+
+/* wide screens: the home flowers grow with their cells instead of floating small in them */
+@media (min-width: 1400px) {
+  .home { grid-template-columns: minmax(0, 1fr) 380px; gap: 56px; }
+  .hm-cell { container-type: inline-size; }
+  .hm-cell .stamp { width: clamp(60px, 48cqi, 84px); height: clamp(60px, 48cqi, 84px); }
+}
