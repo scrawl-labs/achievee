@@ -2598,3 +2598,5 @@ button.chipday { cursor: pointer; }
 .mx-pick.picking > button.hbar:not(.on) { opacity: .4; }
 .mx-pick.picking > button.hbar:not(.on):hover { opacity: .75; }
 .mx-pick > button.hbar.on span { color: var(--fg); font-weight: 650; }
+.intake-val small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--fg-3); }
+.intake-val small.met { color: var(--good); }

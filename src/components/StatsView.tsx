@@ -15,6 +15,7 @@ import { todayStr } from "@/lib/clientTime";
 import { css, tone } from "./EmoFlower";
 import { useI18n } from "./I18n";
 import { useApi } from "./useApi";
+import { useWide } from "./useWide";
 import { LetterButton } from "./LetterEntry";
 import { Kpi, Panel, Skel, SkelRows, useWidth } from "./Dash";
 
@@ -59,7 +60,10 @@ export default function StatsView({ stats, month, sel, startDay, goal }: { stats
   // with pay on the 25th, the month's saving lands on the 25th of the month before
   const payApi = useApi<{ periods: PeriodMoney[] }>(`/api/trends/money?anchor=${sel}&startDay=${startDay}&n=6`), pay = payApi.data?.periods;
   const [metric, setMetric] = useState<Metric>("todos");
-  const [grain, setGrain] = useState<Grain>("day");
+  // a phone fits a month of days only as a zigzag, so it starts on weeks; a picked grain stays
+  const wide = useWide(861);
+  const [picked, setGrain] = useState<Grain | null>(null);
+  const grain: Grain = picked ?? (wide ? "day" : "week");
   if (!stats || !month || !g || g.ym !== ym || (!pay && !payApi.error)) return (
     // the page's shape in grey while the numbers come in, not an empty screen
     <section className="st st-loading" aria-busy="true">
