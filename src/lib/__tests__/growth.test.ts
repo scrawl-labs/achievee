@@ -53,4 +53,19 @@ describe("monthly growth", () => {
     }, "2026-12");
     expect(g.milestones).toEqual([{ metric: "todos", at: 100 }]);
   });
+
+  it("counts day by day from eight weeks back, with new words on the day they were first picked", () => {
+    const g = computeGrowth({
+      todos: ["2026-02-03", "2026-02-03", "2026-01-10"], goals: [], workouts: [{ date: "2026-02-28", minutes: 40 }],
+      diary: [{ date: "2025-12-01", ids: ["joy"] }, { date: "2026-02-05", ids: ["joy", "calm"] }], savings: [{ date: "2026-02-10", amount: 5000 }],
+    }, "2026-02");
+    expect(g.daily[0].date).toBe("2025-12-08");
+    expect(g.daily[g.daily.length - 1]).toMatchObject({ date: "2026-02-28", workouts: 1, minutes: 40 });
+    expect(g.daily).toHaveLength(83);
+    const at = (d: string) => g.daily.find((p) => p.date === d);
+    expect(at("2026-02-03")?.todos).toBe(2);
+    expect(at("2026-01-10")?.todos).toBe(1);
+    expect(at("2026-02-05")).toMatchObject({ diary: 1, words: 1 });
+    expect(at("2026-02-10")?.saved).toBe(5000);
+  });
 });

@@ -1,4 +1,4 @@
-import { addMonths } from "./dates";
+import { addDays, addMonths, mondayOf, monthEnd } from "./dates";
 
 /**
  * Monthly growth: what a month added up to, next to the months before it and everything so far.
@@ -25,7 +25,13 @@ export type Growth = {
   since: string | null;                          // the first day anything was recorded
   grew: { metric: Metric; diff: number }[];      // what is higher than last month, biggest share first
   milestones: { metric: Metric; at: number }[];  // round totals first reached during `ym`
+  daily: DayPoint[];                             // every day from `dailyFrom(ym)` to the end of `ym`, zeros included
 };
+export type DayPoint = Record<Metric, number> & { date: string; minutes: number };
+
+/** Far enough back for eight Monday weeks ending in any week of the month. */
+export const DAILY_WEEKS = 8;
+export const dailyFrom = (ym: string) => addDays(mondayOf(`${ym}-01`), -7 * (DAILY_WEEKS - 1));
 
 /** Round numbers worth a word, per metric (diary in days, words in distinct words, money in the user's currency units). */
 export const MILESTONES: Record<Metric, number[]> = {
@@ -78,5 +84,26 @@ export function computeGrowth(input: GrowthInput, ym: string, months = GROWTH_MO
     if (hit.length) milestones.push({ metric: m, at: hit[hit.length - 1] }); // only the biggest one crossed
   }
 
-  return { ym, months: series, total, since, grew, milestones };
+  return { ym, months: series, total, since, grew, milestones, daily: dailyOf(input, ym) };
+}
+
+/** Day by day, for the trend chart: the same counts as the months, from `dailyFrom(ym)` to the month's last day. */
+function dailyOf(input: GrowthInput, ym: string): DayPoint[] {
+  const from = dailyFrom(ym), last = monthEnd(`${ym}-01`);
+  const dates: string[] = [];
+  for (let d = from; d <= last; d = addDays(d, 1)) dates.push(d); // about 12 weeks: longer than eachDay allows
+  const days = dates.map((date): DayPoint => ({ date, todos: 0, goals: 0, workouts: 0, minutes: 0, diary: 0, words: 0, saved: 0 }));
+  const by = new Map(days.map((d) => [d.date, d]));
+  for (const d of input.todos) { const p = by.get(d); if (p) p.todos++; }
+  for (const d of input.goals) { const p = by.get(d); if (p) p.goals++; }
+  for (const w of input.workouts) { const p = by.get(w.date); if (p) { p.workouts++; p.minutes += w.minutes; } }
+  for (const s of input.savings) { const p = by.get(s.date); if (p && s.amount > 0) p.saved += s.amount; }
+  const known = new Set<string>();
+  for (const d of [...input.diary].sort((a, b) => a.date.localeCompare(b.date))) {
+    if (d.date > last) break;
+    const p = by.get(d.date);
+    if (p) p.diary++;
+    for (const id of d.ids) if (!known.has(id)) { known.add(id); if (p) p.words++; }
+  }
+  return days;
 }
