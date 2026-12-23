@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { WORKOUT_KINDS, type WorkoutKind, type WorkoutRow, tally } from "@/lib/workout";
 import type { Key } from "@/lib/i18n";
-import { addDays, addMonths, mondayOf } from "@/lib/dates";
+import { addDays, addMonths, dow, mondayOf, monthEnd } from "@/lib/dates";
 import { todayStr } from "@/lib/clientTime";
 import { useI18n } from "./I18n";
 import { useApi } from "./useApi";
@@ -10,7 +10,7 @@ import Icon from "./Icon";
 import { askConfirm } from "./Confirm";
 import { Button, DayHeader, Field, IconButton, List, ListRow, Select, Tabs } from "@achievee/ui";
 import { dayLabel } from "@/lib/dayLabel";
-import Summary from "./Summary";
+import { Kpi, Panel } from "./Dash";
 import DatePicker from "./DatePicker";
 import BodyLog from "./BodyLog";
 import IntakeLog from "./IntakeLog";
@@ -77,27 +77,63 @@ export default function WorkoutView({ sel, setSel, goal, onGoal, intakeGoals, on
     </Select>
   );
 
+  // minutes per day this month, for the calendar (more minutes, deeper colour)
+  const perDay = monthRows.reduce<Record<string, number>>((o, r) => ({ ...o, [r.date]: (o[r.date] ?? 0) + r.minutes }), {});
+  const level = (min: number) => (min <= 0 ? 0 : min < 30 ? 1 : min < 60 ? 2 : min < 90 ? 3 : 4);
+  const calDays: string[] = [];
+  for (let d = month, e = monthEnd(month); d <= e; d = addDays(d, 1)) calDays.push(d);
+  const lead = (dow(month) + 6) % 7;
+
   return (
-    <>
-      <div className="sechead">
+    <div className="st hl">
+      <div className="hl-tabs">
         <Tabs value={mode} onChange={setMode} items={(["log", "intake", "body"] as const).map((k) => ({ value: k, label: t(k === "log" ? "cmd.t.workout" : k === "intake" ? "in.title" : "body.title") }))} />
       </div>
 
       {mode === "log" && (
         <>
-      <Summary items={[
-        [t("wo.weekGoal", { n: goal }), w.sessions >= goal ? `${t("wo.times", { n: w.sessions })} ✓` : t("wo.times", { n: w.sessions })], [t("wo.weekTime"), dur(w.minutes)],
-        [t("wo.month"), t("wo.times", { n: m.sessions })], [t("wo.monthTime"), dur(m.minutes)],
-      ]} />
-      <div className="two wide-left">
-        <div className="stack-l">
-          <section>
-            <div className={`sechead${open ? "" : " flush"}`}>
-              <h3>{t("wo.new")}</h3>
-              <IconButton variant="soft" className={`add${open ? " open" : ""}`} aria-expanded={open} label={open ? t("common.close") : t("wo.addAria")} icon={<Icon name="plus" />} onClick={() => setOpen(!open)} />
-            </div>
+          <div className="st-kpis num n4">
+            <Kpi label={t("wo.thisWeek")} value={t("wo.times", { n: w.sessions })} sub={w.sessions >= goal ? t("wo.goalMet") : t("wo.goalLeft", { n: goal - w.sessions })} />
+            <Kpi label={t("wo.weekTime")} value={dur(w.minutes)} sub={t("hl.weekSub", { n: goal })} />
+            <Kpi label={t("wo.month")} value={t("wo.times", { n: m.sessions })} />
+            <Kpi label={t("wo.monthTime")} value={dur(m.minutes)} />
+          </div>
+
+          <div className="hl-split">
+          <div className="hl-side">
+            <Panel title={t("wo.weekView")} meta={
+              <Select className="hl-sel" value={goal} onChange={(e) => onGoal(Number(e.target.value))} aria-label={t("wo.goal")}>
+                {[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{t("wo.perWeek", { n })}</option>)}
+              </Select>
+            }>
+              <div className="wo-week">
+                {MON_FIRST.map((d, i) => {
+                  const date = addDays(week, i);
+                  return (
+                    <div key={d} className={`${w.days.has(date) ? "on" : ""}${date === today ? " today" : ""}`}>
+                      <i aria-label={w.days.has(date) ? t("wo.done") : undefined}>{w.days.has(date) && <Icon name="check" size={16} />}</i>
+                      <span>{fmt.weekdayShort(d)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="st-note">{w.sessions >= goal ? t("wo.goalMet") : t("wo.goalLeft", { n: goal - w.sessions })}</p>
+            </Panel>
+            <Panel title={t("hl.cal", { m: fmt.month(month.slice(0, 7)) })} meta={<small>{t("hl.calSub")}</small>}>
+              <div className="st-cal num hl-cal">
+                {MON_FIRST.map((d) => <span className="wd" key={d}>{fmt.weekdayShort(d)}</span>)}
+                {Array.from({ length: lead }, (_, i) => <span key={`x${i}`} />)}
+                {calDays.map((d) => {
+                  const fut = d > today, min = perDay[d] ?? 0;
+                  return <span key={d} className={`c l${fut ? -1 : level(min)}${d === today ? " today" : ""}${fut ? " fut" : ""}`} title={min ? `${fmt.monthDay(d)}  ${dur(min)}` : fmt.monthDay(d)}>{Number(d.slice(8))}</span>;
+                })}
+              </div>
+            </Panel>
+          </div>
+
+          <Panel title={t("exp.history")} meta={<button type="button" className="st-btn" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t("common.close") : t("wo.new")}</button>}>
             {open && (
-              <form className="panel entry" onSubmit={add}>
+              <form className="entry hl-form" onSubmit={add}>
                 <DatePicker value={sel} onChange={setSel} />
                 {kindSelect(kind, setKind)}
                 <Field placeholder={t("wo.minutes")} inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} autoFocus />
@@ -105,10 +141,6 @@ export default function WorkoutView({ sel, setSel, goal, onGoal, intakeGoals, on
                 <Button type="submit" variant="primary">{t("common.add")}</Button>
               </form>
             )}
-          </section>
-
-          <section>
-            <div className="sechead"><h3>{t("exp.history")}</h3></div>
             {monthRows.length === 0 && <p className="muted">{t("wo.empty")}</p>}
             <div className="ex-days" hidden={monthRows.length === 0}>
             {byDay.map(([date, rows]) => (
@@ -138,35 +170,12 @@ export default function WorkoutView({ sel, setSel, goal, onGoal, intakeGoals, on
             </div>
             ))}
             </div>
-          </section>
-        </div>
-
-        <section className="panel">
-          <h3>{t("wo.weekView")}</h3>
-          <div className="wo-week">
-            {MON_FIRST.map((d, i) => {
-              const date = addDays(week, i);
-              return (
-                <div key={d} className={`${w.days.has(date) ? "on" : ""}${date === today ? " today" : ""}`}>
-                  <i aria-label={w.days.has(date) ? t("wo.done") : undefined}>{w.days.has(date) && <Icon name="check" size={16} />}</i>
-                  <span>{fmt.weekdayShort(d)}</span>
-                </div>
-              );
-            })}
+          </Panel>
           </div>
-          <div className="period">
-            <label htmlFor="wogoal">{t("wo.goal")}</label>
-            <Select id="wogoal" value={goal} onChange={(e) => onGoal(Number(e.target.value))}>
-              {[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{t("wo.perWeek", { n })}</option>)}
-            </Select>
-            <small>{w.sessions >= goal ? t("wo.goalMet") : t("wo.goalLeft", { n: goal - w.sessions })}</small>
-          </div>
-        </section>
-      </div>
         </>
       )}
       {mode === "intake" && <IntakeLog sel={sel} goals={intakeGoals} onGoal={onIntakeGoal} />}
       {mode === "body" && <BodyLog sel={sel} setSel={setSel} />}
-    </>
+    </div>
   );
 }

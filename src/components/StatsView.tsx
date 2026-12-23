@@ -1,5 +1,5 @@
 "use client";
-import { Fragment, useCallback, useId, useRef, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import type { MonthData, Stats } from "@/lib/types";
 import type { Key } from "@/lib/i18n";
 import { addDays, dow, monthEnd } from "@/lib/dates";
@@ -16,7 +16,7 @@ import { css, tone } from "./EmoFlower";
 import { useI18n } from "./I18n";
 import { useApi } from "./useApi";
 import { LetterButton } from "./LetterEntry";
-import { Panel } from "./Dash";
+import { Panel, useWidth } from "./Dash";
 
 /*
  * The stats tab as a dashboard: the month's numbers as cards, one of them over time, then panels for days,
@@ -32,19 +32,6 @@ const GRAINS: Grain[] = ["day", "week", "month"];
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);
 const md = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
 
-/** The width of an element as it renders, for charts drawn in pixels. */
-function useWidth() {
-  const [w, setW] = useState(0);
-  const ro = useRef<ResizeObserver | null>(null);
-  const ref = useCallback((el: HTMLElement | null) => {
-    ro.current?.disconnect();
-    if (!el) return;
-    setW(Math.round(el.getBoundingClientRect().width));
-    ro.current = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)));
-    ro.current.observe(el);
-  }, []);
-  return [ref, w] as const;
-}
 
 /** A smooth line through the points that never overshoots them (monotone cubic). */
 function smooth(P: [number, number][]) {

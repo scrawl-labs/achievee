@@ -1,4 +1,19 @@
-import type { ReactNode } from "react";
+"use client";
+import { type ReactNode, useCallback, useRef, useState } from "react";
+
+/** A callback ref and the element's current width, so charts can draw at real pixels. */
+export function useWidth() {
+  const [w, setW] = useState(0);
+  const ro = useRef<ResizeObserver | null>(null);
+  const ref = useCallback((el: HTMLElement | null) => {
+    ro.current?.disconnect();
+    if (!el) return;
+    setW(Math.round(el.getBoundingClientRect().width));
+    ro.current = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)));
+    ro.current.observe(el);
+  }, []);
+  return [ref, w] as const;
+}
 
 /** A dashboard panel: a title bar with an optional note or control, the body, and an optional row of summary numbers. Styles: `.st-panel` in globals.css. */
 export function Panel({ title, meta, foot, className = "", children }: { title: ReactNode; meta?: ReactNode; foot?: [string, ReactNode][]; className?: string; children: ReactNode }) {
