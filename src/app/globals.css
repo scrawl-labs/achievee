@@ -2372,7 +2372,7 @@ button.chipday { cursor: pointer; }
 .mx .ex-days > div + div .ac-dayhead { border-top: 1px solid var(--line); }
 .t-expense .mx .ac-row__main { padding: 11px 20px 11px 17px; }
 .mx .ac-row--flag { border-left-color: transparent; }
-.mx .ac-row__text em { color: var(--sun); font-weight: 650; }
+
 .mx .mx-form { margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--line); }
 .mx-rows > .st-pb { padding: 0; }
 .mx-rows .mx-empty { padding: 16px 20px; }
@@ -2532,3 +2532,61 @@ button.chipday { cursor: pointer; }
 .app-error p { color: var(--fg-2); font-size: 14px; }
 .app-error div { display: flex; gap: 8px; margin-top: 12px; }
 .app-error .st-btn.pri { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+
+/* ===== Money log on wide screens (P3): the month's summaries in one row, then the spending as a table across the page ===== */
+.ac-badge { color: var(--sun); background: color-mix(in oklab, var(--sun) 14%, transparent); }
+.mx-sec { margin: 8px 0 10px; font-size: 13px; font-weight: 700; color: var(--fg-2); letter-spacing: 0; }
+.mx-sum3 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, 0.95fr); gap: 12px; align-items: stretch; margin-bottom: 12px; }
+.mx-sum3 > * { min-width: 0; }
+.mx-sum3 > .mx-budget, .mx-sum3 > .mx-budget > .st-panel { height: 100%; }
+.mx-sum3 > .st-panel, .mx-sum3 > .mx-budget > .st-panel { margin: 0; }
+.mx-io > .st-pb { padding: 4px 20px 14px; display: flex; flex-direction: column; gap: 10px; }
+.mx-io section > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
+.mx-io h4 { margin: 0; font-size: 12px; font-weight: 650; color: var(--fg-3); display: flex; align-items: baseline; gap: 6px; }
+.mx-io h4 small { font-size: 12px; font-weight: 500; }
+.mx-io .mx-row { padding: 9px 0; border-top: 1px solid var(--line); }
+.mx-io .mx-row + .mx-row { border-top: 1px solid var(--line); }
+.mx-io .mx-empty { padding: 8px 0 0; border-top: 1px solid var(--line); font-size: 12px; }
+.mx-io .mx-form { padding: 12px 0; border-bottom: 0; border-top: 1px solid var(--line); }
+.mx-io .mx-row .acts { background: var(--st-panel); }
+.mx-search { display: inline-flex; align-items: center; gap: 6px; height: 34px; width: 190px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--fg-3); }
+.mx-search:focus-within { border-color: var(--accent); }
+.mx .mx-search input[type="search"] { flex: 1; width: auto; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; outline: 0; box-shadow: none; background: none; font: inherit; font-size: 13px; color: var(--fg); }
+.mx-search input::-webkit-search-decoration { display: none; }
+.mx-search input::placeholder { color: var(--fg-3); }
+.mx-search input::-webkit-search-cancel-button { filter: grayscale(1); }
+.mx-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+.mx-table th { height: 38px; padding: 0 20px; text-align: left; font-size: 12px; font-weight: 600; color: var(--fg-3); background: color-mix(in oklab, var(--surface-2) 45%, var(--st-panel)); border-bottom: 1px solid var(--line); }
+.mx-table th.d { width: 140px; } .mx-table th.c { width: 170px; } .mx-table th.a { width: 160px; text-align: right; }
+@media (max-width: 1100px) { .mx-table th.d { width: 112px; } .mx-table th.c { width: 110px; } .mx-table th.a { width: 120px; } .mx-table th, .mx-table td { padding: 0 14px; } }
+.mx-table th button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.mx-table th button:hover, .mx-table th button.on { color: var(--fg); }
+.mx-table td { height: 46px; padding: 0 20px; border-top: 1px solid color-mix(in oklab, var(--line) 55%, transparent); vertical-align: middle; }
+.mx-table tr.first td { border-top-color: var(--line); }
+.mx-table tbody tr:first-child td { border-top: 0; }
+.mx-table td.d { font-size: 13px; font-weight: 600; color: var(--fg-2); white-space: nowrap; }
+.mx-table td.m { font-weight: 600; }
+.mx-table td.m > div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mx-table td.m span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-table td.c { font-size: 13px; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mx-table td.c i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+.mx-table td.a { position: relative; text-align: right; white-space: nowrap; }
+.mx-table td.a b { font-weight: 700; }
+.mx-table tbody tr:hover td { background: color-mix(in oklab, var(--surface-2) 30%, transparent); }
+.mx-tacts { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: none; gap: 4px; padding-left: 10px; background: var(--st-panel); }
+.mx-table tbody tr:hover .mx-tacts, .mx-table tbody tr:focus-within .mx-tacts { display: inline-flex; }
+.mx-tacts .st-btn { height: 30px; padding: 0 10px; font-size: 12px; }
+.mx-tacts .st-btn.ic { width: 30px; padding: 0; display: inline-grid; place-items: center; color: var(--fg-2); }
+.mx-table tr.edit td { padding: 0; }
+.mx-table tr.edit .panel.entry { margin: 0; padding: 14px 20px; border-radius: 0; border-bottom: 1px solid var(--line); }
+.mx-tfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--line); font-size: 13px; color: var(--fg-2); }
+.mx-tfoot b, .mx-tfoot span { font-variant-numeric: tabular-nums; }
+.mx:not(:has(.mx-split)) > .mx-hist { margin-top: 0; }
+@media (max-width: 1100px) { .mx-sum3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mx-sum3 > .mx-io { grid-column: 1 / -1; } }
+.mx-sum3 .bline-top > span:first-child { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mx-sum3 .bline-top > span.num { white-space: nowrap; }
+.mx-tacts { background: color-mix(in oklab, var(--surface-2) 30%, var(--st-panel)); }
+.mx .mx-table tr.edit .panel.entry { display: grid; grid-template-columns: 180px 130px 140px 130px minmax(0, 1fr) auto; gap: 8px; align-items: center; background: none; }
+.mx .mx-table tr.edit .panel.entry > * { grid-column: auto; min-width: 0; margin: 0; }
+.mx .mx-table tr.edit .edit-actions { display: flex; gap: 6px; }
+.mx .mx-table tr.edit .edit-actions > * { width: auto; }
