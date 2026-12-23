@@ -17,7 +17,7 @@ const SPEC: ListSpec<GoalRow, GoalEdit> = { endpoint: "/api/goals", update: upda
 
 /** Goals of one period; callers give the list `key={scope + periodStart}` so switching period remounts it. */
 export function useGoals(scope: GoalScope, periodStart: string) {
-  const { rows, error, add: addRow, patch, remove } = useOptimisticList(goalsUrl(scope, periodStart), SPEC);
+  const { rows, settled, failed, reload, error, add: addRow, patch, remove } = useOptimisticList(goalsUrl(scope, periodStart), SPEC);
   const add = useCallback((text: string) => addRow({ scope, period_start: periodStart, text }), [addRow, scope, periodStart]);
-  return { rows, error, add, patch, remove };
+  return { rows, settled, failed, reload, error, add, patch, remove };
 }

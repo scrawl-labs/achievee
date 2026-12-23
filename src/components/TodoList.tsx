@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { TaskItem } from "@/lib/types";
 import { mergeTasks, taskCounts } from "@/lib/taskList";
 import { useI18n } from "./I18n";
+import { LoadFail, SkelRows } from "./Dash";
 import { useTodos } from "./useTodos";
 import GoalInput from "./GoalInput";
 import GoalItem from "./GoalItem";
@@ -17,7 +18,7 @@ import Icon from "./Icon";
  */
 export default function TodoList({ date, google, label }: { date: string; google: readonly TaskItem[]; label: string }) {
   const { t } = useI18n();
-  const { rows, error, add, patch, remove } = useTodos(date);
+  const { rows, settled, failed, reload, error, add, patch, remove } = useTodos(date);
   const [draft, setDraft] = useState<string | null>(null); // text of the open add-input; null = closed
   const addBtn = useRef<HTMLButtonElement>(null);
   const list = mergeTasks(rows, google);
@@ -40,6 +41,7 @@ export default function TodoList({ date, google, label }: { date: string; google
           ) : <GoogleTaskRow key={e.key} title={e.text} done={e.done} />)}
         </ul>
       )}
+      {failed ? <LoadFail inline onRetry={reload} /> : !settled ? <SkelRows n={2} kind="open" /> : total === 0 && draft === null && <p className="list-hint">{t("todo.empty")}</p>}
       {draft !== null && <GoalInput initial={draft} allowUnchanged label={t("task.new")} placeholder={t("todo.placeholder")} returnFocus={addBtn} onSubmit={submit} onCancel={() => setDraft(null)} />}
       {error && <small className="goal-msg" role="alert">{error === "limit" ? t("todo.limit") : t("goal.failed")}</small>}
     </section>

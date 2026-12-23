@@ -5,6 +5,7 @@ import type { GoalScope } from "@/lib/goals";
 import { GOAL_HARD_LIMIT } from "@/lib/goals";
 import { showSoftHint } from "@/lib/goalsUi";
 import { useI18n } from "./I18n";
+import { LoadFail, SkelRows } from "./Dash";
 import { useGoals } from "./useGoals";
 import GoalInput from "./GoalInput";
 import GoalItem from "./GoalItem";
@@ -18,7 +19,7 @@ type Props = { scope: GoalScope; periodStart: string; label: string };
  */
 export default function GoalList({ scope, periodStart, label }: Props) {
   const { t } = useI18n();
-  const { rows, error, add, patch, remove } = useGoals(scope, periodStart);
+  const { rows, settled, failed, reload, error, add, patch, remove } = useGoals(scope, periodStart);
   const [draft, setDraft] = useState<string | null>(null); // text of the open add-input; null = closed
   const addBtn = useRef<HTMLButtonElement>(null);
   // Close right away for a snappy feel; if the save fails, reopen with the same text so nothing typed is lost.
@@ -39,6 +40,7 @@ export default function GoalList({ scope, periodStart, label }: Props) {
           ))}
         </ul>
       )}
+      {failed ? <LoadFail inline onRetry={reload} /> : !settled ? <SkelRows n={2} kind="open" /> : rows.length === 0 && draft === null && scope === "week" && <p className="list-hint">{t("goal.emptyWeek")}</p>}
       {draft !== null && <GoalInput initial={draft} allowUnchanged label={t("goal.new")} placeholder={t("goal.placeholder")} returnFocus={addBtn} onSubmit={submit} onCancel={() => setDraft(null)} />}
       {showSoftHint(rows.length) && <small className="muted" role="note">{t("goal.softHint")}</small>}
       {error && <small className="goal-msg" role="alert">{error === "limit" ? t("goal.limit", { n: GOAL_HARD_LIMIT }) : t("goal.failed")}</small>}

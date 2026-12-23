@@ -82,5 +82,6 @@ export function useOptimisticList<T extends { id: number }, E extends object>(ur
   const remove = useCallback((id: number) =>
     run(spec.remove(rowsRef.current, id), () => fetch(`${spec.endpoint}?id=${id}`, { method: "DELETE" })), [run, spec]);
 
-  return { rows, settled, error, add, patch, remove };
+  const failed = !!loadError && data === null; // the first load failed: nothing to show, offer a retry
+  return { rows, settled, failed, reload, error, add, patch, remove };
 }

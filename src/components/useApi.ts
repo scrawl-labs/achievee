@@ -7,6 +7,15 @@ import { clearPersisted, readPersisted, removePersisted, writePersisted, type St
 
 // Stale-while-revalidate: show the last response for a URL instantly, refresh it in the background.
 const cache = new Map<string, unknown>();
+// When each URL last got a fresh answer from the server in this session (an answer kept from the last launch has none).
+const stamps = new Map<string, number>();
+
+/** The latest fresh answer among URLs starting with `prefix`, in ms since epoch; null when none came in yet. */
+export function loadedAt(prefix: string): number | null {
+  let at: number | null = null;
+  for (const [k, v] of stamps) if (k.startsWith(prefix) && (at === null || v > at)) at = v;
+  return at;
+}
 
 /** localStorage, when the browser allows it (private modes and blocked storage throw). */
 const disk = (): Store | null => { try { return typeof window === "undefined" ? null : window.localStorage; } catch { return null; } };
@@ -64,7 +73,7 @@ export function useApi<T>(url: string | null) {
       if (r.status === 401) { clearPersistedCache(); signIn("google"); return; }
       const j = await r.json();
       if (r.ok) {
-        cache.set(u, j); setFailed(null);
+        cache.set(u, j); stamps.set(u, Date.now()); setFailed(null);
         const s = disk(); if (s) try { writePersisted(s, u, j, Date.now()); } catch { /* storage blocked */ } // the next launch starts from this answer
       } else setFailed(u);
     } catch { setFailed(u); }

@@ -18,7 +18,7 @@ export const TODO_SPEC: ListSpec<TodoRow, TodoEdit> = {
 
 /** Own to-dos of one day; callers give the list `key={date}` so switching day remounts it. */
 export function useTodos(date: string) {
-  const { rows, error, add: addRow, patch, remove } = useOptimisticList(todosUrl(date), TODO_SPEC);
+  const { rows, settled, failed, reload, error, add: addRow, patch, remove } = useOptimisticList(todosUrl(date), TODO_SPEC);
   const add = useCallback((text: string) => addRow({ date, text }), [addRow, date]);
-  return { rows, error, add, patch, remove };
+  return { rows, settled, failed, reload, error, add, patch, remove };
 }
