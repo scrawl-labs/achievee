@@ -1,5 +1,5 @@
 "use client";
-import { Fragment, useCallback, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useId, useRef, useState } from "react";
 import type { MonthData, Stats } from "@/lib/types";
 import type { Key } from "@/lib/i18n";
 import { addDays, dow, monthEnd } from "@/lib/dates";
@@ -16,6 +16,7 @@ import { css, tone } from "./EmoFlower";
 import { useI18n } from "./I18n";
 import { useApi } from "./useApi";
 import { LetterButton } from "./LetterEntry";
+import { Panel } from "./Dash";
 
 /*
  * The stats tab as a dashboard: the month's numbers as cards, one of them over time, then panels for days,
@@ -61,16 +62,6 @@ function smooth(P: [number, number][]) {
   let d = `M${P[0][0]},${P[0][1]}`;
   for (let i = 0; i < n - 1; i++) { const s = dx[i] / 3; d += ` C${P[i][0] + s},${P[i][1] + t[i] * s} ${P[i + 1][0] - s},${P[i + 1][1] - t[i + 1] * s} ${P[i + 1][0]},${P[i + 1][1]}`; }
   return d;
-}
-
-function Panel({ title, meta, foot, className = "", children }: { title: ReactNode; meta?: ReactNode; foot?: [string, ReactNode][]; className?: string; children: ReactNode }) {
-  return (
-    <section className={`st-panel ${className}`}>
-      <header className="st-ph"><h3>{title}</h3>{meta}</header>
-      <div className="st-pb">{children}</div>
-      {foot && <div className="st-foot num">{foot.map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}</div>}
-    </section>
-  );
 }
 
 export default function StatsView({ stats, month, sel, startDay, goal }: { stats: Stats | null; month: MonthData | null; sel: string; startDay: number; goal: number }) {

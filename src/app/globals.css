@@ -2254,3 +2254,31 @@ button.chipday { cursor: pointer; }
   .st-donut .st-dl { width: 100%; }
   .st-cal { gap: 4px; } .st-cal .c { padding: 4px 5px; font-size: 10px; border-radius: 6px; }
 }
+
+/* Money tab sub-pages laid out as dashboards (same panels as stats) */
+.mc.st, .mg.st { max-width: none; }
+.st .mc-lead, .st .mg-lead { margin: -2px 0 6px; font-size: 15px; line-height: 1.6; }
+.st-kpi.static { cursor: default; }
+.st-kpi.static:hover { border-color: var(--line); }
+.st-kpis.n3 { --n: 3; }
+.st-kpi .mc-key { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 1px; }
+.st .mc-flow { margin: 4px 0 16px; }
+.st .mc-months { margin-top: 0; flex: 1; }
+.st .mc-chks .mc-chk:first-child { border-top: 0; padding-top: 0; }
+.st .mc-chks .mc-chk:last-child { padding-bottom: 0; }
+.st .mc-quiet { margin: 0; }
+.st .mc-legend.one { grid-template-columns: 1fr; gap: 8px; }
+.st .mg-split { margin: 4px 0 16px; }
+.st .mg-tl { margin-top: 0; }
+.st .mg-tier { margin-top: 0; }
+.st .mg-tier .st-pb { padding-top: 4px; padding-bottom: 4px; }
+.st .mg-tier .mg-goal:first-child { border-top: 0; }
+.st .mg-done { padding: 4px 2px; }
+.st-btn { font: inherit; font-size: 13px; font-weight: 600; height: 34px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--st-panel); color: var(--fg); cursor: pointer; white-space: nowrap; }
+.st-btn:hover { border-color: color-mix(in oklab, var(--accent) 50%, var(--line)); }
+.st .mg-form { margin: 0; }
+@media (max-width: 600px) { .st-kpis.n3 { --n: 2; } .st-kpis.n3 > :first-child { grid-column: 1 / -1; } .st-kpis.n5 > :first-child { grid-column: 1 / -1; } }
+.mc .st-v, .mg .st-v { font-size: 23px; }
+.st .mc-col { height: 150px; }
+@media (max-width: 1100px) { .mc .st-kpis.n5 { --n: 3; } }
+@media (max-width: 600px) { .mc .st-kpis.n5 { --n: 2; } .mc .st-v, .mg .st-v { font-size: 20px; } }

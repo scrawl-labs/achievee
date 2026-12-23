@@ -11,6 +11,7 @@ import { Button, Field, Select } from "@achievee/ui";
 import { useI18n } from "./I18n";
 import { askConfirm } from "./Confirm";
 import { invalidate, useApi } from "./useApi";
+import { Kpi, Panel } from "./Dash";
 
 export type GoalsData = { period: { from: string; to: string }; goals: (MoneyGoalRow & { sums: GoalSums })[]; loose: number; defaultGoal: number };
 type Goal = MoneyGoalRow & { sums: GoalSums; t: GoalTotals; reached: boolean };
@@ -196,51 +197,65 @@ export default function SavingGoals({ sel, startDay }: { sel: string; startDay: 
   const short = span.ticks.length > 6;
 
   return (
-    <section className="mg">
-      <div className="mg-top">
-        <h2 className="mg-title">{t("mg.title")}</h2>
-        {form?.id !== null && <button type="button" className="mg-link" onClick={() => setForm({ id: null, d: EMPTY })}>{t("mg.add")}</button>}
+    <section className="mg st">
+      <div className="st-sech">
+        <h2>{t("mg.title")}</h2>
+        {form?.id !== null && <button type="button" className="st-btn" onClick={() => setForm({ id: null, d: EMPTY })}>{t("mg.add")}</button>}
       </div>
-      {goals.length === 0 ? <p className="mg-lead">{t("mg.empty")}</p> : (
-        <p className="mg-lead">
+      {goals.length === 0 ? <p className="st-lead">{t("mg.empty")}</p> : (
+        <p className="st-lead mg-lead">
           {rich("mg.lead", { m: money(all) })}{" "}
           {splitSum > 0 ? rich("mg.leadSplit", { m: money(splitSum) }, { mo: periodMonth }) : t("mg.leadNone", { mo: periodMonth })}
         </p>
       )}
       {form?.id === null && goalForm}
 
-      {splitSum > 0 && (
-        <>
-          <div className="mg-split" role="img" aria-label={split.map((s) => `${s.name} ${money(s.v)}`).join(", ")}>
-            {split.map((s) => <i key={s.id ?? "loose"} style={{ flexGrow: s.v, ...(s.id === null ? { background: "var(--mc-left)" } : paint(s.id)) }} />)}
-          </div>
-          <div className="mc-legend num">
-            {split.map((s) => <div className="mc-lg" key={s.id ?? "loose"}><s style={s.id === null ? { background: "var(--mc-left)" } : paint(s.id)} /><span>{s.name}</span><em>{money(s.v)}</em></div>)}
-          </div>
-        </>
+      {goals.length > 0 && (
+        <div className="st-kpis num n3">
+          <Kpi label={t("mg.k.total")} value={money(all)} sub={t("mg.k.totalSub", { a: money(goals.reduce((x, g) => x + g.t.deposit, 0)), b: money(goals.reduce((x, g) => x + g.t.value, 0)) })} />
+          <Kpi label={t("mg.k.month", { mo: periodMonth })} value={money(splitSum)} sub={data.loose > 0 ? t("mg.k.looseSub", { m: money(data.loose) }) : undefined} />
+          <Kpi label={t("mg.k.active")} value={<>{active.length}<span>{t("mg.k.activeUnit")}</span></>}
+            sub={t("mg.k.activeSub", { a: active.filter((g) => g.tier === "short").length, b: active.filter((g) => g.tier === "mid").length, c: active.filter((g) => g.tier === "long").length })} />
+        </div>
       )}
 
-      {dated.length > 0 && (
-        <div className="mg-tl" aria-hidden="true">
-          <div className="mg-tl-axis num">
-            {span.ticks.map((k) => <span key={k.year} style={{ left: `${k.at * 100}%` }}>{short ? `’${String(k.year).slice(2)}` : k.year}</span>)}
-          </div>
-          <div className="mg-tl-body">
-            <i className="mg-tl-now"><em>{t("mg.now")}</em></i>
-            {dated.map((g) => {
-              const w = Math.max(0.02, timelineAt(span, g.due)), c = colors.get(g.id);
-              return (
-                <div className="mg-tl-row" key={g.id}>
-                  <span>{g.name}</span>
-                  <div className="mg-tl-track">
-                    <div className="mg-tl-bar" style={{ width: `${w * 100}%` }}>
-                      <i style={{ width: `${(g.t.share ?? 0) * 100}%`, background: c?.color, opacity: c?.shade }} />
-                    </div>
-                  </div>
+      {(splitSum > 0 || dated.length > 0) && (
+        <div className="st-grid2">
+          {splitSum > 0 && (
+            <Panel title={t("mg.splitTitle", { mo: periodMonth })}>
+              <div className="mg-split" role="img" aria-label={split.map((s) => `${s.name} ${money(s.v)}`).join(", ")}>
+                {split.map((s) => <i key={s.id ?? "loose"} style={{ flexGrow: s.v, ...(s.id === null ? { background: "var(--mc-left)" } : paint(s.id)) }} />)}
+              </div>
+              <div className="mc-legend one num">
+                {split.map((s) => <div className="mc-lg" key={s.id ?? "loose"}><s style={s.id === null ? { background: "var(--mc-left)" } : paint(s.id)} /><span>{s.name}</span><em>{money(s.v)}<small>{Math.round((s.v / splitSum) * 100)}%</small></em></div>)}
+              </div>
+            </Panel>
+          )}
+          {dated.length > 0 && (
+            <Panel title={t("mg.tlTitle")}>
+              <div className="mg-tl" aria-hidden="true">
+                <div className="mg-tl-axis num">
+                  {span.ticks.map((k) => <span key={k.year} style={{ left: `${k.at * 100}%` }}>{short ? `’${String(k.year).slice(2)}` : k.year}</span>)}
                 </div>
-              );
-            })}
-          </div>
+                <div className="mg-tl-body">
+                  <i className="mg-tl-now"><em>{t("mg.now")}</em></i>
+                  {dated.map((g) => {
+                    const w = Math.max(0.02, timelineAt(span, g.due)), c = colors.get(g.id);
+                    return (
+                      <div className="mg-tl-row" key={g.id}>
+                        <span>{g.name}</span>
+                        <div className="mg-tl-track">
+                          <div className="mg-tl-bar" style={{ width: `${w * 100}%` }}>
+                            <i style={{ width: `${(g.t.share ?? 0) * 100}%`, background: c?.color, opacity: c?.shade }} />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </Panel>
+          )}
         </div>
       )}
 
@@ -248,15 +263,14 @@ export default function SavingGoals({ sel, startDay }: { sel: string; startDay: 
         const list = active.filter((g) => g.tier === tier);
         if (!list.length) return null;
         return (
-          <div className="mg-tier" key={tier}>
-            <div className="mg-tier-h"><h3>{t(`mg.t.${tier}` as Key)}</h3><small>{t(`mg.ts.${tier}` as Key)}</small></div>
+          <Panel className="mg-tier" key={tier} title={t(`mg.t.${tier}` as Key)} meta={<small>{t(`mg.ts.${tier}` as Key)}</small>}>
             {list.map(card)}
-          </div>
+          </Panel>
         );
       })}
 
       {done.length > 0 && (
-        <div className="mg-sec mg-done">
+        <div className="mg-done">
           <button type="button" className="mg-link quiet" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>{t("mg.doneList", { n: done.length })}</button>
           {showDone && done.map((g) => (
             <div className="mg-done-r num" key={g.id}>

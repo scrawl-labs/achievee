@@ -3,6 +3,10 @@ import type { Locale } from "./i18n";
 // The money tab's month check (mc) and saving goals (mg). Merged into the main dictionary in i18n.ts.
 // {ro}: the Korean particle after a goal name (으로/로); the other languages leave it out.
 const en = {
+  "mg.k.activeUnit": "",
+  "mc.where": "Where it went", "mc.whereSub": "Out of what came in", "mc.income": "Came in",
+  "mg.k.total": "Saved so far", "mg.k.totalSub": "Deposits {a}, investments {b}", "mg.k.month": "Put in for {mo}", "mg.k.looseSub": "{m} under no goal", "mg.k.active": "Goals on the way", "mg.k.activeSub": "Short {a}, mid {b}, long {c}",
+  "mg.splitTitle": "Where {mo}'s money went", "mg.tlTitle": "Time to each goal",
   "mo.tab.records": "Records", "mo.tab.check": "Month check", "mo.tab.goals": "Saving goals",
 
   "mc.title": "How {m} went",
@@ -54,6 +58,10 @@ const en = {
 type K = keyof typeof en;
 
 const ko: Record<K, string> = {
+  "mg.k.activeUnit": "개",
+  "mc.where": "어디로 흘러갔는지", "mc.whereSub": "들어온 돈 기준", "mc.income": "들어온 돈",
+  "mg.k.total": "지금까지 모은 돈", "mg.k.totalSub": "예적금 {a}, 투자 {b}", "mg.k.month": "{mo}에 넣은 돈", "mg.k.looseSub": "목표 없이 {m}", "mg.k.active": "모으는 중인 목표", "mg.k.activeSub": "단기 {a}, 중기 {b}, 장기 {c}",
+  "mg.splitTitle": "{mo}에 넣은 곳", "mg.tlTitle": "목표까지 남은 시간",
   "mo.tab.records": "기록", "mo.tab.check": "월 점검", "mo.tab.goals": "모으기",
 
   "mc.title": "{m}은 이렇게 흘러갔어요",
@@ -104,6 +112,10 @@ const ko: Record<K, string> = {
 };
 
 const ja: Record<K, string> = {
+  "mg.k.activeUnit": "個",
+  "mc.where": "お金の行き先", "mc.whereSub": "入ってきたお金を基準に", "mc.income": "入ってきたお金",
+  "mg.k.total": "これまでに貯めたお金", "mg.k.totalSub": "預貯金 {a}、投資 {b}", "mg.k.month": "{mo}に入れたお金", "mg.k.looseSub": "目標なし {m}", "mg.k.active": "貯めている目標", "mg.k.activeSub": "短期 {a}、中期 {b}、長期 {c}",
+  "mg.splitTitle": "{mo}に入れた先", "mg.tlTitle": "目標までの時間",
   "mo.tab.records": "記録", "mo.tab.check": "月のふり返り", "mo.tab.goals": "ためる",
 
   "mc.title": "{m}のお金の流れ",
@@ -154,6 +166,10 @@ const ja: Record<K, string> = {
 };
 
 const es: Record<K, string> = {
+  "mg.k.activeUnit": "",
+  "mc.where": "A dónde fue", "mc.whereSub": "Sobre lo que entró", "mc.income": "Entró",
+  "mg.k.total": "Ahorrado hasta ahora", "mg.k.totalSub": "Depósitos {a}, inversiones {b}", "mg.k.month": "Puesto en {mo}", "mg.k.looseSub": "{m} sin meta", "mg.k.active": "Metas en camino", "mg.k.activeSub": "Corto {a}, medio {b}, largo {c}",
+  "mg.splitTitle": "A dónde fue el dinero de {mo}", "mg.tlTitle": "Tiempo hasta cada meta",
   "mo.tab.records": "Registros", "mo.tab.check": "Revisión del mes", "mo.tab.goals": "Metas de ahorro",
 
   "mc.title": "Así fue {m}",
@@ -204,6 +220,10 @@ const es: Record<K, string> = {
 };
 
 const zh: Record<K, string> = {
+  "mg.k.activeUnit": "個",
+  "mc.where": "錢流向哪裡", "mc.whereSub": "以收入為基準", "mc.income": "收入",
+  "mg.k.total": "至今存下的錢", "mg.k.totalSub": "存款 {a}，投資 {b}", "mg.k.month": "{mo}放入的錢", "mg.k.looseSub": "沒有目標 {m}", "mg.k.active": "正在存的目標", "mg.k.activeSub": "短期 {a}，中期 {b}，長期 {c}",
+  "mg.splitTitle": "{mo}放入的地方", "mg.tlTitle": "距離各目標的時間",
   "mo.tab.records": "紀錄", "mo.tab.check": "月檢視", "mo.tab.goals": "存錢目標",
 
   "mc.title": "{m}的錢這樣流動",
