@@ -10,7 +10,7 @@ import { invalidate, useApi } from "./useApi";
 import DatePicker from "./DatePicker";
 import { askConfirm } from "./Confirm";
 import { Button, DayHeader, Field, IconButton, List, ListRow, Select, Tabs } from "@achievee/ui";
-import { Kpi, Panel } from "./Dash";
+import { Kpi, LoadFail, Panel, SkelRows } from "./Dash";
 import { useWide } from "./useWide";
 import CategoryGlyph from "./CategoryGlyph";
 import BudgetCard, { useBudget } from "./BudgetCard";
@@ -36,9 +36,9 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
 }) {
   const { t, fmt } = useI18n();
   const { from, to } = periodOf(sel, startDay, overrides);
-  const { data, reload } = useApi<Row[]>(`/api/expenses?from=${from}&to=${to}`);
-  const { data: incData, reload: reloadInc } = useApi<Inc[]>(`/api/income?from=${from}&to=${to}`);
-  const { data: savData, reload: reloadSav } = useApi<Sav[]>(`/api/savings?from=${from}&to=${to}`);
+  const { data, error: expErr, reload } = useApi<Row[]>(`/api/expenses?from=${from}&to=${to}`);
+  const { data: incData, error: incErr, reload: reloadInc } = useApi<Inc[]>(`/api/income?from=${from}&to=${to}`);
+  const { data: savData, error: savErr, reload: reloadSav } = useApi<Sav[]>(`/api/savings?from=${from}&to=${to}`);
   const rows = data ?? [], incRows = incData ?? [], savRows = savData ?? [];
   // spending goals (fixed costs left out); an expense that pushes one to 80% or past it says so right away
   const budget = useBudget(sel, { from, to }, rows);
@@ -177,18 +177,25 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
       <IconButton label={t("common.delete")} icon={<Icon name="close" size={16} />} type="button" onClick={remove} />
     </span>
   );
+  // before the first answer nothing is 0 or "none" yet: grey bars while loading, a dash and a retry when it failed
+  const wait = (d: unknown, err: boolean) => d === null && !err;
+  const fail = (d: unknown, err: boolean) => d === null && err;
+  const anyWait = wait(data, expErr) || wait(incData, incErr) || wait(savData, savErr);
+  const anyFail = fail(data, expErr) || fail(incData, incErr) || fail(savData, savErr);
+  const listState = (d: unknown, err: boolean, retry: () => void, n: number, what?: string) =>
+    fail(d, err) ? <LoadFail what={what} onRetry={retry} /> : wait(d, err) ? <SkelRows n={n} /> : null;
   return (
     <div className="st mx">
       {narrow && <Tabs variant="segment" className="ex-views" value={view} onChange={setView} items={[{ value: "list", label: t("exp.history") }, { value: "analysis", label: t("exp.analysis") }]} />}
       <div className="st-kpis n4">
-        <Kpi label={t("inc.income")} value={fmt.money(incomeTotal)} sub={lastInc ? [fmt.monthDay(lastInc.date), lastInc.memo].filter(Boolean).join(" ") : t("mx.none")} />
-        <div className="st-kpi static">
+        <Kpi label={t("inc.income")} loading={wait(incData, incErr)} value={fail(incData, incErr) ? "–" : fmt.money(incomeTotal)} sub={fail(incData, incErr) ? undefined : lastInc ? [fmt.monthDay(lastInc.date), lastInc.memo].filter(Boolean).join(" ") : t("mx.none")} />
+        {wait(data, expErr) ? <Kpi label={t("cal.spent")} value="" loading /> : fail(data, expErr) ? <Kpi label={t("cal.spent")} value="–" /> : <div className="st-kpi static">
           <small>{t("cal.spent")}</small><b className="st-v">{fmt.money(total)}</b>
           {total > 0 && <div className="split mx-need" aria-hidden="true"><i style={{ width: `${(needSum / total) * 100}%` }} /><i style={{ width: `${(wasteSum / total) * 100}%` }} /></div>}
           <span className="st-d">{total > 0 ? t("mx.wasteOf", { m: fmt.money(wasteSum), p: Math.round((wasteSum / total) * 100) }) : t("mx.none")}</span>
-        </div>
-        <Kpi label={t("sav.title")} value={fmt.money(savedTotal)} sub={savedTotal > 0 && incomeTotal > 0 ? t("sav.rate", { p: Math.round((savedTotal / incomeTotal) * 100) }) : t("mx.none")} />
-        <Kpi label={t("inc.balance")} value={fmt.money(left)} sub={daysLeft > 0 ? t("mx.daysLeft", { n: daysLeft }) : undefined} />
+        </div>}
+        <Kpi label={t("sav.title")} loading={wait(savData, savErr)} value={fail(savData, savErr) ? "–" : fmt.money(savedTotal)} sub={fail(savData, savErr) ? undefined : savedTotal > 0 && incomeTotal > 0 ? t("sav.rate", { p: Math.round((savedTotal / incomeTotal) * 100) }) : t("mx.none")} />
+        <Kpi label={t("inc.balance")} loading={anyWait && !anyFail} value={anyFail ? "–" : fmt.money(left)} sub={anyFail ? undefined : daysLeft > 0 ? t("mx.daysLeft", { n: daysLeft }) : undefined} />
       </div>
       {alert && (
         <div className={`budget-alert ${alert.level}`} role="status">
@@ -226,7 +233,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
               <Button type="submit" variant="primary">{t("common.add")}</Button>
             </form>
           )}
-          {rows.length === 0 && !open && <p className="mx-empty">{t("mx.noSpend")}</p>}
+          {listState(data, expErr, reload, 4, t("mx.loadFail")) ?? (rows.length === 0 && !open && <p className="mx-empty">{t("mx.noSpend")}</p>)}
           <div className="ex-days">
             {(allDays ? days : days.slice(0, DAYS_SHOWN)).map((d) => (
               <div key={d.date}>
@@ -269,7 +276,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
         </Panel>
 
         <div className="mx-side">
-          <div hidden={off("analysis")} className="mx-budget"><BudgetCard b={budget} today={today} nextPeriod={periodOf(today, startDay, overrides).to} /></div>
+          <div hidden={off("analysis")} className="mx-budget"><BudgetCard b={budget} today={today} nextPeriod={periodOf(today, startDay, overrides).to} loading={wait(data, expErr)} /></div>
 
           <Panel className="mx-cats" hidden={off("analysis") || byCat.length === 0 && !narrow}
             title={t("mx.byCat")} meta={<small className="num mx-total">{fmt.money(shownTotal)}</small>}
@@ -289,7 +296,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
               })}
               <small>{t("inc.payHint")}</small>
             </details>}>
-            {byCat.length === 0 ? <p className="mx-empty">{t("mx.noSpend")}</p> : (
+            {fail(data, expErr) ? <p className="mx-empty">{t("common.loadFailShort")}</p> : wait(data, expErr) ? <SkelRows n={3} kind="open" /> : byCat.length === 0 ? <p className="mx-empty">{t("mx.noSpend")}</p> : (
               <div className="hbars">
                 {byCat.map(({ c, v }) => (
                   <div className="hbar" key={c}><span>{catName(c)}</span><div><i style={{ width: `${(v / shownTotal) * 100}%`, ["--bar" as string]: BARS[CATEGORIES.indexOf(c)] }} /></div><em className="num">{fmt.money(v)}</em></div>
@@ -307,7 +314,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
                 <Button type="submit" variant="primary">{t("common.add")}</Button>
               </form>
             )}
-            {incRows.length === 0 && !iOpen && <p className="mx-empty">{t("inc.empty")}</p>}
+            {listState(incData, incErr, reloadInc, 2) ?? (incRows.length === 0 && !iOpen && <p className="mx-empty">{t("inc.empty")}</p>)}
             {incRows.map((r) => iEditId === r.id ? (
               <form className="panel entry mx-form" key={r.id} onSubmit={saveInc}>
                 <DatePicker value={iDraft.date} onChange={(d) => setIDraft({ ...iDraft, date: d })} />
@@ -343,7 +350,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
                 <Button type="submit" variant="primary">{t("common.add")}</Button>
               </form>
             )}
-            {savRows.length === 0 && !sOpen && <p className="mx-empty">{t("sav.empty")}</p>}
+            {listState(savData, savErr, reloadSav, 2) ?? (savRows.length === 0 && !sOpen && <p className="mx-empty">{t("sav.empty")}</p>)}
             {savRows.map((r) => sEditId === r.id ? (
               <form className="panel entry mx-form" key={r.id} onSubmit={saveSav}>
                 <DatePicker value={sDraft.date} onChange={(d) => setSDraft({ ...sDraft, date: d })} />

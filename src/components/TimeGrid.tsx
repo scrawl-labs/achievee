@@ -12,6 +12,8 @@ import AllDayRow from "./AllDayRow";
 import EventComposer from "./EventComposer";
 import type { TaskDrag } from "./TaskChip";
 
+const HINT_KEY = "ach.gridHint";
+
 const H = 60; // px per hour
 export const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
@@ -74,6 +76,10 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
 }) {
   const { t, fmt } = useI18n();
   const [now, setNow] = useState(() => new Date());
+  // how to make an event, until the person says they got it or makes their first one (kept on this device)
+  const [hint, setHint] = useState(false);
+  useEffect(() => { try { setHint(window.localStorage.getItem(HINT_KEY) !== "1"); } catch { setHint(true); } }, []);
+  const hideHint = () => { setHint(false); try { window.localStorage.setItem(HINT_KEY, "1"); } catch { /* storage blocked: hidden for now */ } };
   const scroller = useRef<HTMLDivElement>(null);
   const scrolledFor = useRef("");
   const today = todayStr();
@@ -209,6 +215,12 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
   return (
     <div className="tlbox">
       {header}
+      {onCreate && hint && (
+        <div className="tl-tip" role="note">
+          <span>{t("ev.hint")}{(anyAllDay || onAddTask) && ` ${t("td.hint")}`}</span>
+          <button type="button" onClick={hideHint}>{t("ev.hintOk")}</button>
+        </div>
+      )}
       <div className="tl-main">
       <div className="tlscroll"><div className={multi ? "tlw multi" : "tlw"}>
         {multi && (
@@ -296,7 +308,7 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
                         const ok = (await onCreate?.(days?.allDay
                           ? { ...allDayMove(days), title, kind: kind ?? newKind }
                           : { date: pick.date, startMin: at.start, endMin: at.end, title, kind: kind ?? newKind })) ?? false;
-                        if (ok) setPick(null);
+                        if (ok) { setPick(null); hideHint(); }
                         return ok;
                       }} />
                   )}
@@ -309,7 +321,6 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
       </div></div>
       {aside && <div className="tl-aside">{aside(onCreate ? taskDragApi : undefined)}</div>}
       </div>
-      {onCreate && <small className="muted tl-hint">{t("ev.hint")}{(anyAllDay || onAddTask) && ` ${t("td.hint")}`}</small>}
       {taskDrag && <div className="task-ghost" style={{ left: taskDrag.x + 12, top: taskDrag.y + 12 }}>{taskDrag.text}</div>}
     </div>
   );

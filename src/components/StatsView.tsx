@@ -16,7 +16,7 @@ import { css, tone } from "./EmoFlower";
 import { useI18n } from "./I18n";
 import { useApi } from "./useApi";
 import { LetterButton } from "./LetterEntry";
-import { Panel, useWidth } from "./Dash";
+import { Kpi, Panel, Skel, SkelRows, useWidth } from "./Dash";
 
 /*
  * The stats tab as a dashboard: the month's numbers as cards, one of them over time, then panels for days,
@@ -60,7 +60,15 @@ export default function StatsView({ stats, month, sel, startDay, goal }: { stats
   const payApi = useApi<{ periods: PeriodMoney[] }>(`/api/trends/money?anchor=${sel}&startDay=${startDay}&n=6`), pay = payApi.data?.periods;
   const [metric, setMetric] = useState<Metric>("todos");
   const [grain, setGrain] = useState<Grain>("day");
-  if (!stats || !month || !g || g.ym !== ym || (!pay && !payApi.error)) return <section className="st st-loading" aria-busy="true" />;
+  if (!stats || !month || !g || g.ym !== ym || (!pay && !payApi.error)) return (
+    // the page's shape in grey while the numbers come in, not an empty screen
+    <section className="st st-loading" aria-busy="true">
+      <div className="st-sech"><Skel w={180} h={22} /></div>
+      <p className="st-lead"><Skel w="46%" h={14} /></p>
+      <div className="st-kpis n4">{[0, 1, 2, 3].map((i) => <Kpi key={i} label={<Skel w={48} h={10} />} value="" loading />)}</div>
+      <section className="st-panel"><header className="st-ph"><Skel w={120} h={14} /></header><SkelRows n={4} /></section>
+    </section>
+  );
 
   const today = todayStr();
   const last = ym === today.slice(0, 7) ? today : ym < today.slice(0, 7) ? monthEnd(`${ym}-01`) : `${ym}-01`;

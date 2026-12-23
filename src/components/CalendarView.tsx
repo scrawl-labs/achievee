@@ -5,6 +5,7 @@ import Blob, { Confetti } from "./Blob";
 import { levelOf as level } from "@/lib/level";
 import { useI18n } from "./I18n";
 import { useApi } from "./useApi";
+import { Skel } from "./Dash";
 import GoalList from "./GoalList";
 import TodoList from "./TodoList";
 import { periodStartOf } from "@/lib/goalsUi";
@@ -36,11 +37,11 @@ export default function CalendarView({ ym, month, stats, sel, setSel, onDiary, o
   const data = month?.ym === ym ? month : null;
   const day = data?.days[sel];
 
-  const diary = useApi<{ date: string; body: string; emotions?: string[] }[]>(`/api/diary?ym=${ym}`).data ?? [];
-  const spent = useApi<{ date: string; amount: number }[]>(`/api/expenses?ym=${ym}`).data ?? [];
-  const wos = useApi<WorkoutRow[]>(`/api/workouts?from=${ym}-01&to=${addMonths(`${ym}-01`, 1)}`).data ?? [];
+  const diaryQ = useApi<{ date: string; body: string; emotions?: string[] }[]>(`/api/diary?ym=${ym}`), diary = diaryQ.data ?? [];
+  const spentQ = useApi<{ date: string; amount: number }[]>(`/api/expenses?ym=${ym}`), spent = spentQ.data ?? [];
+  const wosQ = useApi<WorkoutRow[]>(`/api/workouts?from=${ym}-01&to=${addMonths(`${ym}-01`, 1)}`), wos = wosQ.data ?? [];
   const dayWos = wos.filter((w) => w.date === sel);
-  const intakes = useApi<IntakeRow[]>(`/api/intake?from=${sel}&to=${addDays(sel, 1)}`).data ?? [];
+  const intakeQ = useApi<IntakeRow[]>(`/api/intake?from=${sel}&to=${addDays(sel, 1)}`), intakes = intakeQ.data ?? [];
   const dayWater = dayTotal(intakes, sel, "water"), dayProtein = dayTotal(intakes, sel, "protein");
   const entry = diary.find((d) => d.date === sel);
   const note = entry?.body;
@@ -50,8 +51,9 @@ export default function CalendarView({ ym, month, stats, sel, setSel, onDiary, o
   const daySpent = spent.filter((s) => s.date === sel).reduce((a, s) => a + s.amount, 0);
 
   const isToday = sel === today;
-  const kv = (label: string, value: string | null, open: () => void) => (
-    <button type="button" className="kv" onClick={open}><span>{label}</span>{value ? <b>{value}</b> : <em className="st-btn">{t("home.log")}</em>}</button>
+  // `q`: the answer behind the row; until it is in, a grey bar, not a "log it" that may be wrong
+  const kv = (label: string, value: string | null, open: () => void, q: { data: unknown; error: boolean }) => (
+    <button type="button" className="kv" onClick={open}><span>{label}</span>{value ? <b>{value}</b> : q.data === null && !q.error ? <Skel w={56} /> : <em className="st-btn">{t("home.log")}</em>}</button>
   );
   return (
     <div className="home">
@@ -97,11 +99,11 @@ export default function CalendarView({ ym, month, stats, sel, setSel, onDiary, o
         <GoalList key={`week${periodStartOf("week", sel)}`} scope="week" periodStart={periodStartOf("week", sel)} label={t("goal.week")} />
         <section className="hm-sec hm-log" aria-label={isToday ? t("home.logToday") : t("home.logOf", { d: fmt.monthDay(sel) })}>
           <h4>{isToday ? t("home.logToday") : t("home.logOf", { d: fmt.monthDay(sel) })}</h4>
-          {kv(t("cal.spent"), daySpent > 0 ? fmt.money(daySpent) : null, () => onOpen("expense"))}
-          {kv(t("cmd.t.workout"), dayWos.length ? `${dayWos.length > 1 ? t("wo.times", { n: dayWos.length }) : t(`wo.k.${dayWos[0].kind}` as Key)} ${t("foc.min", { m: woMin })}` : null, () => onOpen("workout"))}
-          {kv(t("in.water"), dayWater > 0 ? liters(dayWater) : null, () => onOpen("workout"))}
-          {kv(t("in.protein"), dayProtein > 0 ? `${dayProtein}g` : null, () => onOpen("workout"))}
-          {kv(t("nav.diary"), emotions.length ? emotions.map((id) => wordText(id, emoLang(locale))).join(", ") : note ? t("home.written") : null, onDiary)}
+          {kv(t("cal.spent"), daySpent > 0 ? fmt.money(daySpent) : null, () => onOpen("expense"), spentQ)}
+          {kv(t("cmd.t.workout"), dayWos.length ? `${dayWos.length > 1 ? t("wo.times", { n: dayWos.length }) : t(`wo.k.${dayWos[0].kind}` as Key)} ${t("foc.min", { m: woMin })}` : null, () => onOpen("workout"), wosQ)}
+          {kv(t("in.water"), dayWater > 0 ? liters(dayWater) : null, () => onOpen("workout"), intakeQ)}
+          {kv(t("in.protein"), dayProtein > 0 ? `${dayProtein}g` : null, () => onOpen("workout"), intakeQ)}
+          {kv(t("nav.diary"), emotions.length ? emotions.map((id) => wordText(id, emoLang(locale))).join(", ") : note ? t("home.written") : null, onDiary, diaryQ)}
         </section>
       </aside>
     </div>

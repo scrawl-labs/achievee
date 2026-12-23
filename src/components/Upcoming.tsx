@@ -7,6 +7,7 @@ import { eventSource } from "@/lib/calendarSources";
 import { ddayLabel, selectUpcoming, UPCOMING_DAYS, UPCOMING_MAX } from "@/lib/upcoming";
 import { dayOfSpan } from "@/lib/spanLanes";
 import { useEvents } from "./useEvents";
+import { LoadFail, SkelRows } from "./Dash";
 import { hhmm, nowMinutes } from "./TimeGrid";
 import { useI18n } from "./I18n";
 import Icon from "./Icon";
@@ -30,7 +31,7 @@ function useRowCap() {
 export default function Upcoming({ onOpen }: { onOpen: (date: string, mode: "DAY" | "AGENDA", kind?: "appointment") => void }) {
   const { t, fmt } = useI18n();
   const today = todayStr();
-  const { events, error } = useEvents(today, addDays(today, UPCOMING_DAYS));
+  const { events, error, reload } = useEvents(today, addDays(today, UPCOMING_DAYS));
   const cap = useRowCap();
   const up = useMemo(() => (events ? selectUpcoming(events, today, nowMinutes(new Date()), UPCOMING_DAYS, cap) : null), [events, today, cap]);
   const hidden = up ? up.more + up.google : 0; // rows left out: the rest of the own ones, and Google's when there are own ones
@@ -41,7 +42,8 @@ export default function Upcoming({ onOpen }: { onOpen: (date: string, mode: "DAY
         <h4 id="up-title">{t("up.title")}</h4>
         <Button variant="ghost" className="up-add" type="button" aria-label={t("up.add")} onClick={() => onOpen(today, "DAY", "appointment")}><Icon name="plus" size={14} />{t("common.add")}</Button>
       </div>
-      {error && <p className="error">{t("common.loadFail")}</p>}
+      {error && !events && <LoadFail inline onRetry={reload} />}
+      {!error && !events && <SkelRows n={3} kind="open" />}
       {up && up.rows.length === 0 && !hidden && (
         <div className="up-empty">
           <p>{t("up.empty")}</p>

@@ -8,6 +8,7 @@ import MonthEventView from "./MonthEventView";
 import AgendaView from "./AgendaView";
 import type { Key } from "@/lib/i18n";
 import { useI18n } from "./I18n";
+import { useWide } from "./useWide";
 import { startGoogleConnect, useGoogleStatus } from "./useGoogleStatus";
 
 export const GMODES: readonly (readonly [string, Key])[] = [["DAY", "g.day"], ["WEEK", "g.week"], ["MONTH", "g.month"], ["AGENDA", "g.agenda"]];
@@ -17,22 +18,24 @@ export type GMode = "DAY" | "WEEK" | "MONTH" | "AGENDA";
 export function ScheduleBar({ mode, setMode, onCalendars }: { mode: GMode; setMode: (m: GMode) => void; onCalendars?: () => void }) {
   const { t } = useI18n();
   const { status } = useGoogleStatus();
+  const wide = useWide();
+  const inSide = wide && mode === "DAY"; // the day view lists these beside the grid (GoogleSide), so the header keeps only the views
   return (
     <div className="sched-bar">
       <Tabs variant="segment" label={t("nav.google")} value={mode} onChange={setMode} items={GMODES.map(([k, label]) => ({ value: k as GMode, label: t(label) }))} />
-      <div className="sched-actions">
+      {!inSide && <div className="sched-actions">
         {status === "connected" && onCalendars && <Button variant="ghost" size="sm" onClick={onCalendars}>{t("g.pickCals")}</Button>}
         <ButtonLink variant="ghost" size="sm" className="gcal" href="https://calendar.google.com/calendar/u/0/r" target="_blank" rel="noreferrer" aria-label={t("g.open")} title={t("g.open")}>
           <GCalLogo size={16} /><span className="gcal-label">{t("g.open")}</span>
         </ButtonLink>
-      </div>
+      </div>}
     </div>
   );
 }
 
 /** Our calendar: day / week / month / agenda views (the toolbar is ScheduleBar, in the page header). */
-export default function ScheduleView({ sel, setSel, mode, setMode, newKind }: {
-  sel: string; setSel: (d: string) => void; mode: GMode; setMode: (m: GMode) => void;
+export default function ScheduleView({ sel, setSel, mode, setMode, newKind, onCalendars }: {
+  sel: string; setSel: (d: string) => void; mode: GMode; setMode: (m: GMode) => void; onCalendars?: () => void;
   newKind?: EventKind; // the kind a new own event starts as (appointment when opened from Upcoming's "add")
 }) {
   const { t } = useI18n();
@@ -42,7 +45,7 @@ export default function ScheduleView({ sel, setSel, mode, setMode, newKind }: {
   return (
     <>
       {linkKey && <button type="button" className="glink" onClick={startGoogleConnect}>{t(linkKey)}</button>}
-      {mode === "DAY" && <DayView date={sel} newKind={newKind} onPickDay={setSel} />}
+      {mode === "DAY" && <DayView date={sel} newKind={newKind} onPickDay={setSel} onCalendars={onCalendars} />}
       {mode === "WEEK" && <WeekView date={sel} onPickDay={pick} newKind={newKind} />}
       {mode === "MONTH" && <MonthEventView date={sel} onPickDay={pick} />}
       {mode === "AGENDA" && <AgendaView date={sel} onPickDay={pick} />}

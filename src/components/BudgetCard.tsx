@@ -5,7 +5,7 @@ import { NO_BUDGET, budgetLine, crossed, weekFromMonth, weekOf, type Budget, typ
 import { addDays } from "@/lib/dates";
 import { useI18n } from "./I18n";
 import { invalidate, useApi } from "./useApi";
-import { Panel } from "./Dash";
+import { Panel, SkelRows } from "./Dash";
 
 type Spend = { date: string; category: string; amount: number };
 const digits = (s: string) => Number(s.replace(/[^\d]/g, "")) || 0;
@@ -37,11 +37,13 @@ export function useBudget(sel: string, period: { from: string; to: string }, per
 /** Saves the goals: both amounts (0 = none) and the first day they count. */
 const save = (b: Budget) => fetch("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ budget: b }) }).then((r) => r.ok, () => false);
 
-export default function BudgetCard({ b, today, nextPeriod }: { b: ReturnType<typeof useBudget>; today: string; nextPeriod: string }) {
+export default function BudgetCard({ b, today, nextPeriod, loading }: { b: ReturnType<typeof useBudget>; today: string; nextPeriod: string; loading?: boolean }) {
   const { t, fmt } = useI18n();
   const [editing, setEditing] = useState(false);
   if (!b.ready) return null;
   const has = b.budget.month > 0 || b.budget.week > 0;
+  // the spending is not in yet: bars in place of "₩0 of …", which would read as nothing spent
+  if (loading && has && !editing) return <Panel className="budget" title={<>{t("bud.title")}<small>{t("bud.noFixed")}</small></>}><SkelRows n={2} kind="open" /></Panel>;
   if (editing || !has) {
     return editing ? <BudgetEditor budget={b.budget} nextPeriod={nextPeriod} onDone={() => { setEditing(false); b.reload(); }} /> : (
       <Panel className="budget budget-empty" title={t("bud.title")}>

@@ -14,10 +14,11 @@ type Props = {
   onChange: (date: string) => void;
   marksUrl?: (ym: string) => string;          // an API that lists { date } rows for a month; those days get a dot
   label?: string;
+  plain?: boolean;                            // the date as a heading-like text button with a small chevron, not a field
 };
 
 /** Date field with a month popover, in place of the browser's own date input. Keyboard: arrows move, PageUp/PageDown change month, Enter picks, Esc closes. */
-export default function DatePicker({ value, onChange, marksUrl, label }: Props) {
+export default function DatePicker({ value, onChange, marksUrl, label, plain }: Props) {
   const { t, fmt } = useI18n();
   const [open, setOpen] = useState(false);
   const [focusDay, setFocusDay] = useState(value);
@@ -56,8 +57,8 @@ export default function DatePicker({ value, onChange, marksUrl, label }: Props) 
 
   return (
     <div className="dp" ref={box}>
-      <button type="button" className="dp-btn" aria-haspopup="dialog" aria-expanded={open} aria-label={label} onClick={() => (open ? setOpen(false) : show())}>
-        <span>{fmt.date(value)}</span><Icon name="calendar" size={16} />
+      <button type="button" className={plain ? "dp-btn plain" : "dp-btn"} aria-haspopup="dialog" aria-expanded={open} aria-label={label} onClick={() => (open ? setOpen(false) : show())}>
+        <span>{plain ? fmt.full(value) : fmt.date(value)}</span><Icon name={plain ? "right" : "calendar"} size={plain ? 14 : 16} />
       </button>
       {open && (
         <div className="dp-pop" role="dialog" aria-label={fmt.monthYear(view)} onKeyDown={onKey}>

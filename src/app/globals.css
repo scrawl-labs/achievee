@@ -413,7 +413,7 @@ button.mcell:hover { background: var(--surface-2); } .mcell.sel { background: co
 }
 
 /* emotion words: picker, dictionary, tags */
-.emo { display: flex; flex-direction: column; gap: var(--s3); }
+.emo, .emo-pick { display: flex; flex-direction: column; gap: var(--s3); }
 .emo-head { display: flex; flex-direction: column; gap: 2px; }
 .emo-sel { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .emo-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--s3); border-radius: 999px; border: 1px solid var(--line);
@@ -2464,3 +2464,71 @@ button.chipday { cursor: pointer; }
 .sx .set-cal .gcals-list { padding: 0 20px 12px; }
 .sx .set-cal .intnote:not(:empty) { padding: 0 20px 14px; }
 .sx .sx-danger .st-ph h3 { color: var(--sun); }
+
+/* ===== Loading, empty and failed states: grey bars while loading (never a 0 or "none" that isn't real yet), one quiet line when empty, one line and a retry when it failed ===== */
+.skel { display: block; flex: none; max-width: 100%; border-radius: 6px; background: var(--surface-2); animation: skel 1.4s ease-in-out infinite; }
+.skel.round { border-radius: 50%; }
+@keyframes skel { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+.st-kpi .skel + .skel { margin-top: 2px; }
+.skel-rows > div { display: flex; align-items: center; gap: 12px; }
+.skel-rows.panel > div { padding: 12px 20px; }
+.skel-rows.panel > div + div { border-top: 1px solid var(--line); }
+.skel-rows.panel .lines { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.skel-rows.panel .lines .skel { max-width: none; }
+.skel-rows.open > div { padding: 11px 2px; border-bottom: 1px solid var(--line); }
+.mx-cats .skel-rows.open > div { padding: 8px 0; border: 0; }
+.load-fail { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px 20px 30px; text-align: center; }
+.load-fail b { font-size: 14px; font-weight: 650; }
+.load-fail small { font-size: 13px; color: var(--fg-3); }
+.load-fail .st-btn { margin-top: 10px; }
+.load-fail.inline { display: block; padding: 10px 2px; text-align: left; font-size: 13px; color: var(--fg-3); border-bottom: 1px solid var(--line); }
+.load-fail.inline button { font: inherit; font-weight: 600; color: var(--fg); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.list-hint { margin: 0; padding: 10px 2px; font-size: 13px; color: var(--fg-3); border-bottom: 1px solid var(--line); }
+.kv .skel { margin-left: auto; }
+
+/* ===== Schedule (P2): one look for every event (a light wash of its colour and a bar on the left; ours in pink, plans dashed),
+   the how-to as a one-time tip above the grid, the day's to-dos as an open list, Google's state beside the grid ===== */
+.ev, .ev.gcal { background: color-mix(in oklab, var(--ev) 22%, var(--surface)); color: var(--fg); border-left: 3px solid var(--ev); }
+.ev span { color: var(--fg-2); }
+.ev.own, .mev.own { --ev: var(--accent); background: color-mix(in oklab, var(--accent) 22%, var(--surface)); color: var(--fg); border-left: 3px solid var(--accent); font-weight: inherit; }
+.ev.own span, .mev.own time { color: var(--fg-2); }
+.ev.own.plan, .mev.own.plan { background: color-mix(in oklab, var(--accent) 10%, var(--surface)); border-left: 3px dashed color-mix(in oklab, var(--accent) 70%, transparent); }
+.ev b, .ev.own b { font-weight: 650; }
+.tl-tip { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; padding: 6px 6px 6px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; color: var(--fg-2); line-height: 1.5; }
+.tl-tip button { flex: none; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: none; font: inherit; font-weight: 600; color: var(--fg); cursor: pointer; }
+.tl-tip button:hover { background: var(--surface-2); }
+.daytasks-add { margin-top: 0; }
+.daytasks-add b small { margin-left: 6px; }
+.daytasks .tk-add { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--fg-2); cursor: pointer; }
+.daytasks .tk-add:hover { color: var(--fg); }
+.daytasks-list { gap: 0; }
+.daytasks .tkc { background: none; border-radius: 0; padding: 9px 2px; border-bottom: 1px solid var(--line); }
+.daytasks .tkc.draggable:hover { background: color-mix(in oklab, var(--surface-2) 50%, transparent); }
+.gside { display: flex; flex-direction: column; }
+.gside .mini-head { margin-bottom: 0; }
+.gside-ref { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--fg-2); cursor: pointer; }
+.gside-ref:hover { color: var(--fg); }
+.gside-ref[aria-busy="true"] svg { animation: gspin .8s linear infinite; }
+@keyframes gspin { to { transform: rotate(360deg); } }
+.gside-when { font-size: 12px; color: var(--fg-3); margin: -2px 0 6px; }
+.gside-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 2px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; font-size: 13.5px; color: var(--fg); text-align: left; text-decoration: none; cursor: pointer; }
+.gside-row em { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 13px; color: var(--fg-3); }
+.gside-row:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.tl-tip { margin: 0 32px 12px 34px; }
+@media (max-width: 860px) { .tl-tip { margin: 0 var(--s4) var(--s2); } }
+
+/* ===== Diary (P2): the date as a quiet text button, the feeling's question right above its words, a softer page ===== */
+.diary-editor .dp-btn.plain { width: auto; height: 34px; padding: 0 2px; gap: 6px; justify-content: flex-start; background: none; border: 0; border-radius: 8px; box-shadow: none; font-size: 17px; font-weight: 700; letter-spacing: -.02em; color: var(--fg); }
+.diary-editor .dp-btn.plain svg { transform: rotate(90deg); transition: transform .15s; }
+.diary-editor .dp-btn.plain[aria-expanded="true"] svg { transform: rotate(-90deg); }
+.diary-editor .dp-btn.plain:hover, .diary-editor .dp-btn.plain[aria-expanded="true"] { box-shadow: none; color: var(--fg); }
+.diary-editor .dp-btn.plain:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.diary-editor .emo-pick { gap: 8px; }
+.diary-editor .emo-head h3 { font-size: 13px; font-weight: 500; color: var(--fg-3); }
+.diary-wide .ac-paper { background: color-mix(in oklab, var(--ac-surface-sunk) 70%, var(--bg)); }
+.app-error { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 32px; text-align: center; }
+.app-error h1 { font-size: 20px; font-weight: 750; letter-spacing: -.02em; }
+.app-error p { color: var(--fg-2); font-size: 14px; }
+.app-error div { display: flex; gap: 8px; margin-top: 12px; }
+.app-error .st-btn.pri { background: var(--fg); color: var(--bg); border-color: var(--fg); }

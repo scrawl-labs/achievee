@@ -6,6 +6,7 @@ import { todayStr } from "@/lib/clientTime";
 import type { TaskEntry } from "@/lib/taskList";
 import type { EventKind } from "@/lib/nativeEvents";
 import { useEvents } from "./useEvents";
+import GoogleSide from "./GoogleSide";
 import { useTasksRange } from "./useTasksRange";
 import TimeGrid from "./TimeGrid";
 import { useNativeEvents } from "./useNativeEvents";
@@ -76,17 +77,17 @@ function DayTasks({ date, tasks, onToggle, onAdd, drag }: {
   const done = tasks.filter((x) => x.done).length;
   return (
     <section className="daytasks">
-      <div className="mini-head"><b>{t("td.ph")}</b>{tasks.length > 0 && <small>{done}/{tasks.length}</small>}</div>
-      <div className="daytasks-list">
-        {tasks.map((tk) => <TaskChip key={tk.key} task={tk} badge onToggle={onToggle} drag={drag} />)}
-      </div>
-      <div className="daytasks-add">
-        <button type="button" className="tk-add wide" aria-expanded={adding} onClick={() => setAdding(!adding)}><Icon name="plus" size={14} /><span>{t("td.add")}</span></button>
+      <div className="mini-head daytasks-add">
+        <b>{t("td.ph")}{tasks.length > 0 && <small className="num">{done}/{tasks.length}</small>}</b>
+        <button type="button" className="tk-add" aria-expanded={adding} aria-label={t("td.add")} onClick={() => setAdding(!adding)}><Icon name="plus" size={14} /><span>{t("common.add")}</span></button>
         {adding && (
           <EventComposer placeholder={t("td.ph")} when={`${t("td.add")} · ${fmt.monthDay(date)}`} top="100%" align="right"
             onCancel={() => setAdding(false)}
             onSave={async (text) => { const ok = await onAdd(date, text); if (ok) setAdding(false); return ok; }} />
         )}
+      </div>
+      <div className="daytasks-list">
+        {tasks.map((tk) => <TaskChip key={tk.key} task={tk} badge onToggle={onToggle} drag={drag} />)}
       </div>
     </section>
   );
@@ -96,7 +97,7 @@ function DayTasks({ date, tasks, onToggle, onAdd, drag }: {
  * One day (the page title names it). Phones: the week strip, the to-dos as one row of chips, then the grid.
  * Wide screens: the grid, and a side panel with a small month and the to-do list.
  */
-export default function DayView({ date, newKind, onPickDay }: { date: string; newKind?: EventKind; onPickDay?: (d: string) => void }) {
+export default function DayView({ date, newKind, onPickDay, onCalendars }: { date: string; newKind?: EventKind; onPickDay?: (d: string) => void; onCalendars?: () => void }) {
   const wide = useWide();
   const { events, error } = useEvents(date, addDays(date, 1));
   const { byDate, toggle, add } = useTasksRange(date, date);
@@ -109,6 +110,7 @@ export default function DayView({ date, newKind, onPickDay }: { date: string; ne
       <>
         {onPickDay && <MiniMonth date={date} onPick={onPickDay} />}
         <DayTasks date={date} tasks={byDate[date] ?? NO_TASKS} onToggle={toggle} onAdd={add} drag={drag} />
+        <GoogleSide onCalendars={onCalendars} />
       </>
     ) : undefined}
     onCreate={own.create} onRename={own.rename} newKind={newKind} onRemove={own.remove}

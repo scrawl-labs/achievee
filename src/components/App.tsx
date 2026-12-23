@@ -53,7 +53,8 @@ function Main() {
     window.history.replaceState(window.history.state, "", `${u.pathname}${u.search}${u.hash}`);
   }, [fromNote]);
   const [tab, setTab] = useState<Tab>(gret.tab ?? (fromNote ? "diary" : "calendar"));
-  const [calFocus, setCalFocus] = useState(0); // bumped by the schedule's "choose calendars": Settings scrolls to its calendar card and opens the list
+  const [calFocus, setCalFocus] = useState(0);
+  const openCalendars = () => { setCalFocus((n) => n + 1); setTab("settings"); }; // bumped by the schedule's "choose calendars": Settings scrolls to its calendar card and opens the list
   const [sel, setSel] = useState(todayStr());
   const [gmode, setGmode] = useState<GMode>("DAY");
   const ym = sel.slice(0, 7);
@@ -163,7 +164,7 @@ function Main() {
       <main className={`page t-${tab}${tab === "google" ? " sched-page" : ""}`}>
         <header className={`pagehead${tab === "google" ? " sched-head" : ""}`}>
           <h1>{title}</h1>
-          {tab === "google" && <ScheduleBar mode={gmode} setMode={setGmode} onCalendars={() => { setCalFocus((n) => n + 1); setTab("settings"); }} />}
+          {tab === "google" && <ScheduleBar mode={gmode} setMode={setGmode} onCalendars={openCalendars} />}
           <div className="row gap-2">
             <CommandBar go={go} />
             {tab !== "settings" && (
@@ -180,7 +181,7 @@ function Main() {
         {tab === "calendar" && <CalendarView ym={ym} month={month} stats={stats} sel={sel} setSel={setSel} onDiary={() => setTab("diary")} onSchedule={openSchedule} onOpen={setTab} />}
         {tab === "stats" && <StatsView stats={stats} month={month} sel={sel} startDay={startDay} goal={workoutGoal} />}
         {tab === "diary" && <DiaryView ym={ym} sel={sel} setSel={setSel} />}
-        {tab === "google" && <ScheduleView sel={sel} setSel={setSel} mode={gmode} setMode={setGmode} newKind={newKind} />}
+        {tab === "google" && <ScheduleView sel={sel} setSel={setSel} mode={gmode} setMode={setGmode} newKind={newKind} onCalendars={openCalendars} />}
         {tab === "settings" && <SettingsView user={session?.user} currency={currency} onCurrency={changeCurrency} startDay={startDay} onStartDay={changeStartDay} workoutGoal={workoutGoal} onWorkoutGoal={changeGoal} intakeGoals={intakeGoals} onIntakeGoal={changeIntakeGoal} googleReturn={gret.result} calFocus={calFocus} onSignOut={() => { clearPersistedCache(); signOut(); }} onDelete={deleteData} />}
         {tab === "workout" && <WorkoutView sel={sel} setSel={setSel} goal={workoutGoal} onGoal={changeGoal} intakeGoals={intakeGoals} onIntakeGoal={changeIntakeGoal} />}
         {tab === "expense" && <MoneyView sel={sel} setSel={setSel} startDay={startDay} overrides={overrides} onOverride={changeOverride} />}

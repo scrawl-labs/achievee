@@ -31,7 +31,7 @@ export default function EmotionPicker({ value, onChange }: { value: string[]; on
   const full = value.length >= MAX_EMOTIONS;
 
   return (
-    <section className="emo">
+    <section className="emo-pick">
       <div className="emo-head">
         <h3>{t("emo.title")}</h3>
         <small>{t("emo.hint")}</small>

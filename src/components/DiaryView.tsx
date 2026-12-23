@@ -81,7 +81,7 @@ function DayDiary({ ym, sel, setSel }: Props) {
   const today = todayStr();
   const editor = (
     <section className={`panel diary-editor${wide ? "" : " sheet"}`} aria-label={fmt.full(sel)}>
-      {wide ? <DatePicker value={sel} onChange={setSel} marksUrl={(m) => `/api/diary?ym=${m}`} /> : (
+      {wide ? <DatePicker plain value={sel} onChange={setSel} marksUrl={(m) => `/api/diary?ym=${m}`} /> : (
         <div className="sheet-head"><b>{fmt.full(sel)}</b><Button variant="primary" type="button" onClick={async () => { if (!saved) await save(); setWriting(false); }}>{t("diary.done")}</Button></div>
       )}
       <EmotionPicker value={emotions} onChange={(v) => { setEmotions(v); edit(); }} />
