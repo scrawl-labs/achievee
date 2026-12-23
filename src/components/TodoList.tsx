@@ -30,13 +30,8 @@ export default function TodoList({ date, google, label }: { date: string; google
   return (
     <section className="goals todos" aria-label={label}>
       <div className="dp-h">
-        <h4>{label}</h4>
-        {total > 0 && (
-          <span className="dp-ring" title={t("task.count", { done, total })}>
-            <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" /><circle cx="18" cy="18" r="15" className="on" strokeDasharray={`${(done / total) * 94.25} 94.25`} /></svg>
-            <span className="sr-only">{t("task.count", { done, total })}</span><b aria-hidden="true">{done}/{total}</b>
-          </span>
-        )}
+        <h4>{label}{total > 0 && <small className="dp-count num" title={t("task.count", { done, total })}>{done}/{total}</small>}</h4>
+        {draft === null && <Button variant="ghost" className="goal-add" type="button" ref={addBtn} aria-label={t("task.add")} onClick={() => setDraft("")}><Icon name="plus" size={14} />{t("common.add")}</Button>}
       </div>
       {total > 0 && (
         <ul>
@@ -45,11 +40,7 @@ export default function TodoList({ date, google, label }: { date: string; google
           ) : <GoogleTaskRow key={e.key} title={e.text} done={e.done} />)}
         </ul>
       )}
-      {draft !== null ? (
-        <GoalInput initial={draft} allowUnchanged label={t("task.new")} placeholder={t("todo.placeholder")} returnFocus={addBtn} onSubmit={submit} onCancel={() => setDraft(null)} />
-      ) : (
-        <Button variant="ghost" className="goal-add" type="button" ref={addBtn} onClick={() => setDraft("")}><Icon name="plus" size={16} />{t("task.add")}</Button>
-      )}
+      {draft !== null && <GoalInput initial={draft} allowUnchanged label={t("task.new")} placeholder={t("todo.placeholder")} returnFocus={addBtn} onSubmit={submit} onCancel={() => setDraft(null)} />}
       {error && <small className="goal-msg" role="alert">{error === "limit" ? t("todo.limit") : t("goal.failed")}</small>}
     </section>
   );

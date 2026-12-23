@@ -28,7 +28,10 @@ export default function GoalList({ scope, periodStart, label }: Props) {
   };
   return (
     <section className="goals" aria-label={label}>
-      <h4>{label}</h4>
+      <div className="dp-h">
+        <h4>{label}{rows.length > 0 && <small className="dp-count num">{rows.filter((g) => g.done).length}/{rows.length}</small>}</h4>
+        {draft === null && <Button variant="ghost" className="goal-add" type="button" ref={addBtn} aria-label={t("goal.add")} onClick={() => setDraft("")}><Icon name="plus" size={14} />{t("common.add")}</Button>}
+      </div>
       {rows.length > 0 && (
         <ul>
           {rows.map((g) => (
@@ -36,11 +39,7 @@ export default function GoalList({ scope, periodStart, label }: Props) {
           ))}
         </ul>
       )}
-      {draft !== null ? (
-        <GoalInput initial={draft} allowUnchanged label={t("goal.new")} placeholder={t("goal.placeholder")} returnFocus={addBtn} onSubmit={submit} onCancel={() => setDraft(null)} />
-      ) : (
-        <Button variant="ghost" className="goal-add" type="button" ref={addBtn} onClick={() => setDraft("")}><Icon name="plus" size={16} />{t("goal.add")}</Button>
-      )}
+      {draft !== null && <GoalInput initial={draft} allowUnchanged label={t("goal.new")} placeholder={t("goal.placeholder")} returnFocus={addBtn} onSubmit={submit} onCancel={() => setDraft(null)} />}
       {showSoftHint(rows.length) && <small className="muted" role="note">{t("goal.softHint")}</small>}
       {error && <small className="goal-msg" role="alert">{error === "limit" ? t("goal.limit", { n: GOAL_HARD_LIMIT }) : t("goal.failed")}</small>}
     </section>

@@ -11,7 +11,7 @@ type State = "loading" | "off" | "on" | "denied" | "unsupported";
 const supported = () => typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 /** The 9 pm "how did today feel?" reminder for this device. Needs an installed app on iPhone; says so instead of failing silently. */
-export default function ReminderToggle({ variant = "link" }: { variant?: "link" | "btn" }) {
+export default function ReminderToggle({ variant = "link" }: { variant?: "link" | "btn" | "switch" }) {
   const { t, locale } = useI18n();
   const [state, setState] = useState<State>("loading");
 
@@ -53,5 +53,6 @@ export default function ReminderToggle({ variant = "link" }: { variant?: "link" 
       setState("on");
     } catch { /* the toggle simply stays where it was */ }
   };
+  if (variant === "switch") return <button type="button" role="switch" aria-checked={state === "on"} aria-label={state === "on" ? t("rem.turnOff") : t("rem.turnOn")} className="sx-switch" onClick={toggle}><i /></button>;
   return <button type="button" className={variant === "btn" ? "btn" : undefined} onClick={toggle} aria-pressed={state === "on"}>{variant === "btn" ? (state === "on" ? t("rem.turnOffShort") : t("rem.turnOnShort")) : state === "on" ? t("rem.turnOff") : t("rem.turnOn")}</button>;
 }

@@ -23,12 +23,15 @@ const post = (url: string, body: unknown) =>
 type Saved = NonNullable<ReturnType<typeof undoRequest>>;
 type Toast = { n: number; saved: Saved[]; state: "shown" | "undoing" | "undone" | "undoFail" };
 
+/** Opens the quick-log sheet from anywhere (the desktop sidebar's "Log" button). */
+export const openQuickAdd = () => window.dispatchEvent(new Event("qa:open"));
+
 /**
- * Quick log: a floating "Log" button on every tab (the diary keeps Mallow there). Two steps in one sheet:
+ * Quick log: a floating "Log" button on every phone tab (the diary keeps Mallow there; on desktop the sidebar has it). Two steps in one sheet:
  * write a sentence → /api/quick reads it (nothing saved) → "Log these?" with the records → each is saved through
  * its regular endpoint. Then the sheet closes and a toast offers Undo for a few seconds.
  */
-export default function QuickAdd() {
+export default function QuickAdd({ fab = true }: { fab?: boolean }) {
   const { t, fmt } = useI18n();
   const { data: avail } = useApi<{ on: boolean }>("/api/quick");
   const [open, setOpen] = useState(false);
@@ -54,6 +57,12 @@ export default function QuickAdd() {
     const id = window.setTimeout(() => setToast(null), toast.state === "shown" ? TOAST_MS : 2500);
     return () => window.clearTimeout(id);
   }, [toast]);
+
+  useEffect(() => {
+    const show = () => { setErr(""); setOpen(true); };
+    window.addEventListener("qa:open", show);
+    return () => window.removeEventListener("qa:open", show);
+  }, []);
 
   if (!avail?.on) return null;
   const today = todayStr();
@@ -130,11 +139,13 @@ export default function QuickAdd() {
 
   return (
     <>
-      <div className={`qa-fab${open ? " hidden" : ""}${toast ? " lifted" : ""}`}>
-        <button type="button" className="qa-fab-btn" onClick={start} aria-label={t("qa.open")}>
-          <Icon name="edit" size={20} /><span>{t("qa.fab")}</span>
-        </button>
-      </div>
+      {fab && (
+        <div className={`qa-fab${open ? " hidden" : ""}${toast ? " lifted" : ""}`}>
+          <button type="button" className="qa-fab-btn" onClick={start} aria-label={t("qa.open")}>
+            <Icon name="edit" size={20} /><span>{t("qa.fab")}</span>
+          </button>
+        </div>
+      )}
 
       {toast && (
         <div className="qa-toast" role="status">
