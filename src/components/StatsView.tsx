@@ -55,13 +55,17 @@ export default function StatsView({ stats, month, sel, startDay, goal }: { stats
   const { t, fmt } = useI18n();
   const ym = sel.slice(0, 7);
   const g = useApi<Growth>(`/api/growth?ym=${ym}`).data;
+  // money is counted by pay period, the same as the money tab (and the money panel below), not by calendar month:
+  // with pay on the 25th, the month's saving lands on the 25th of the month before
+  const payApi = useApi<{ periods: PeriodMoney[] }>(`/api/trends/money?anchor=${sel}&startDay=${startDay}&n=6`), pay = payApi.data?.periods;
   const [metric, setMetric] = useState<Metric>("todos");
   const [grain, setGrain] = useState<Grain>("day");
-  if (!stats || !month || !g || g.ym !== ym) return <section className="st st-loading" aria-busy="true" />;
+  if (!stats || !month || !g || g.ym !== ym || (!pay && !payApi.error)) return <section className="st st-loading" aria-busy="true" />;
 
   const today = todayStr();
   const last = ym === today.slice(0, 7) ? today : ym < today.slice(0, 7) ? monthEnd(`${ym}-01`) : `${ym}-01`;
-  const cur = g.months[g.months.length - 1], prev = g.months[g.months.length - 2];
+  const cur = { ...g.months[g.months.length - 1] }, prev = g.months[g.months.length - 2] && { ...g.months[g.months.length - 2] };
+  if (pay?.length) { cur.saved = pay[pay.length - 1].saved; if (prev) prev.saved = pay[pay.length - 2]?.saved ?? 0; }
   const empty = SHOWN.every((m) => g.total[m] === 0);
   const tiles = SHOWN.filter((m) => !OPTIONAL.has(m) || g.total[m] > 0);
   const shown = tiles.includes(metric) ? metric : "todos";
