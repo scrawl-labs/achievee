@@ -2,6 +2,7 @@ import type { Locale } from "./i18n";
 
 // The stats dashboard (st). Merged into the main dictionary in i18n.ts.
 const en = {
+  "st.pick": "Pick what to chart",
   "hl.cal": "Days you moved in {m}", "hl.calSub": "Darker means longer", "hl.today": "{k} today", "hl.left": "{v} to go", "hl.full": "Goal reached", "hl.metWeek": "{k} goal met this week", "hl.trend": "{m} over time", "hl.vsLast": "{d} since last reading", "hl.first": "First reading", "hl.add": "Add reading", "hl.weekSub": "Goal {n} a week",
   "st.glance": "{m} at a glance", "st.vsPrev": "Compared with last month", "st.prev": "Last month {v}",
   "st.trend": "{x} over time", "st.g.day": "Day", "st.g.week": "Week", "st.g.month": "Month",
@@ -23,6 +24,7 @@ const en = {
 type K = keyof typeof en;
 
 const ko: Record<K, string> = {
+  "st.pick": "볼 항목 고르기",
   "hl.cal": "{m}에 운동한 날", "hl.calSub": "오래 할수록 진해요", "hl.today": "오늘 {k}", "hl.left": "{v} 남았어요", "hl.full": "목표를 채웠어요", "hl.metWeek": "이번 주 {k} 목표 채운 날", "hl.trend": "{m} 추이", "hl.vsLast": "지난 기록보다 {d}", "hl.first": "첫 기록", "hl.add": "기록 추가", "hl.weekSub": "목표 주 {n}회",
   "st.glance": "{m} 한눈에", "st.vsPrev": "지난달과 비교", "st.prev": "지난달 {v}",
   "st.trend": "{x} 추이", "st.g.day": "일", "st.g.week": "주", "st.g.month": "월",
@@ -43,6 +45,7 @@ const ko: Record<K, string> = {
 };
 
 const ja: Record<K, string> = {
+  "st.pick": "表示する項目",
   "hl.cal": "{m}に運動した日", "hl.calSub": "長いほど濃くなります", "hl.today": "今日の{k}", "hl.left": "あと{v}", "hl.full": "目標達成", "hl.metWeek": "今週{k}の目標を満たした日", "hl.trend": "{m}の推移", "hl.vsLast": "前回より{d}", "hl.first": "初回の記録", "hl.add": "記録を追加", "hl.weekSub": "目標 週{n}回",
   "st.glance": "{m}をひと目で", "st.vsPrev": "先月と比べて", "st.prev": "先月 {v}",
   "st.trend": "{x}の推移", "st.g.day": "日", "st.g.week": "週", "st.g.month": "月",
@@ -63,6 +66,7 @@ const ja: Record<K, string> = {
 };
 
 const es: Record<K, string> = {
+  "st.pick": "Elige qué ver",
   "hl.cal": "Días con ejercicio en {m}", "hl.calSub": "Más oscuro, más tiempo", "hl.today": "{k} hoy", "hl.left": "Faltan {v}", "hl.full": "Objetivo cumplido", "hl.metWeek": "Días con el objetivo de {k} esta semana", "hl.trend": "{m} en el tiempo", "hl.vsLast": "{d} desde la última", "hl.first": "Primera medición", "hl.add": "Añadir medición", "hl.weekSub": "Objetivo {n} por semana",
   "st.glance": "{m} de un vistazo", "st.vsPrev": "Comparado con el mes pasado", "st.prev": "Mes pasado {v}",
   "st.trend": "{x} en el tiempo", "st.g.day": "Día", "st.g.week": "Semana", "st.g.month": "Mes",
@@ -83,6 +87,7 @@ const es: Record<K, string> = {
 };
 
 const zh: Record<K, string> = {
+  "st.pick": "選擇要看的項目",
   "hl.cal": "{m}運動的日子", "hl.calSub": "越久顏色越深", "hl.today": "今天的{k}", "hl.left": "還差{v}", "hl.full": "已達標", "hl.metWeek": "本週{k}達標的日子", "hl.trend": "{m}走勢", "hl.vsLast": "比上次{d}", "hl.first": "第一筆記錄", "hl.add": "新增記錄", "hl.weekSub": "目標每週{n}次",
   "st.glance": "{m}一覽", "st.vsPrev": "與上個月相比", "st.prev": "上個月 {v}",
   "st.trend": "{x}趨勢", "st.g.day": "日", "st.g.week": "週", "st.g.month": "月",

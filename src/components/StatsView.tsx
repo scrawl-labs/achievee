@@ -4,7 +4,7 @@ import type { MonthData, Stats } from "@/lib/types";
 import type { Key } from "@/lib/i18n";
 import { addDays, dow, monthEnd } from "@/lib/dates";
 import { type Growth, type Metric } from "@/lib/growth";
-import { buckets, familyShares, heatLevel, niceScale, rateLevel, topWords, type Bucket, type Grain } from "@/lib/statsDash";
+import { buckets, daysCounted, familyShares, heatLevel, niceScale, rateLevel, topWords, type Bucket, type Grain } from "@/lib/statsDash";
 import { trendAverages, type PeriodMoney } from "@/lib/moneyTrend";
 import type { WorkoutRow } from "@/lib/workout";
 import { weeksBack, workoutTrend } from "@/lib/workoutTrend";
@@ -90,9 +90,9 @@ export default function StatsView({ stats, month, sel, startDay, goal }: { stats
       </div>
       <p className="st-lead">{headline}{miles.length > 0 && " " + miles.join(" ")}</p>
 
-      <div className={`st-kpis num n${tiles.length}`} role="tablist" aria-label={t("st.glance", { m: fmt.month(ym) })}>
+      <div className={`st-kpis num n${tiles.length}`}>
         {tiles.map((m) => (
-          <button type="button" role="tab" aria-selected={m === shown} className={`st-kpi${m === shown ? " on" : ""}`} key={m} onClick={() => setMetric(m)}>
+          <div className="st-kpi static" key={m}>
             <small>{t(`gr.m.${m}` as Key)}</small>
             <b className="st-v">{big(m, cur[m])}</b>
             <span className="st-d">
@@ -100,11 +100,11 @@ export default function StatsView({ stats, month, sel, startDay, goal }: { stats
                 : m === "workouts" && cur.minutes > 0 ? `${hours(cur.minutes)}, ${t("st.prev", { v: value(m, prev?.[m] ?? 0) })}`
                 : t("st.prev", { v: value(m, prev?.[m] ?? 0) })}
             </span>
-          </button>
+          </div>
         ))}
       </div>
 
-      <Trend g={g} metric={shown} grain={grain} setGrain={setGrain} ym={ym} last={last} stats={stats} value={value} />
+      <Trend g={g} metric={shown} metrics={tiles} setMetric={setMetric} grain={grain} setGrain={setGrain} ym={ym} last={last} stats={stats} value={value} />
 
       <div className="st-grid2">
         <Heat month={month} ym={ym} today={today} />
@@ -126,20 +126,21 @@ export default function StatsView({ stats, month, sel, startDay, goal }: { stats
 }
 
 /** The chosen number over time: each day of the month, the last eight weeks, or six months. */
-function Trend({ g, metric, grain, setGrain, ym, last, stats, value }: {
-  g: Growth; metric: Metric; grain: Grain; setGrain: (g: Grain) => void; ym: string; last: string; stats: Stats;
+function Trend({ g, metric, metrics, setMetric, grain, setGrain, ym, last, stats, value }: {
+  g: Growth; metric: Metric; metrics: Metric[]; setMetric: (m: Metric) => void; grain: Grain; setGrain: (g: Grain) => void; ym: string; last: string; stats: Stats;
   value: (m: Metric, n: number) => string;
 }) {
   const { t, fmt, locale } = useI18n();
   const [ref, W] = useWidth();
   const [hover, setHover] = useState<number | null>(null);
   const gid = useId().replace(/:/g, "");
-  const pts: Bucket[] = buckets(g.daily, g.months, metric, grain, ym, last);
+  const pts: Bucket[] = buckets(g.daily, g.months, metric, grain, ym, last, g.since);
   const money = metric === "saved";
   // last month's daily average, as a dashed line on the daily chart
   const prev = g.months[g.months.length - 2];
-  const prevDays = prev ? daysBetween(`${prev.ym}-01`, monthEnd(`${prev.ym}-01`)) + 1 : 0;
-  const avgLine = grain === "day" && prev && prev[metric] > 0 ? prev[metric] / prevDays : null;
+  // counted from the first record, so days before the user started do not pull the average down
+  const prevDays = prev ? daysCounted(prev.ym, daysBetween(`${prev.ym}-01`, monthEnd(`${prev.ym}-01`)) + 1, g.since) : 0;
+  const avgLine = grain === "day" && prev && prev[metric] > 0 && prevDays > 0 ? prev[metric] / prevDays : null;
   const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
   const max = Math.max(...pts.map((p) => p.value), avgLine ?? 0);
   const { top, step } = niceScale(max, 4, !money);
@@ -171,7 +172,14 @@ function Trend({ g, metric, grain, setGrain, ym, last, stats, value }: {
   return (
     <Panel
       className="st-trend"
-      title={t("st.trend", { x: t(`gr.m.${metric}` as Key) })}
+      title={(
+        <span className="st-pick">
+          <select value={metric} onChange={(e) => { setMetric(e.target.value as Metric); setHover(null); }} aria-label={t("st.pick")}>
+            {metrics.map((m) => <option key={m} value={m}>{t("st.trend", { x: t(`gr.m.${m}` as Key) })}</option>)}
+          </select>
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </span>
+      )}
       meta={(
         <div className="st-seg" role="radiogroup" aria-label={t("st.trend", { x: t(`gr.m.${metric}` as Key) })}>
           {GRAINS.map((k) => <button type="button" role="radio" aria-checked={grain === k} className={grain === k ? "on" : ""} key={k} onClick={() => { setGrain(k); setHover(null); }}>{t(`st.g.${k}` as Key)}</button>)}

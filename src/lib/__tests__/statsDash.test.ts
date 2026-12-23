@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeGrowth } from "@/lib/growth";
 import { WORDS } from "@/lib/emotions";
-import { buckets, familyShares, heatLevel, niceScale, rateLevel, topWords } from "@/lib/statsDash";
+import { buckets, daysCounted, familyShares, heatLevel, niceScale, rateLevel, topWords } from "@/lib/statsDash";
 
 const g = computeGrowth({
   todos: ["2026-12-01", "2026-12-01", "2026-12-08", "2026-12-23", "2026-12-30", "2026-11-05"], goals: [], workouts: [], diary: [], savings: [],
@@ -52,5 +52,21 @@ describe("feelings", () => {
   });
   it("ranks the month's words", () => {
     expect(topWords(days, "2026-12", 2)).toEqual([{ id: of("joy"), n: 2 }, expect.objectContaining({ n: 1 })]);
+  });
+});
+
+describe("buckets from the first record", () => {
+  it("leaves out days, weeks and months before the user started", () => {
+    expect(buckets(g.daily, g.months, "todos", "day", "2026-12", "2026-12-23", "2026-12-10")[0].key).toBe("2026-12-10");
+    const w = buckets(g.daily, g.months, "todos", "week", "2026-12", "2026-12-23", "2026-12-10");
+    expect(w[0].key).toBe("2026-12-07");
+    expect(w).toHaveLength(3);
+    expect(buckets(g.daily, g.months, "todos", "month", "2026-12", "2026-12-23", "2026-11-20").map((b) => b.key)).toEqual(["2026-11", "2026-12"]);
+  });
+  it("counts last month's days from the start", () => {
+    expect(daysCounted("2026-11", 30, null)).toBe(30);
+    expect(daysCounted("2026-11", 30, "2026-10-02")).toBe(30);
+    expect(daysCounted("2026-11", 30, "2026-11-21")).toBe(10);
+    expect(daysCounted("2026-11", 30, "2026-12-01")).toBe(0);
   });
 });
