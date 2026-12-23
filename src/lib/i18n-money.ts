@@ -3,7 +3,7 @@ import type { Locale } from "./i18n";
 // The money tab's month check (mc) and saving goals (mg). Merged into the main dictionary in i18n.ts.
 // {ro}: the Korean particle after a goal name (으로/로); the other languages leave it out.
 const en = {
-  "mx.glance": "This month at a glance", "mx.io": "Income and savings", "mx.search": "Search memos", "mx.colDate": "Date", "mx.colWhat": "What", "mx.colCat": "Category", "mx.colAmount": "Amount", "mx.countSum": "{n} items, {m} in all", "mx.moreRows": "{n} more", "mx.noMatch": "No spending matches that.", "mx.none": "Nothing yet", "mx.wasteOf": "Unneeded {m}, {p}% of spending", "mx.daysLeft": "{n} days left this month", "mx.spending": "Spending", "mx.allCats": "All categories", "mx.until": "Showing back to {d}", "mx.noSpend": "No spending yet this month.", "mx.byCat": "By category",
+  "mx.catShow": "Show only {c}", "mx.catClear": "Show all categories", "mx.glance": "This month at a glance", "mx.io": "Income and savings", "mx.search": "Search memos", "mx.colDate": "Date", "mx.colWhat": "What", "mx.colCat": "Category", "mx.colAmount": "Amount", "mx.countSum": "{n} items, {m} in all", "mx.moreRows": "{n} more", "mx.noMatch": "No spending matches that.", "mx.none": "Nothing yet", "mx.wasteOf": "Unneeded {m}, {p}% of spending", "mx.daysLeft": "{n} days left this month", "mx.spending": "Spending", "mx.allCats": "All categories", "mx.until": "Showing back to {d}", "mx.noSpend": "No spending yet this month.", "mx.byCat": "By category",
   "mg.k.activeUnit": "",
   "mc.where": "Where it went", "mc.whereSub": "Out of what came in", "mc.income": "Came in",
   "mg.k.total": "Saved so far", "mg.k.totalSub": "Deposits {a}, investments {b}", "mg.k.month": "Put in for {mo}", "mg.k.looseSub": "{m} under no goal", "mg.k.active": "Goals on the way", "mg.k.activeSub": "Short {a}, mid {b}, long {c}",
@@ -59,7 +59,7 @@ const en = {
 type K = keyof typeof en;
 
 const ko: Record<K, string> = {
-  "mx.glance": "이번 달 한눈에", "mx.io": "수입과 저축", "mx.search": "메모 검색", "mx.colDate": "날짜", "mx.colWhat": "내용", "mx.colCat": "분류", "mx.colAmount": "금액", "mx.countSum": "{n}건, 합계 {m}", "mx.moreRows": "{n}건 더 보기", "mx.noMatch": "찾는 지출이 없어요.", "mx.none": "아직 없어요", "mx.wasteOf": "불필요 {m}, 지출의 {p}%", "mx.daysLeft": "이번 달 {n}일 남았어요", "mx.spending": "지출 내역", "mx.allCats": "전체 분류", "mx.until": "{d}까지 보는 중", "mx.noSpend": "이번 달 지출이 아직 없어요.", "mx.byCat": "분류별",
+  "mx.catShow": "{c}만 보기", "mx.catClear": "전체 분류 보기", "mx.glance": "이번 달 한눈에", "mx.io": "수입과 저축", "mx.search": "메모 검색", "mx.colDate": "날짜", "mx.colWhat": "내용", "mx.colCat": "분류", "mx.colAmount": "금액", "mx.countSum": "{n}건, 합계 {m}", "mx.moreRows": "{n}건 더 보기", "mx.noMatch": "찾는 지출이 없어요.", "mx.none": "아직 없어요", "mx.wasteOf": "불필요 {m}, 지출의 {p}%", "mx.daysLeft": "이번 달 {n}일 남았어요", "mx.spending": "지출 내역", "mx.allCats": "전체 분류", "mx.until": "{d}까지 보는 중", "mx.noSpend": "이번 달 지출이 아직 없어요.", "mx.byCat": "분류별",
   "mg.k.activeUnit": "개",
   "mc.where": "어디로 흘러갔는지", "mc.whereSub": "들어온 돈 기준", "mc.income": "들어온 돈",
   "mg.k.total": "지금까지 모은 돈", "mg.k.totalSub": "예적금 {a}, 투자 {b}", "mg.k.month": "{mo}에 넣은 돈", "mg.k.looseSub": "목표 없이 {m}", "mg.k.active": "모으는 중인 목표", "mg.k.activeSub": "단기 {a}, 중기 {b}, 장기 {c}",
@@ -114,7 +114,7 @@ const ko: Record<K, string> = {
 };
 
 const ja: Record<K, string> = {
-  "mx.glance": "今月のまとめ", "mx.io": "収入と貯蓄", "mx.search": "メモを検索", "mx.colDate": "日付", "mx.colWhat": "内容", "mx.colCat": "分類", "mx.colAmount": "金額", "mx.countSum": "{n}件、合計 {m}", "mx.moreRows": "さらに{n}件", "mx.noMatch": "該当する支出はありません。", "mx.none": "まだありません", "mx.wasteOf": "不要 {m}、支出の{p}%", "mx.daysLeft": "今月あと{n}日", "mx.spending": "支出の記録", "mx.allCats": "すべての分類", "mx.until": "{d}まで表示中", "mx.noSpend": "今月の支出はまだありません。", "mx.byCat": "分類別",
+  "mx.catShow": "{c}だけ表示", "mx.catClear": "すべての分類を表示", "mx.glance": "今月のまとめ", "mx.io": "収入と貯蓄", "mx.search": "メモを検索", "mx.colDate": "日付", "mx.colWhat": "内容", "mx.colCat": "分類", "mx.colAmount": "金額", "mx.countSum": "{n}件、合計 {m}", "mx.moreRows": "さらに{n}件", "mx.noMatch": "該当する支出はありません。", "mx.none": "まだありません", "mx.wasteOf": "不要 {m}、支出の{p}%", "mx.daysLeft": "今月あと{n}日", "mx.spending": "支出の記録", "mx.allCats": "すべての分類", "mx.until": "{d}まで表示中", "mx.noSpend": "今月の支出はまだありません。", "mx.byCat": "分類別",
   "mg.k.activeUnit": "個",
   "mc.where": "お金の行き先", "mc.whereSub": "入ってきたお金を基準に", "mc.income": "入ってきたお金",
   "mg.k.total": "これまでに貯めたお金", "mg.k.totalSub": "預貯金 {a}、投資 {b}", "mg.k.month": "{mo}に入れたお金", "mg.k.looseSub": "目標なし {m}", "mg.k.active": "貯めている目標", "mg.k.activeSub": "短期 {a}、中期 {b}、長期 {c}",
@@ -169,7 +169,7 @@ const ja: Record<K, string> = {
 };
 
 const es: Record<K, string> = {
-  "mx.glance": "Este mes de un vistazo", "mx.io": "Ingresos y ahorro", "mx.search": "Buscar notas", "mx.colDate": "Fecha", "mx.colWhat": "Concepto", "mx.colCat": "Categoría", "mx.colAmount": "Importe", "mx.countSum": "{n} gastos, {m} en total", "mx.moreRows": "{n} más", "mx.noMatch": "Ningún gasto coincide.", "mx.none": "Aún nada", "mx.wasteOf": "Innecesario {m}, {p}% del gasto", "mx.daysLeft": "Quedan {n} días este mes", "mx.spending": "Gastos", "mx.allCats": "Todas las categorías", "mx.until": "Mostrando hasta el {d}", "mx.noSpend": "Aún no hay gastos este mes.", "mx.byCat": "Por categoría",
+  "mx.catShow": "Ver solo {c}", "mx.catClear": "Ver todas las categorías", "mx.glance": "Este mes de un vistazo", "mx.io": "Ingresos y ahorro", "mx.search": "Buscar notas", "mx.colDate": "Fecha", "mx.colWhat": "Concepto", "mx.colCat": "Categoría", "mx.colAmount": "Importe", "mx.countSum": "{n} gastos, {m} en total", "mx.moreRows": "{n} más", "mx.noMatch": "Ningún gasto coincide.", "mx.none": "Aún nada", "mx.wasteOf": "Innecesario {m}, {p}% del gasto", "mx.daysLeft": "Quedan {n} días este mes", "mx.spending": "Gastos", "mx.allCats": "Todas las categorías", "mx.until": "Mostrando hasta el {d}", "mx.noSpend": "Aún no hay gastos este mes.", "mx.byCat": "Por categoría",
   "mg.k.activeUnit": "",
   "mc.where": "A dónde fue", "mc.whereSub": "Sobre lo que entró", "mc.income": "Entró",
   "mg.k.total": "Ahorrado hasta ahora", "mg.k.totalSub": "Depósitos {a}, inversiones {b}", "mg.k.month": "Puesto en {mo}", "mg.k.looseSub": "{m} sin meta", "mg.k.active": "Metas en camino", "mg.k.activeSub": "Corto {a}, medio {b}, largo {c}",
@@ -224,7 +224,7 @@ const es: Record<K, string> = {
 };
 
 const zh: Record<K, string> = {
-  "mx.glance": "本月一覽", "mx.io": "收入與儲蓄", "mx.search": "搜尋備註", "mx.colDate": "日期", "mx.colWhat": "內容", "mx.colCat": "分類", "mx.colAmount": "金額", "mx.countSum": "{n} 筆，共 {m}", "mx.moreRows": "再看 {n} 筆", "mx.noMatch": "沒有符合的支出。", "mx.none": "還沒有", "mx.wasteOf": "非必要 {m}，佔支出 {p}%", "mx.daysLeft": "本月還剩 {n} 天", "mx.spending": "支出明細", "mx.allCats": "全部分類", "mx.until": "顯示到 {d}", "mx.noSpend": "本月還沒有支出。", "mx.byCat": "依分類",
+  "mx.catShow": "只看{c}", "mx.catClear": "看全部分類", "mx.glance": "本月一覽", "mx.io": "收入與儲蓄", "mx.search": "搜尋備註", "mx.colDate": "日期", "mx.colWhat": "內容", "mx.colCat": "分類", "mx.colAmount": "金額", "mx.countSum": "{n} 筆，共 {m}", "mx.moreRows": "再看 {n} 筆", "mx.noMatch": "沒有符合的支出。", "mx.none": "還沒有", "mx.wasteOf": "非必要 {m}，佔支出 {p}%", "mx.daysLeft": "本月還剩 {n} 天", "mx.spending": "支出明細", "mx.allCats": "全部分類", "mx.until": "顯示到 {d}", "mx.noSpend": "本月還沒有支出。", "mx.byCat": "依分類",
   "mg.k.activeUnit": "個",
   "mc.where": "錢流向哪裡", "mc.whereSub": "以收入為基準", "mc.income": "收入",
   "mg.k.total": "至今存下的錢", "mg.k.totalSub": "存款 {a}，投資 {b}", "mg.k.month": "{mo}放入的錢", "mg.k.looseSub": "沒有目標 {m}", "mg.k.active": "正在存的目標", "mg.k.activeSub": "短期 {a}，中期 {b}，長期 {c}",

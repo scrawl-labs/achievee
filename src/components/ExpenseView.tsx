@@ -148,8 +148,16 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
   const incomeTotal = sum(incRows), savedTotal = sum(savRows);
   const left = incomeTotal - total - savedTotal; // income minus spending minus what was set aside
   const shown = rows.filter((r) => filter === "all" || (filter === "waste" ? !r.need : categoryOf(r.category) === filter));
-  const shownTotal = sum(shown);
-  const byCat = CATEGORIES.map((c) => ({ c, v: sum(shown.filter((r) => categoryOf(r.category) === c)) })).filter((x) => x.v).sort((a, b) => b.v - a.v);
+  // the category bars keep every category when one is picked (the picked one stands out); "not needed only" narrows them to that spending
+  const catBase = filter === "waste" ? shown : rows, catTotal = sum(catBase);
+  const byCat = CATEGORIES.map((c) => ({ c, v: sum(catBase.filter((r) => categoryOf(r.category) === c)) })).filter((x) => x.v).sort((a, b) => b.v - a.v);
+  const isCat = filter !== "all" && filter !== "waste";
+  // a bar filters the spending list to its category; the picked bar again clears it. On a phone the list is the other tab, so go there.
+  const pickCat = (c: Category) => {
+    const next = filter === c ? "all" : c;
+    setFilter(next);
+    if (narrow && next !== "all") { setView("list"); requestAnimationFrame(() => document.getElementById("ex-history")?.scrollIntoView({ block: "start", behavior: "smooth" })); }
+  };
   const usedCats = CATEGORIES.map((c) => ({ c, v: sum(rows.filter((r) => categoryOf(r.category) === c)) })).filter((x) => x.v).sort((a, b) => b.v - a.v).map((x) => x.c);
   const chips: [Filter, string][] = [["all", t("exp.all")], ...(wasteSum > 0 ? [["waste", t("exp.wasteOnly")] as [Filter, string]] : []), ...usedCats.map((c) => [c, catName(c)] as [Filter, string])];
   // the list by day, newest first, each day with its total; a week of days first, the rest on request
@@ -283,7 +291,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
   const budgetPanel = <div hidden={off("analysis")} className="mx-budget"><BudgetCard b={budget} today={today} nextPeriod={periodOf(today, startDay, overrides).to} loading={wait(data, expErr)} /></div>;
   const catsPanel = (
       <Panel className="mx-cats" hidden={off("analysis")}
-        title={t("mx.byCat")} meta={<small className="num mx-total">{fmt.money(shownTotal)}</small>}
+        title={t("mx.byCat")} meta={<small className="num mx-total">{fmt.money(catTotal)}</small>}
         bottom={<details className="period">
           <summary>{t("inc.periodEdit")}</summary>
           {[from, to].map((edge) => {
@@ -301,9 +309,11 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
           <small>{t("inc.payHint")}</small>
         </details>}>
         {fail(data, expErr) ? <p className="mx-empty">{t("common.loadFailShort")}</p> : wait(data, expErr) ? <SkelRows n={3} kind="open" /> : byCat.length === 0 ? <p className="mx-empty">{t("mx.noSpend")}</p> : (
-          <div className="hbars">
+          <div className={`hbars mx-pick${isCat ? " picking" : ""}`}>
             {byCat.map(({ c, v }) => (
-              <div className="hbar" key={c}><span>{catName(c)}</span><div><i style={{ width: `${(v / shownTotal) * 100}%`, ["--bar" as string]: BARS[CATEGORIES.indexOf(c)] }} /></div><em className="num">{fmt.money(v)}</em></div>
+              <button type="button" className={`hbar${filter === c ? " on" : ""}`} key={c} aria-pressed={filter === c} title={filter === c ? t("mx.catClear") : t("mx.catShow", { c: catName(c) })} onClick={() => pickCat(c)}>
+                <span>{catName(c)}</span><div><i style={{ width: `${(v / catTotal) * 100}%`, ["--bar" as string]: BARS[CATEGORIES.indexOf(c)] }} /></div><em className="num">{fmt.money(v)}</em>
+              </button>
             ))}
           </div>
         )}
