@@ -51,7 +51,7 @@ export default function CalendarView({ ym, month, stats, sel, setSel, onDiary, o
 
   const isToday = sel === today;
   const kv = (label: string, value: string | null, open: () => void) => (
-    <button type="button" className="kv" onClick={open}><span>{label}</span>{value ? <b>{value}</b> : <em>{t("home.log")}</em>}</button>
+    <button type="button" className="kv" onClick={open}><span>{label}</span>{value ? <b>{value}</b> : <em className="st-btn">{t("home.log")}</em>}</button>
   );
   return (
     <div className="home">
@@ -83,10 +83,9 @@ export default function CalendarView({ ym, month, stats, sel, setSel, onDiary, o
         </div>
       </section>
 
-      {/* the chosen day's side, widest scope first: what is coming, this week, then the day */}
+      {/* the chosen day's side: what is coming, the day's to-dos, this week's goals, then the day's log in a small card */}
       <aside className="hm-side">
         <Upcoming onOpen={onSchedule} />
-        <GoalList key={`week${periodStartOf("week", sel)}`} scope="week" periodStart={periodStartOf("week", sel)} label={t("goal.week")} />
         <div className="hm-sec">
           <TodoList key={`todo${sel}`} date={sel} google={day?.tasks ?? []} label={isToday ? t("todo.today") : t("home.todosOf", { d: fmt.monthDay(sel) })} />
           {!isToday && day && day.eventList.length > 0 && (
@@ -95,6 +94,7 @@ export default function CalendarView({ ym, month, stats, sel, setSel, onDiary, o
             </ul>
           )}
         </div>
+        <GoalList key={`week${periodStartOf("week", sel)}`} scope="week" periodStart={periodStartOf("week", sel)} label={t("goal.week")} />
         <section className="hm-sec hm-log" aria-label={isToday ? t("home.logToday") : t("home.logOf", { d: fmt.monthDay(sel) })}>
           <h4>{isToday ? t("home.logToday") : t("home.logOf", { d: fmt.monthDay(sel) })}</h4>
           {kv(t("cal.spent"), daySpent > 0 ? fmt.money(daySpent) : null, () => onOpen("expense"))}

@@ -1,10 +1,11 @@
 "use client";
-import { Button, Field, Select, Surface } from "@achievee/ui";
+import { Button, Field, Select } from "@achievee/ui";
 import { useState } from "react";
 import { NO_BUDGET, budgetLine, crossed, weekFromMonth, weekOf, type Budget, type BudgetLine, type BudgetLevel } from "@/lib/budget";
 import { addDays } from "@/lib/dates";
 import { useI18n } from "./I18n";
 import { invalidate, useApi } from "./useApi";
+import { Panel } from "./Dash";
 
 type Spend = { date: string; category: string; amount: number };
 const digits = (s: string) => Number(s.replace(/[^\d]/g, "")) || 0;
@@ -43,10 +44,10 @@ export default function BudgetCard({ b, today, nextPeriod }: { b: ReturnType<typ
   const has = b.budget.month > 0 || b.budget.week > 0;
   if (editing || !has) {
     return editing ? <BudgetEditor budget={b.budget} nextPeriod={nextPeriod} onDone={() => { setEditing(false); b.reload(); }} /> : (
-      <Surface className="budget budget-empty">
+      <Panel className="budget budget-empty" title={t("bud.title")}>
         <p>{t("bud.empty")}</p>
         <Button size="sm" onClick={() => setEditing(true)}>{t("bud.set")}</Button>
-      </Surface>
+      </Panel>
     );
   }
   const notYet = b.budget.from && b.budget.from > today;
@@ -64,16 +65,13 @@ export default function BudgetCard({ b, today, nextPeriod }: { b: ReturnType<typ
     </div>
   );
   return (
-    <Surface className="budget">
-      <div className="budget-head">
-        <h4>{t("bud.title")}</h4><small>{t("bud.noFixed")}</small>
-        <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>{t("common.edit")}</Button>
-      </div>
+    <Panel className="budget" title={<>{t("bud.title")}<small>{t("bud.noFixed")}</small></>}
+      meta={<Button size="sm" variant="ghost" onClick={() => setEditing(true)}>{t("common.edit")}</Button>}>
       {line(t("bud.week"), `${fmt.monthDay(b.weekRange.from)} – ${fmt.monthDay(addDays(b.weekRange.to, -1))}`, b.week, true)}
       {line(t("bud.month"), `${fmt.monthDay(b.periodRange.from)} – ${fmt.monthDay(addDays(b.periodRange.to, -1))}`, b.month, false)}
       {/* goals set ahead of time (from the next pay day): say when they begin */}
       {notYet && (!b.week || !b.month) && <p className="muted budget-soon">{t("bud.starts", { d: fmt.monthDay(b.budget.from) })}</p>}
-    </Surface>
+    </Panel>
   );
 }
 
@@ -87,9 +85,8 @@ function BudgetEditor({ budget, nextPeriod, onDone }: { budget: Budget; nextPeri
   const submit = async (b: Budget) => { setBusy(true); const ok = await save(b); setBusy(false); if (ok) onDone(); };
   const froms = [["", t("bud.fromNow")], [nextPeriod, t("bud.fromNext", { d: fmt.monthDay(nextPeriod) })], ...(budget.from && budget.from !== nextPeriod ? [[budget.from, fmt.monthDay(budget.from)]] : [])];
   return (
-    <Surface className="budget">
+    <Panel className="budget" title={<>{t("bud.title")}<small>{t("bud.noFixed")}</small></>}>
       <form className="budget-form" onSubmit={(e) => { e.preventDefault(); if (m > 0 || w > 0) void submit({ month: m, week: w, from }); }}>
-        <div className="budget-head"><h4>{t("bud.title")}</h4><small>{t("bud.noFixed")}</small></div>
         <label><span>{t("bud.monthAmt")}</span><Field inputMode="numeric" value={month} onChange={(e) => setMonth(e.target.value)} placeholder="810,000" autoFocus /></label>
         <label><span>{t("bud.weekAmt")}</span><Field inputMode="numeric" value={week} onChange={(e) => setWeek(e.target.value)} placeholder={m ? fmt.money(weekFromMonth(m)) : "189,000"} />
           {!week && m > 0 && <small className="muted">{t("bud.weekHint", { m: fmt.money(weekFromMonth(m)) })}</small>}</label>
@@ -101,6 +98,6 @@ function BudgetEditor({ budget, nextPeriod, onDone }: { budget: Budget; nextPeri
           <Button type="submit" variant="primary" disabled={busy || (m <= 0 && w <= 0)}>{t("common.save")}</Button>
         </div>
       </form>
-    </Surface>
+    </Panel>
   );
 }

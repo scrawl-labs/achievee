@@ -19,7 +19,7 @@ import WorkoutView from "./WorkoutView";
 import { DEFAULT_GOALS, type IntakeKind } from "@/lib/intake";
 import ScheduleView, { ScheduleBar, type GMode } from "./ScheduleView";
 import CommandBar from "./CommandBar";
-import QuickAdd from "./QuickAdd";
+import QuickAdd, { openQuickAdd } from "./QuickAdd";
 import Icon from "./Icon";
 import { askConfirm, ConfirmHost } from "./Confirm";
 import Logo from "./Logo";
@@ -58,6 +58,7 @@ function Main() {
   const [gmode, setGmode] = useState<GMode>("DAY");
   const ym = sel.slice(0, 7);
   const { data: month, error } = useApi<MonthData>(monthUrl(ym));
+  const { data: quick } = useApi<{ on: boolean }>("/api/quick");
   const settings = useApi<{ monthStartDay: number; startOverrides?: StartOverrides; currency?: string; workoutGoal: number; intakeGoals: Record<IntakeKind, number> }>("/api/settings");
   const startDay = settings.data?.monthStartDay ?? 1;
   const savedCurrency = settings.data?.currency;
@@ -131,7 +132,7 @@ function Main() {
   useEffect(() => { if (tab !== "google") setNewKind("plan"); }, [tab]);
 
   const deleteData = async () => {
-    if (!(await askConfirm({ title: t("account.deleteConfirm") }))) return;
+    if (!(await askConfirm({ title: t("set.deleteTitle"), detail: t("set.deleteDetail"), ack: t("set.deleteAck") }))) return;
     const r = await fetch("/api/account", { method: "DELETE" });
     if (r.ok) { clearPersistedCache(); signOut(); }
   };
@@ -140,6 +141,7 @@ function Main() {
     <div className="shell">
       <aside className="side">
         <div className="brand"><Logo height={24} /></div>
+        {quick?.on && <button type="button" className="side-rec" onClick={openQuickAdd}><Icon name="edit" size={18} /><span>{t("qa.side")}</span></button>}
         <nav className="nav">
           {TABS.map((tb) => (
             <Fragment key={tb.key}>
@@ -183,7 +185,7 @@ function Main() {
         {tab === "workout" && <WorkoutView sel={sel} setSel={setSel} goal={workoutGoal} onGoal={changeGoal} intakeGoals={intakeGoals} onIntakeGoal={changeIntakeGoal} />}
         {tab === "expense" && <MoneyView sel={sel} setSel={setSel} startDay={startDay} overrides={overrides} onOverride={changeOverride} />}
         </div>
-        {tab !== "diary" && <QuickAdd />}
+        <QuickAdd fab={tab !== "diary"} />
       </main>
     </div>
   );

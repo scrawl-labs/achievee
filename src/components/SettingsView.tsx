@@ -1,5 +1,5 @@
 "use client";
-import { Button, Field, Select } from "@achievee/ui";
+import { Field, Select } from "@achievee/ui";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { GOAL_RANGE, type IntakeKind } from "@/lib/intake";
@@ -12,6 +12,8 @@ import ThemeSelect from "./ThemeSelect";
 import ReminderToggle from "./ReminderToggle";
 import GoogleConnectCard from "./GoogleConnectCard";
 import { useGoogleStatus } from "./useGoogleStatus";
+import { Panel } from "./Dash";
+import Icon from "./Icon";
 
 const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
 
@@ -51,79 +53,68 @@ export default function SettingsView({ user, currency, onCurrency, startDay, onS
     if (calFocus > 0 || googleReturn) calRef.current?.scrollIntoView({ block: "start" });
   }, [calFocus, googleReturn]);
 
+  const row = (label: React.ReactNode, help: React.ReactNode, control: React.ReactNode, key?: string) => (
+    <div className="sx-row" key={key}><div><b>{label}</b>{help && <small>{help}</small>}</div>{control}</div>
+  );
+  const chev = <Icon name="right" size={16} />;
+
   return (
-    <div className="settings">
-      <section className="panel set-me">
-        <div className="set-avatar" aria-hidden="true">{user?.image ? <img src={user.image} alt="" referrerPolicy="no-referrer" /> : initial}</div>
-        <div className="set-who">
-          <b>{user?.name || user?.email || ""}</b>
-          {user?.name && user?.email && <small className="muted">{user.email}</small>}
-          {words && words.length > 0 && <small className="muted">{t("set.vocab", { n: words.length })}</small>}
-        </div>
-        <Button type="button" onClick={onSignOut}>{t("account.signOut")}</Button>
-      </section>
+    <div className="settings st sx">
+      <div className="sx-col">
+        <section className="st-panel sx-me">
+          <div className="set-avatar" aria-hidden="true">{user?.image ? <img src={user.image} alt="" referrerPolicy="no-referrer" /> : initial}</div>
+          <div className="set-who">
+            <b>{user?.name || user?.email || ""}</b>
+            {user?.name && user?.email && <small className="muted">{user.email}</small>}
+            {words && words.length > 0 && <small className="muted">{t("set.vocab", { n: words.length })}</small>}
+          </div>
+          <button type="button" className="st-btn" onClick={onSignOut}>{t("account.signOut")}</button>
+        </section>
 
-      <section className="panel">
-        <h3>{t("set.notify")}</h3>
-        <div className="set-row set-stack">
-          <div><b>{t("set.reminder")}</b><small className="muted">{t("set.reminderDesc")}</small></div>
-          <ReminderToggle variant="btn" />
-        </div>
-      </section>
+        <Panel className="sx-card" title={t("set.notify")}>
+          {row(t("set.reminder"), t("set.reminderDesc"), <ReminderToggle variant="switch" />)}
+        </Panel>
 
-      <section className="panel">
-        <h3>{t("set.look")}</h3>
-        <div className="set-row"><b>{t("account.language")}</b><LanguageSelect size="md" className="set-select" /></div>
-        <div className="set-row"><b>{t("theme.label")}</b><ThemeSelect size="md" className="set-select" /></div>
-      </section>
+        <Panel className="sx-card" title={t("set.look")}>
+          {row(t("account.language"), null, <LanguageSelect size="md" className="set-select" />)}
+          {row(t("theme.label"), null, <ThemeSelect size="md" className="set-select" />)}
+        </Panel>
 
-      <section className="panel">
-        <h3>{t("set.goals")}</h3>
-        <div className="set-row">
-          <div><b>{t("set.currency")}</b><small className="muted">{t("set.currencyNote")}</small></div>
-          <Select className="set-select" value={currency} aria-label={t("set.currency")} onChange={(e) => onCurrency(e.target.value as Currency)}>
-            {CURRENCIES.map((c) => <option key={c} value={c}>{names.of(c) ?? c}</option>)}
-          </Select>
-        </div>
-        <div className="set-row">
-          <div><b>{t("set.startDay")}</b><small className="muted">{t("set.startHint")}</small></div>
-          <Select className="set-select" value={startDay} aria-label={t("set.startDay")} onChange={(e) => onStartDay(Number(e.target.value))}>
-            {DAYS.map((d) => <option key={d} value={d}>{t("inc.day", { n: d })}</option>)}
-          </Select>
-        </div>
-        <div className="set-row">
-          <b>{t("set.workoutGoal")}</b>
-          <Select className="set-select" value={workoutGoal} aria-label={t("set.workoutGoal")} onChange={(e) => onWorkoutGoal(Number(e.target.value))}>
-            {[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{t("set.perWeek", { n })}</option>)}
-          </Select>
-        </div>
-        <div className="set-row">
-          <b>{t("set.water")} <small className="muted">(ml)</small></b>
-          <GoalInput key={`w${intakeGoals.water}`} value={intakeGoals.water} range={GOAL_RANGE.water} unit="ml" label={t("set.water")} onSave={(n) => onIntakeGoal("water", n)} />
-        </div>
-        <div className="set-row">
-          <b>{t("set.protein")} <small className="muted">(g)</small></b>
-          <GoalInput key={`p${intakeGoals.protein}`} value={intakeGoals.protein} range={GOAL_RANGE.protein} unit="g" label={t("set.protein")} onSave={(n) => onIntakeGoal("protein", n)} />
-        </div>
-      </section>
+        <section ref={calRef} className="sx-calwrap">
+          <Panel className="sx-card set-cal" title={t("set.calendar")}>
+            <GoogleConnectCard status={google} notice={googleReturn} openList={calFocus > 0} />
+          </Panel>
+        </section>
+      </div>
 
-      <section className="panel set-cal" ref={calRef}>
-        <h3>{t("set.calendar")}</h3>
-        <GoogleConnectCard status={google} notice={googleReturn} openList={calFocus > 0} />
-      </section>
+      <div className="sx-col">
+        <Panel className="sx-card" title={t("set.goals")}>
+          {row(t("set.currency"), t("set.currencyNote"),
+            <Select className="set-select" value={currency} aria-label={t("set.currency")} onChange={(e) => onCurrency(e.target.value as Currency)}>
+              {CURRENCIES.map((c) => <option key={c} value={c}>{names.of(c) ?? c}</option>)}
+            </Select>)}
+          {row(t("set.startDay"), t("set.startHint"),
+            <Select className="set-select" value={startDay} aria-label={t("set.startDay")} onChange={(e) => onStartDay(Number(e.target.value))}>
+              {DAYS.map((d) => <option key={d} value={d}>{t("inc.day", { n: d })}</option>)}
+            </Select>)}
+          {row(t("set.workoutGoal"), null,
+            <Select className="set-select" value={workoutGoal} aria-label={t("set.workoutGoal")} onChange={(e) => onWorkoutGoal(Number(e.target.value))}>
+              {[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{t("set.perWeek", { n })}</option>)}
+            </Select>)}
+          {row(t("set.water"), null, <span className="sx-unit"><GoalInput key={`w${intakeGoals.water}`} value={intakeGoals.water} range={GOAL_RANGE.water} unit="ml" label={t("set.water")} onSave={(n) => onIntakeGoal("water", n)} /><small>ml</small></span>)}
+          {row(t("set.protein"), null, <span className="sx-unit"><GoalInput key={`p${intakeGoals.protein}`} value={intakeGoals.protein} range={GOAL_RANGE.protein} unit="g" label={t("set.protein")} onSave={(n) => onIntakeGoal("protein", n)} /><small>g</small></span>)}
+        </Panel>
 
-      <section className="panel">
-        <h3>{t("set.about")}</h3>
-        <div className="set-links">
-          <Link href="/privacy">{t("legal.privacy")}</Link>
-          <Link href="/terms">{t("legal.terms")}</Link>
-          {contact && <a href={`mailto:${contact}`}>{t("set.contact")}</a>}
-        </div>
-        <div className="set-row set-danger">
-          <div><b>{t("account.delete")}</b><small className="muted">{t("set.deleteDesc")}</small></div>
-          <Button variant="danger" type="button" onClick={onDelete}>{t("account.delete")}</Button>
-        </div>
-      </section>
+        <Panel className="sx-card sx-links" title={t("set.about")}>
+          <Link className="sx-row" href="/privacy"><b>{t("legal.privacy")}</b>{chev}</Link>
+          <Link className="sx-row" href="/terms"><b>{t("legal.terms")}</b>{chev}</Link>
+          {contact && <a className="sx-row" href={`mailto:${contact}`}><b>{t("set.contact")}</b>{chev}</a>}
+        </Panel>
+
+        <Panel className="sx-card sx-danger" title={t("set.danger")}>
+          {row(t("account.delete"), t("set.deleteDesc"), <button type="button" className="st-btn sx-del" onClick={onDelete}>{t("set.deleteBtn")}</button>)}
+        </Panel>
+      </div>
     </div>
   );
 }

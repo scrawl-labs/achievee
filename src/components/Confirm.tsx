@@ -8,7 +8,7 @@ import { useI18n } from "./I18n";
  * "Delete this?" before anything is removed for good. `askConfirm` can be called from anywhere; one <ConfirmHost />
  * (in the app shell) shows the question and resolves the promise: true on Delete, false on Cancel, Escape or a tap outside.
  */
-type Ask = { title: string; detail?: string; ok?: string };
+type Ask = { title: string; detail?: string; ok?: string; ack?: string };
 type Pending = Ask & { resolve: (yes: boolean) => void };
 let show: ((p: Pending) => void) | null = null;
 
@@ -30,7 +30,7 @@ export function ConfirmHost() {
     (back.current as HTMLElement | null)?.focus?.();
   };
   return createPortal(
-    <ConfirmDialog title={p.title} detail={p.detail} note={t("confirm.undo")} cancelLabel={t("common.cancel")} confirmLabel={p.ok ?? t("common.delete")}
+    <ConfirmDialog title={p.title} detail={p.detail} note={p.ack ? undefined : t("confirm.undo")} ack={p.ack} cancelLabel={t("common.cancel")} confirmLabel={p.ok ?? t("common.delete")}
       onCancel={() => close(false)} onConfirm={() => close(true)} />,
     document.body,
   );

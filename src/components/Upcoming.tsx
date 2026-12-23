@@ -33,16 +33,16 @@ export default function Upcoming({ onOpen }: { onOpen: (date: string, mode: "DAY
   const { events, error } = useEvents(today, addDays(today, UPCOMING_DAYS));
   const cap = useRowCap();
   const up = useMemo(() => (events ? selectUpcoming(events, today, nowMinutes(new Date()), UPCOMING_DAYS, cap) : null), [events, today, cap]);
-  const rest = up ? [up.more > 0 && t("g.more", { n: up.more }), up.google > 0 && t("up.google", { n: up.google })].filter(Boolean).join(" · ") : "";
+  const hidden = up ? up.more + up.google : 0; // rows left out: the rest of the own ones, and Google's when there are own ones
 
   return (
     <section className="upcoming" aria-labelledby="up-title">
       <div className="up-head">
         <h4 id="up-title">{t("up.title")}</h4>
-        <Button variant="ghost" className="up-add" type="button" onClick={() => onOpen(today, "DAY", "appointment")}><Icon name="plus" size={14} />{t("up.add")}</Button>
+        <Button variant="ghost" className="up-add" type="button" aria-label={t("up.add")} onClick={() => onOpen(today, "DAY", "appointment")}><Icon name="plus" size={14} />{t("common.add")}</Button>
       </div>
       {error && <p className="error">{t("common.loadFail")}</p>}
-      {up && up.rows.length === 0 && !rest && (
+      {up && up.rows.length === 0 && !hidden && (
         <div className="up-empty">
           <p>{t("up.empty")}</p>
           <small className="muted">{t("up.emptyHint")}</small>
@@ -70,7 +70,9 @@ export default function Upcoming({ onOpen }: { onOpen: (date: string, mode: "DAY
           })}
         </ul>
       )}
-      {rest && <button type="button" className="up-more" onClick={() => onOpen(today, "AGENDA")}>{rest} · {t("up.seeAll")}</button>}
+      {up && hidden > 0 && (
+        <div className="more-line"><button type="button" className="up-more" onClick={() => onOpen(today, "AGENDA")}>{t("up.allN", { n: up.rows.length + hidden })}<Icon name="right" size={12} /></button></div>
+      )}
     </section>
   );
 }

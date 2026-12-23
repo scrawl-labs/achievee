@@ -4,13 +4,13 @@ import { CATEGORIES, type Category, type Key, categoryOf } from "@/lib/i18n";
 import { dow } from "@/lib/dates";
 import { periodOf, periodStart, type StartOverrides } from "@/lib/period";
 import Icon from "./Icon";
-import Summary from "./Summary";
 import { useI18n } from "./I18n";
 import { dayLabel } from "@/lib/dayLabel";
 import { invalidate, useApi } from "./useApi";
 import DatePicker from "./DatePicker";
 import { askConfirm } from "./Confirm";
-import { Button, Chip, ChipRow, DayHeader, Field, IconButton, List, ListRow, Select, Surface, Tabs } from "@achievee/ui";
+import { Button, DayHeader, Field, IconButton, List, ListRow, Select, Tabs } from "@achievee/ui";
+import { Kpi, Panel } from "./Dash";
 import { useWide } from "./useWide";
 import CategoryGlyph from "./CategoryGlyph";
 import BudgetCard, { useBudget } from "./BudgetCard";
@@ -153,7 +153,6 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
   // the list by day, newest first, each day with its total; a week of days first, the rest on request
   const [allDays, setAllDays] = useState(false);
   useEffect(() => { setAllDays(false); }, [from, filter]);
-  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const days: { date: string; rows: Row[] }[] = [];
   for (const r of [...shown].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)) {
     const last = days[days.length - 1];
@@ -164,155 +163,175 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
   const narrow = !useWide(861);
   const [view, setView] = useState<"list" | "analysis">("list");
   const off = (part: "list" | "analysis") => narrow && view !== part;
-  const split = total > 0 && (
-    <Surface className="ex-sum">
-      <small>{t("exp.periodSpent")}</small>
-      <b className="num">{fmt.money(total)}</b>
-      <div className="split" aria-hidden="true"><i style={{ width: `${(needSum / total) * 100}%` }} /><i style={{ width: `${(wasteSum / total) * 100}%` }} /></div>
-      <div className="ex-leg"><span>{t("exp.need")} {fmt.money(needSum)}</span><span>{t("exp.waste")} {fmt.money(wasteSum)} · {Math.round((wasteSum / total) * 100)}%</span></div>
-    </Surface>
+  const today = todayStr();
+  const lastInc = [...incRows].sort((a, b) => b.date.localeCompare(a.date))[0];
+  const daysLeft = today >= from && today < to ? Math.round((Date.parse(to) - Date.parse(today)) / 864e5) : 0;
+  const addBtn = (isOpen: boolean, toggleOpen: () => void, label: string, text = t("common.add"), pri = false) => (
+    <button type="button" className={`st-btn mx-add${pri ? " pri" : ""}${isOpen ? " open" : ""}`} aria-expanded={isOpen} aria-label={isOpen ? t("common.close") : label} onClick={toggleOpen}>
+      <Icon name={isOpen ? "close" : "plus"} size={14} /><span>{isOpen ? t("common.close") : text}</span>
+    </button>
+  );
+  const rowActs = (edit: () => void, remove: () => void) => (
+    <span className="acts">
+      <IconButton label={t("common.edit")} icon={<Icon name="edit" size={16} />} type="button" onClick={edit} />
+      <IconButton label={t("common.delete")} icon={<Icon name="close" size={16} />} type="button" onClick={remove} />
+    </span>
   );
   return (
-    <>
+    <div className="st mx">
       {narrow && <Tabs variant="segment" className="ex-views" value={view} onChange={setView} items={[{ value: "list", label: t("exp.history") }, { value: "analysis", label: t("exp.analysis") }]} />}
-      <div hidden={off("list")}><Summary items={[
-        [t("inc.income"), fmt.money(incomeTotal), () => jump("ex-income")], [t("cal.spent"), fmt.money(total), () => jump("ex-history")],
-        [t("sav.title"), fmt.money(savedTotal), () => jump("ex-savings")], [t("inc.balance"), fmt.money(left)],
-      ]} /></div>
-      <div className="two wide-left ex-layout">
-        <div className="stack-l">
-          <div hidden={off("analysis")} className="ex-budget"><BudgetCard b={budget} today={todayStr()} nextPeriod={periodOf(todayStr(), startDay, overrides).to} /></div>
-          {narrow && view === "analysis" && split}
-          {alert && (
-            <div className={`budget-alert ${alert.level}`} role="status">
-              <span>{alert.level === "over"
-                ? t(alert.scope === "week" ? "bud.alertOverW" : "bud.alertOverM", { m: fmt.money(-alert.line.left) })
-                : t(alert.scope === "week" ? "bud.alertNearW" : "bud.alertNearM", { p: Math.round((alert.line.spent / alert.line.limit) * 100), m: fmt.money(alert.line.left) })}</span>
-              <IconButton size="sm" label={t("common.close")} icon={<Icon name="close" size={14} />} onClick={() => setAlert(null)} />
-            </div>
-          )}
-          <section hidden={off("list")}>
-            <div className={`sechead${open ? "" : " flush"}`}>
-              <h3>{t("exp.new")}</h3>
-              <IconButton variant="soft" className={`add${open ? " open" : ""}`} aria-expanded={open} label={open ? t("common.close") : t("exp.addAria")} icon={<Icon name="plus" />} onClick={() => setOpen(!open)} />
-            </div>
-            {open && (
-              <form className="panel entry" onSubmit={add}>
-                <DatePicker value={sel} onChange={setSel} />
-                <Select value={category} onChange={(e) => setCategory(e.target.value as Category)} aria-label={t("exp.category")}>{CATEGORIES.map((c) => <option key={c} value={c}>{catName(c)}</option>)}</Select>
-                <Select value={need ? "need" : "waste"} onChange={(e) => setNeed(e.target.value === "need")} aria-label={t("exp.needOrNot")}>
-                  <option value="need">{t("exp.needOpt")}</option>
-                  <option value="waste">{t("exp.wasteOpt")}</option>
-                </Select>
-                <Field placeholder={t("exp.amount")} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
-                <Field className="wide" placeholder={t("exp.memo")} value={memo} onChange={(e) => setMemo(e.target.value)} />
-                <Button type="submit" variant="primary">{t("common.add")}</Button>
-              </form>
-            )}
-          </section>
-
-          <section id="ex-history" className="ex-sec" hidden={off("list")}>
-            <div className="sechead"><h3>{t("exp.history")}</h3></div>
-            {!narrow && split}
+      <div className="st-kpis n4">
+        <Kpi label={t("inc.income")} value={fmt.money(incomeTotal)} sub={lastInc ? [fmt.monthDay(lastInc.date), lastInc.memo].filter(Boolean).join(" ") : t("mx.none")} />
+        <div className="st-kpi static">
+          <small>{t("cal.spent")}</small><b className="st-v">{fmt.money(total)}</b>
+          {total > 0 && <div className="split mx-need" aria-hidden="true"><i style={{ width: `${(needSum / total) * 100}%` }} /><i style={{ width: `${(wasteSum / total) * 100}%` }} /></div>}
+          <span className="st-d">{total > 0 ? t("mx.wasteOf", { m: fmt.money(wasteSum), p: Math.round((wasteSum / total) * 100) }) : t("mx.none")}</span>
+        </div>
+        <Kpi label={t("sav.title")} value={fmt.money(savedTotal)} sub={savedTotal > 0 && incomeTotal > 0 ? t("sav.rate", { p: Math.round((savedTotal / incomeTotal) * 100) }) : t("mx.none")} />
+        <Kpi label={t("inc.balance")} value={fmt.money(left)} sub={daysLeft > 0 ? t("mx.daysLeft", { n: daysLeft }) : undefined} />
+      </div>
+      {alert && (
+        <div className={`budget-alert ${alert.level}`} role="status">
+          <span>{alert.level === "over"
+            ? t(alert.scope === "week" ? "bud.alertOverW" : "bud.alertOverM", { m: fmt.money(-alert.line.left) })
+            : t(alert.scope === "week" ? "bud.alertNearW" : "bud.alertNearM", { p: Math.round((alert.line.spent / alert.line.limit) * 100), m: fmt.money(alert.line.left) })}</span>
+          <IconButton size="sm" label={t("common.close")} icon={<Icon name="close" size={14} />} onClick={() => setAlert(null)} />
+        </div>
+      )}
+      <div className="mx-split">
+        <Panel id="ex-history" className="mx-hist" hidden={off("list")}
+          title={<>{t("mx.spending")}{rows.length > 0 && <em className="num">{rows.length}</em>}</>}
+          meta={<div className="mx-acts">
             {rows.length > 0 && (
-              <ChipRow scroll className="ex-chips" role="group" aria-label={t("exp.filter")}>
-                {chips.map(([k, label]) => <Chip key={k} selected={filter === k} onClick={() => setFilter(k)}>{label}</Chip>)}
-              </ChipRow>
+              <Select className="mx-sel" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} aria-label={t("exp.filter")}>
+                {chips.map(([k, label]) => <option key={k} value={k}>{k === "all" ? t("mx.allCats") : label}</option>)}
+              </Select>
             )}
-            <div className="ex-days">
-              {(allDays ? days : days.slice(0, DAYS_SHOWN)).map((d) => (
-                <div key={d.date}>
-                  <DayHeader day={dayLabel(d.date, todayStr(), fmt, { today: t("common.today"), yesterday: t("common.yesterday") })} total={`−${fmt.money(sum(d.rows))}`} />
-                  <List className="ex-card">
-                    {d.rows.map((r) => editId === r.id ? (
-                      <form className="panel entry" key={r.id} onSubmit={saveEdit}>
-                        <DatePicker value={draft.date} onChange={(dd) => setDraft({ ...draft, date: dd })} />
-                        <Select value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as Category })} aria-label={t("exp.category")}>
-                          {CATEGORIES.map((c) => <option key={c} value={c}>{catName(c)}</option>)}
-                        </Select>
-                        <Select value={draft.need ? "need" : "waste"} onChange={(e) => setDraft({ ...draft, need: e.target.value === "need" })} aria-label={t("exp.needOrNot")}>
-                          <option value="need">{t("exp.needOpt")}</option>
-                          <option value="waste">{t("exp.wasteOpt")}</option>
-                        </Select>
-                        <Field placeholder={t("exp.amount")} inputMode="numeric" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} autoFocus />
-                        <Field className="wide" placeholder={t("exp.memo")} value={draft.memo} onChange={(e) => setDraft({ ...draft, memo: e.target.value })} />
-                        <div className="edit-actions">
-                          <Button onClick={() => setEditId(null)}>{t("common.cancel")}</Button>
-                          <Button type="submit" variant="primary">{t("common.save")}</Button>
-                        </div>
-                      </form>
-                    ) : (() => {
-                      const c = categoryOf(r.category);
-                      return (
-                        <ListRow key={r.id} icon={<CategoryGlyph c={c} />} title={r.memo || catName(c)} meta={r.memo ? catName(c) : undefined}
-                          flag={r.need ? undefined : t("exp.waste")} amount={fmt.money(r.amount)}
-                          open={openRow === r.id} onClick={() => setOpenRow(openRow === r.id ? null : r.id)}
-                          actions={<>
-                            <Button variant="ghost" size="sm" onClick={() => toggle(r)}>{r.need ? t("exp.toWaste") : t("exp.toNeed")}</Button>
-                            <IconButton label={t("common.edit")} icon={<Icon name="edit" size={16} />} type="button" onClick={() => startEdit(r)} />
-                            <IconButton label={t("common.delete")} icon={<Icon name="close" size={16} />} type="button" onClick={() => del(r)} />
-                          </>} />
-                      );
-                    })())}
-                  </List>
-                </div>
-              ))}
-            </div>
-            {!allDays && days.length > DAYS_SHOWN && (
-              <Button className="ex-more" onClick={() => setAllDays(true)}>{t("exp.moreDays", { n: days.length - DAYS_SHOWN })}</Button>
-            )}
-          </section>
+            {addBtn(open, () => setOpen(!open), t("exp.addAria"), t("exp.addAria"), true)}
+          </div>}
+          bottom={!allDays && days.length > DAYS_SHOWN ? <>
+            <span>{t("mx.until", { d: fmt.monthDay(days[DAYS_SHOWN - 1].date) })}</span>
+            <button type="button" className="mx-link" onClick={() => setAllDays(true)}>{t("exp.moreDays", { n: days.length - DAYS_SHOWN })}</button>
+          </> : undefined}>
+          {open && (
+            <form className="panel entry mx-form" onSubmit={add}>
+              <DatePicker value={sel} onChange={setSel} />
+              <Select value={category} onChange={(e) => setCategory(e.target.value as Category)} aria-label={t("exp.category")}>{CATEGORIES.map((c) => <option key={c} value={c}>{catName(c)}</option>)}</Select>
+              <Select value={need ? "need" : "waste"} onChange={(e) => setNeed(e.target.value === "need")} aria-label={t("exp.needOrNot")}>
+                <option value="need">{t("exp.needOpt")}</option>
+                <option value="waste">{t("exp.wasteOpt")}</option>
+              </Select>
+              <Field placeholder={t("exp.amount")} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
+              <Field className="wide" placeholder={t("exp.memo")} value={memo} onChange={(e) => setMemo(e.target.value)} />
+              <Button type="submit" variant="primary">{t("common.add")}</Button>
+            </form>
+          )}
+          {rows.length === 0 && !open && <p className="mx-empty">{t("mx.noSpend")}</p>}
+          <div className="ex-days">
+            {(allDays ? days : days.slice(0, DAYS_SHOWN)).map((d) => (
+              <div key={d.date}>
+                <DayHeader day={dayLabel(d.date, today, fmt, { today: t("common.today"), yesterday: t("common.yesterday") })} total={`−${fmt.money(sum(d.rows))}`} />
+                <List className="ex-card">
+                  {d.rows.map((r) => editId === r.id ? (
+                    <form className="panel entry" key={r.id} onSubmit={saveEdit}>
+                      <DatePicker value={draft.date} onChange={(dd) => setDraft({ ...draft, date: dd })} />
+                      <Select value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as Category })} aria-label={t("exp.category")}>
+                        {CATEGORIES.map((c) => <option key={c} value={c}>{catName(c)}</option>)}
+                      </Select>
+                      <Select value={draft.need ? "need" : "waste"} onChange={(e) => setDraft({ ...draft, need: e.target.value === "need" })} aria-label={t("exp.needOrNot")}>
+                        <option value="need">{t("exp.needOpt")}</option>
+                        <option value="waste">{t("exp.wasteOpt")}</option>
+                      </Select>
+                      <Field placeholder={t("exp.amount")} inputMode="numeric" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} autoFocus />
+                      <Field className="wide" placeholder={t("exp.memo")} value={draft.memo} onChange={(e) => setDraft({ ...draft, memo: e.target.value })} />
+                      <div className="edit-actions">
+                        <Button onClick={() => setEditId(null)}>{t("common.cancel")}</Button>
+                        <Button type="submit" variant="primary">{t("common.save")}</Button>
+                      </div>
+                    </form>
+                  ) : (() => {
+                    const c = categoryOf(r.category);
+                    return (
+                      <ListRow key={r.id} icon={<CategoryGlyph c={c} />} title={r.memo || catName(c)} meta={r.memo ? catName(c) : undefined}
+                        flag={r.need ? undefined : t("exp.waste")} amount={fmt.money(r.amount)}
+                        open={openRow === r.id} onClick={() => setOpenRow(openRow === r.id ? null : r.id)}
+                        actions={<>
+                          <Button variant="ghost" size="sm" onClick={() => toggle(r)}>{r.need ? t("exp.toWaste") : t("exp.toNeed")}</Button>
+                          <IconButton label={t("common.edit")} icon={<Icon name="edit" size={16} />} type="button" onClick={() => startEdit(r)} />
+                          <IconButton label={t("common.delete")} icon={<Icon name="close" size={16} />} type="button" onClick={() => del(r)} />
+                        </>} />
+                    );
+                  })())}
+                </List>
+              </div>
+            ))}
+          </div>
+        </Panel>
 
-          <section id="ex-income" className="ex-sec" hidden={off("list")}>
-            <div className={`sechead${iOpen ? "" : " flush"}`}>
-              <h3>{t("inc.income")}</h3>
-              <IconButton variant="soft" className={`add${iOpen ? " open" : ""}`} aria-expanded={iOpen} label={iOpen ? t("common.close") : t("inc.addAria")} icon={<Icon name="plus" />} onClick={() => setIOpen(!iOpen)} />
-            </div>
+        <div className="mx-side">
+          <div hidden={off("analysis")} className="mx-budget"><BudgetCard b={budget} today={today} nextPeriod={periodOf(today, startDay, overrides).to} /></div>
+
+          <Panel className="mx-cats" hidden={off("analysis") || byCat.length === 0 && !narrow}
+            title={t("mx.byCat")} meta={<small className="num mx-total">{fmt.money(shownTotal)}</small>}
+            bottom={<details className="period">
+              <summary>{t("inc.periodEdit")}</summary>
+              {[from, to].map((edge) => {
+                const month = edge.slice(0, 7), day = Number(edge.slice(8)), custom = overrides[month] !== undefined;
+                return (
+                  <div className="period-row" key={month}>
+                    <label htmlFor={`pay-${month}`}>{t("inc.startOf", { m: fmt.monthYear(month) })}</label>
+                    <Select id={`pay-${month}`} value={day} onChange={(e) => { const d = Number(e.target.value); onOverride(month, d === startDay ? null : d); }}>
+                      {DAYS.map((d) => <option key={d} value={d}>{t("inc.day", { n: d })}</option>)}
+                    </Select>
+                    {custom && <Button variant="ghost" type="button" onClick={() => onOverride(month, null)}>{t("inc.payReset", { n: periodStart(month, startDay).slice(8) })}</Button>}
+                  </div>
+                );
+              })}
+              <small>{t("inc.payHint")}</small>
+            </details>}>
+            {byCat.length === 0 ? <p className="mx-empty">{t("mx.noSpend")}</p> : (
+              <div className="hbars">
+                {byCat.map(({ c, v }) => (
+                  <div className="hbar" key={c}><span>{catName(c)}</span><div><i style={{ width: `${(v / shownTotal) * 100}%`, ["--bar" as string]: BARS[CATEGORIES.indexOf(c)] }} /></div><em className="num">{fmt.money(v)}</em></div>
+                ))}
+              </div>
+            )}
+          </Panel>
+
+          <Panel id="ex-income" className="mx-rows" hidden={off("list")} title={t("inc.income")} meta={addBtn(iOpen, () => setIOpen(!iOpen), t("inc.addAria"))}>
             {iOpen && (
-              <form className="panel entry" onSubmit={addInc}>
+              <form className="panel entry mx-form" onSubmit={addInc}>
                 <DatePicker value={sel} onChange={setSel} />
                 <Field placeholder={t("exp.amount")} inputMode="numeric" value={iAmount} onChange={(e) => setIAmount(e.target.value)} autoFocus />
                 <Field className="wide" placeholder={t("exp.memo")} value={iMemo} onChange={(e) => setIMemo(e.target.value)} />
                 <Button type="submit" variant="primary">{t("common.add")}</Button>
               </form>
             )}
-            <div className="list inc-list">
-              {incRows.length === 0 && !iOpen && <p className="muted">{t("inc.empty")}</p>}
-              {incRows.map((r) => iEditId === r.id ? (
-                <form className="panel entry" key={r.id} onSubmit={saveInc}>
-                  <DatePicker value={iDraft.date} onChange={(d) => setIDraft({ ...iDraft, date: d })} />
-                  <Field placeholder={t("exp.amount")} inputMode="numeric" value={iDraft.amount} onChange={(e) => setIDraft({ ...iDraft, amount: e.target.value })} autoFocus />
-                  <Field className="wide" placeholder={t("exp.memo")} value={iDraft.memo} onChange={(e) => setIDraft({ ...iDraft, memo: e.target.value })} />
-                  <div className="edit-actions">
-                    <Button onClick={() => setIEditId(null)}>{t("common.cancel")}</Button>
-                    <Button type="submit" variant="primary">{t("common.save")}</Button>
-                  </div>
-                </form>
-              ) : (
-                <div className="item static erow noChip" key={r.id}>
-                  <div className="emain">
-                    <span className="etop"><b>{fmt.monthDay(r.date)}</b></span>
-                    {r.memo && <span className="ememo">{r.memo}</span>}
-                  </div>
-                  <div className="eside">
-                    <b className="num inc">{fmt.money(r.amount)}</b>
-                    <span className="acts">
-                      <IconButton label={t("common.edit")} icon={<Icon name="edit" size={16} />} type="submit" onClick={() => { setIEditId(r.id); setIDraft({ date: r.date, amount: String(r.amount), memo: r.memo }); }} />
-                      <IconButton label={t("common.delete")} icon={<Icon name="close" size={16} />} type="submit" onClick={() => delInc(r)} />
-                    </span>
-                  </div>
+            {incRows.length === 0 && !iOpen && <p className="mx-empty">{t("inc.empty")}</p>}
+            {incRows.map((r) => iEditId === r.id ? (
+              <form className="panel entry mx-form" key={r.id} onSubmit={saveInc}>
+                <DatePicker value={iDraft.date} onChange={(d) => setIDraft({ ...iDraft, date: d })} />
+                <Field placeholder={t("exp.amount")} inputMode="numeric" value={iDraft.amount} onChange={(e) => setIDraft({ ...iDraft, amount: e.target.value })} autoFocus />
+                <Field className="wide" placeholder={t("exp.memo")} value={iDraft.memo} onChange={(e) => setIDraft({ ...iDraft, memo: e.target.value })} />
+                <div className="edit-actions">
+                  <Button onClick={() => setIEditId(null)}>{t("common.cancel")}</Button>
+                  <Button type="submit" variant="primary">{t("common.save")}</Button>
                 </div>
-              ))}
-            </div>
-          </section>
+              </form>
+            ) : (
+              <div className="mx-row" key={r.id}>
+                <div><b>{r.memo || t("inc.income")}</b><small>{fmt.monthDay(r.date)}</small></div>
+                <b className="num inc">{fmt.money(r.amount)}</b>
+                {rowActs(() => { setIEditId(r.id); setIDraft({ date: r.date, amount: String(r.amount), memo: r.memo }); }, () => delInc(r))}
+              </div>
+            ))}
+          </Panel>
 
-          <section id="ex-savings" className="ex-sec" hidden={off("list")}>
-            <div className={`sechead${sOpen ? "" : " flush"}`}>
-              <h3>{t("sav.title")}{incomeTotal > 0 && savedTotal > 0 && <small className="sav-rate">{t("sav.rate", { p: Math.round((savedTotal / incomeTotal) * 100) })}</small>}</h3>
-              <IconButton variant="soft" className={`add${sOpen ? " open" : ""}`} aria-expanded={sOpen} label={sOpen ? t("common.close") : t("sav.addAria")} icon={<Icon name="plus" />} onClick={() => setSOpen(!sOpen)} />
-            </div>
+          <Panel id="ex-savings" className="mx-rows" hidden={off("list")}
+            title={<>{t("sav.title")}{incomeTotal > 0 && savedTotal > 0 && <small>{t("sav.rate", { p: Math.round((savedTotal / incomeTotal) * 100) })}</small>}</>}
+            meta={addBtn(sOpen, () => setSOpen(!sOpen), t("sav.addAria"))}>
             {sOpen && (
-              <form className="panel entry" onSubmit={addSav}>
+              <form className="panel entry mx-form" onSubmit={addSav}>
                 <DatePicker value={sel} onChange={setSel} />
                 <Select value={sKind} onChange={(e) => setSKind(e.target.value as Sav["kind"])} aria-label={t("sav.kind")}>
                   <option value="saving">{t("sav.saving")}</option>
@@ -324,67 +343,32 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
                 <Button type="submit" variant="primary">{t("common.add")}</Button>
               </form>
             )}
-            <div className="list inc-list">
-              {savRows.length === 0 && !sOpen && <p className="muted">{t("sav.empty")}</p>}
-              {savRows.map((r) => sEditId === r.id ? (
-                <form className="panel entry" key={r.id} onSubmit={saveSav}>
-                  <DatePicker value={sDraft.date} onChange={(d) => setSDraft({ ...sDraft, date: d })} />
-                  <Select value={sDraft.kind} onChange={(e) => setSDraft({ ...sDraft, kind: e.target.value as Sav["kind"] })} aria-label={t("sav.kind")}>
-                    <option value="saving">{t("sav.saving")}</option>
-                    <option value="invest">{t("sav.invest")}</option>
-                  </Select>
-                  <Field placeholder={t("exp.amount")} inputMode="numeric" value={sDraft.amount} onChange={(e) => setSDraft({ ...sDraft, amount: e.target.value })} autoFocus />
-                  {goalSelect(sDraft.goal, (v) => setSDraft({ ...sDraft, goal: v }))}
-                  <Field className="wide" placeholder={t("exp.memo")} value={sDraft.memo} onChange={(e) => setSDraft({ ...sDraft, memo: e.target.value })} />
-                  <div className="edit-actions">
-                    <Button onClick={() => setSEditId(null)}>{t("common.cancel")}</Button>
-                    <Button type="submit" variant="primary">{t("common.save")}</Button>
-                  </div>
-                </form>
-              ) : (
-                <div className="item static erow noChip" key={r.id}>
-                  <div className="emain">
-                    <span className="etop"><b>{fmt.monthDay(r.date)}</b><span className="ecat">{kindName(r.kind)}</span>{goalName(r.goal) && <span className="ecat">{goalName(r.goal)}</span>}</span>
-                    {r.memo && <span className="ememo">{r.memo}</span>}
-                  </div>
-                  <div className="eside">
-                    <b className="num sav">{fmt.money(r.amount)}</b>
-                    <span className="acts">
-                      <IconButton label={t("common.edit")} icon={<Icon name="edit" size={16} />} type="submit" onClick={() => { setSEditId(r.id); setSDraft({ date: r.date, kind: r.kind, amount: String(r.amount), memo: r.memo, goal: r.goal ?? 0 }); }} />
-                      <IconButton label={t("common.delete")} icon={<Icon name="close" size={16} />} type="submit" onClick={() => delSav(r)} />
-                    </span>
-                  </div>
+            {savRows.length === 0 && !sOpen && <p className="mx-empty">{t("sav.empty")}</p>}
+            {savRows.map((r) => sEditId === r.id ? (
+              <form className="panel entry mx-form" key={r.id} onSubmit={saveSav}>
+                <DatePicker value={sDraft.date} onChange={(d) => setSDraft({ ...sDraft, date: d })} />
+                <Select value={sDraft.kind} onChange={(e) => setSDraft({ ...sDraft, kind: e.target.value as Sav["kind"] })} aria-label={t("sav.kind")}>
+                  <option value="saving">{t("sav.saving")}</option>
+                  <option value="invest">{t("sav.invest")}</option>
+                </Select>
+                <Field placeholder={t("exp.amount")} inputMode="numeric" value={sDraft.amount} onChange={(e) => setSDraft({ ...sDraft, amount: e.target.value })} autoFocus />
+                {goalSelect(sDraft.goal, (v) => setSDraft({ ...sDraft, goal: v }))}
+                <Field className="wide" placeholder={t("exp.memo")} value={sDraft.memo} onChange={(e) => setSDraft({ ...sDraft, memo: e.target.value })} />
+                <div className="edit-actions">
+                  <Button onClick={() => setSEditId(null)}>{t("common.cancel")}</Button>
+                  <Button type="submit" variant="primary">{t("common.save")}</Button>
                 </div>
-              ))}
-            </div>
-          </section>
-        </div>
-
-        <section className="panel ex-cats" hidden={off("analysis")}>
-          <h3>{t("exp.category")} {fmt.money(shownTotal)}</h3>
-          <div className="hbars">
-            {byCat.map(({ c, v }) => (
-              <div className="hbar" key={c}><span>{catName(c)}</span><div><i style={{ width: `${(v / shownTotal) * 100}%`, ["--bar" as string]: BARS[CATEGORIES.indexOf(c)] }} /></div><em>{fmt.money(v)}</em></div>
+              </form>
+            ) : (
+              <div className="mx-row" key={r.id}>
+                <div><b>{r.memo || kindName(r.kind)}</b><small>{[fmt.monthDay(r.date), kindName(r.kind), goalName(r.goal)].filter(Boolean).join(", ")}</small></div>
+                <b className="num sav">{fmt.money(r.amount)}</b>
+                {rowActs(() => { setSEditId(r.id); setSDraft({ date: r.date, kind: r.kind, amount: String(r.amount), memo: r.memo, goal: r.goal ?? 0 }); }, () => delSav(r))}
+              </div>
             ))}
-          </div>
-          <details className="period">
-            <summary>{t("inc.periodEdit")}</summary>
-            {[from, to].map((edge) => {
-              const month = edge.slice(0, 7), day = Number(edge.slice(8)), custom = overrides[month] !== undefined;
-              return (
-                <div className="period-row" key={month}>
-                  <label htmlFor={`pay-${month}`}>{t("inc.startOf", { m: fmt.monthYear(month) })}</label>
-                  <Select id={`pay-${month}`} value={day} onChange={(e) => { const d = Number(e.target.value); onOverride(month, d === startDay ? null : d); }}>
-                    {DAYS.map((d) => <option key={d} value={d}>{t("inc.day", { n: d })}</option>)}
-                  </Select>
-                  {custom && <Button variant="ghost" type="button" onClick={() => onOverride(month, null)}>{t("inc.payReset", { n: periodStart(month, startDay).slice(8) })}</Button>}
-                </div>
-              );
-            })}
-            <small>{t("inc.payHint")}</small>
-          </details>
-        </section>
+          </Panel>
+        </div>
       </div>
-    </>
+    </div>
   );
 }
