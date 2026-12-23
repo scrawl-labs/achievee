@@ -2590,3 +2590,11 @@ button.chipday { cursor: pointer; }
 .mx .mx-table tr.edit .panel.entry > * { grid-column: auto; min-width: 0; margin: 0; }
 .mx .mx-table tr.edit .edit-actions { display: flex; gap: 6px; }
 .mx .mx-table tr.edit .edit-actions > * { width: auto; }
+
+/* category bars pick the list's category: the picked bar stays, the rest step back */
+.mx-pick > button.hbar { font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 4px 8px; margin: -4px -8px; border-radius: 8px; cursor: pointer; transition: opacity .15s, background-color .15s; }
+.mx-pick > button.hbar:hover { background: color-mix(in oklab, var(--surface-2) 45%, transparent); }
+.mx-pick > button.hbar:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.mx-pick.picking > button.hbar:not(.on) { opacity: .4; }
+.mx-pick.picking > button.hbar:not(.on):hover { opacity: .75; }
+.mx-pick > button.hbar.on span { color: var(--fg); font-weight: 650; }
