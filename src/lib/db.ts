@@ -1,7 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import { cleanOverrides, type StartOverrides } from "./period";
 import { NO_BUDGET, type Budget } from "./budget";
-import { decrypt, encrypt, EncryptionConfigError } from "./crypto";
+import { decrypt, encrypt, EncryptionConfigError, fingerprint } from "./crypto";
 import { parseHiddenCalendars } from "./calendarSources";
 
 // Diary + expenses live in Postgres (Neon via Vercel Marketplace; sets DATABASE_URL). Rows are keyed by the Google account id.
@@ -74,6 +74,15 @@ async function sql() {
       PRIMARY KEY ("user", ym))`,
     s`CREATE TABLE IF NOT EXISTS accounts (
       provider TEXT NOT NULL, provider_account_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (provider, provider_account_id))`,
+    // the month check's answers ("this is variable", "none this period"), keyed by a fingerprint of the memo, never the memo
+    s`CREATE TABLE IF NOT EXISTS money_note ("user" TEXT NOT NULL, fp TEXT NOT NULL, scope TEXT NOT NULL, PRIMARY KEY ("user", fp, scope))`,
+    // saving goals: short (a trip), mid (a deposit for a lease), long (a home, retirement). The name is encrypted.
+    s`CREATE TABLE IF NOT EXISTS money_goal (
+      id SERIAL PRIMARY KEY, "user" TEXT NOT NULL, name TEXT NOT NULL, tier TEXT NOT NULL, target INTEGER NOT NULL DEFAULT 0, due TEXT NOT NULL DEFAULT '',
+      base_saving INTEGER NOT NULL DEFAULT 0, base_invest INTEGER NOT NULL DEFAULT 0, invest_value INTEGER, done INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+    s`ALTER TABLE saving ADD COLUMN IF NOT EXISTS goal_id INTEGER`,
+    s`ALTER TABLE settings ADD COLUMN IF NOT EXISTS saving_goal INTEGER NOT NULL DEFAULT 0`,
   ]).catch((e) => { _ready = undefined; throw e; });
   await _ready;
   return s;
@@ -133,7 +142,7 @@ export async function deleteUserData(user: string) {
   const s = await sql();
   await s.transaction([
     s`DELETE FROM diary WHERE "user"=${user}`, s`DELETE FROM expense WHERE "user"=${user}`,
-    s`DELETE FROM income WHERE "user"=${user}`, s`DELETE FROM saving WHERE "user"=${user}`, s`DELETE FROM workout WHERE "user"=${user}`, s`DELETE FROM body WHERE "user"=${user}`, s`DELETE FROM intake WHERE "user"=${user}`, s`DELETE FROM settings WHERE "user"=${user}`, s`DELETE FROM weekly_review WHERE "user"=${user}`, s`DELETE FROM goal WHERE "user"=${user}`, s`DELETE FROM todo WHERE "user"=${user}`, s`DELETE FROM native_event WHERE "user"=${user}`, s`DELETE FROM integration WHERE "user"=${user}`, s`DELETE FROM push_sub WHERE "user"=${user}`, s`DELETE FROM monthly_letter WHERE "user"=${user}`,
+    s`DELETE FROM income WHERE "user"=${user}`, s`DELETE FROM saving WHERE "user"=${user}`, s`DELETE FROM workout WHERE "user"=${user}`, s`DELETE FROM body WHERE "user"=${user}`, s`DELETE FROM intake WHERE "user"=${user}`, s`DELETE FROM settings WHERE "user"=${user}`, s`DELETE FROM weekly_review WHERE "user"=${user}`, s`DELETE FROM goal WHERE "user"=${user}`, s`DELETE FROM todo WHERE "user"=${user}`, s`DELETE FROM native_event WHERE "user"=${user}`, s`DELETE FROM integration WHERE "user"=${user}`, s`DELETE FROM push_sub WHERE "user"=${user}`, s`DELETE FROM monthly_letter WHERE "user"=${user}`, s`DELETE FROM money_note WHERE "user"=${user}`, s`DELETE FROM money_goal WHERE "user"=${user}`,
     s`DELETE FROM accounts WHERE user_id=${user}`, s`DELETE FROM users WHERE id=${user}`,
   ]);
 }
@@ -168,6 +177,12 @@ export const expenses = {
     const s = await sql();
     await s`UPDATE expense SET date=${f.date}, category=${f.category}, memo=${encrypt(f.memo)}, amount=${f.amount}, need=${f.need ? 1 : 0}
       WHERE "user"=${user} AND id=${id}`;
+  },
+  /** File the given rows as fixed costs (the month check's "move to fixed"). Only the user's own rows change. */
+  async setFixed(user: string, ids: readonly number[]) {
+    if (!ids.length) return;
+    const s = await sql();
+    await s`UPDATE expense SET category='fixed' WHERE "user"=${user} AND id = ANY(${[...ids]}::int[])`;
   },
   async setNeed(user: string, id: number, need: boolean) {
     const s = await sql();
@@ -212,7 +227,7 @@ import type { IntakeRow, IntakeKind } from "./intake";
 import { TODO_HARD_LIMIT, type TodoCountRow, type TodoCreate, type TodoPatch, type TodoRow } from "./todos";
 import { NATIVE_EVENT_HARD_LIMIT, type EventKind, type NativeEventCreate, type NativeEventPatch, type NativeEventRow } from "./nativeEvents";
 import { GOAL_HARD_LIMIT, type GoalCreate, type GoalPatch, type GoalRow, type GoalScope } from "./goals";
-export type SavingRow = { id: number; date: string; kind: "saving" | "invest"; memo: string; amount: number };
+export type SavingRow = { id: number; date: string; kind: "saving" | "invest"; memo: string; amount: number; goal: number | null };
 
 /** Money set aside: kept apart from expenses so investing a fixed amount is not counted as spending. */
 export const savings = {
@@ -223,17 +238,43 @@ export const savings = {
   },
   async range(user: string, from: string, to: string): Promise<SavingRow[]> {
     const s = await sql();
-    const rows = (await s`SELECT id, date, kind, memo, amount FROM saving
-      WHERE "user"=${user} AND date >= ${from} AND date < ${to} ORDER BY date DESC, id DESC`) as SavingRow[];
-    return rows.map((r) => ({ ...r, memo: decrypt(r.memo) }));
+    const rows = (await s`SELECT id, date, kind, memo, amount, goal_id FROM saving
+      WHERE "user"=${user} AND date >= ${from} AND date < ${to} ORDER BY date DESC, id DESC`) as (Omit<SavingRow, "goal"> & { goal_id: number | null })[];
+    return rows.map(({ goal_id, ...r }) => ({ ...r, memo: decrypt(r.memo), goal: goal_id ?? null }));
   },
-  async add(user: string, date: string, kind: string, memo: string, amount: number) {
+  /** A goal id only counts when it is one of the user's own goals; anything else files the row under no goal. */
+  async ownGoal(user: string, goal: number | null): Promise<number | null> {
+    if (goal === null) return null;
     const s = await sql();
-    await s`INSERT INTO saving ("user", date, kind, memo, amount) VALUES (${user}, ${date}, ${kind}, ${encrypt(memo)}, ${amount})`;
+    const rows = (await s`SELECT id FROM money_goal WHERE "user"=${user} AND id=${goal}`) as { id: number }[];
+    return rows.length ? goal : null;
   },
-  async update(user: string, id: number, f: { date: string; kind: string; memo: string; amount: number }) {
+  async add(user: string, date: string, kind: string, memo: string, amount: number, goal: number | null = null) {
+    const s = await sql(), g = await this.ownGoal(user, goal);
+    await s`INSERT INTO saving ("user", date, kind, memo, amount, goal_id) VALUES (${user}, ${date}, ${kind}, ${encrypt(memo)}, ${amount}, ${g})`;
+  },
+  async update(user: string, id: number, f: { date: string; kind: string; memo: string; amount: number; goal?: number | null }) {
     const s = await sql();
-    await s`UPDATE saving SET date=${f.date}, kind=${f.kind}, memo=${encrypt(f.memo)}, amount=${f.amount} WHERE "user"=${user} AND id=${id}`;
+    if (f.goal === undefined) {
+      await s`UPDATE saving SET date=${f.date}, kind=${f.kind}, memo=${encrypt(f.memo)}, amount=${f.amount} WHERE "user"=${user} AND id=${id}`;
+      return;
+    }
+    const g = await this.ownGoal(user, f.goal);
+    await s`UPDATE saving SET date=${f.date}, kind=${f.kind}, memo=${encrypt(f.memo)}, amount=${f.amount}, goal_id=${g} WHERE "user"=${user} AND id=${id}`;
+  },
+  /**
+   * Per goal (null = no goal): all-time savings and investing put in, plus what went in during [recentFrom, curFrom) and [curFrom, curTo).
+   * Amounts only, no memo.
+   */
+  async goalSums(user: string, recentFrom: string, curFrom: string, curTo: string): Promise<GoalSumRow[]> {
+    const s = await sql();
+    const rows = (await s`SELECT goal_id,
+        COALESCE(SUM(amount) FILTER (WHERE kind = 'saving'), 0)::float8 AS saving,
+        COALESCE(SUM(amount) FILTER (WHERE kind = 'invest'), 0)::float8 AS invest,
+        COALESCE(SUM(amount) FILTER (WHERE date >= ${recentFrom} AND date < ${curFrom}), 0)::float8 AS recent,
+        COALESCE(SUM(amount) FILTER (WHERE date >= ${curFrom} AND date < ${curTo}), 0)::float8 AS current
+      FROM saving WHERE "user"=${user} GROUP BY goal_id`) as { goal_id: number | null; saving: number; invest: number; recent: number; current: number }[];
+    return rows.map((r) => ({ goal: r.goal_id ?? null, saving: Number(r.saving), invest: Number(r.invest), recent: Number(r.recent), current: Number(r.current) }));
   },
   async remove(user: string, id: number) {
     const s = await sql();
@@ -748,3 +789,76 @@ export const letters = {
       ON CONFLICT ("user", ym) DO UPDATE SET locale = EXCLUDED.locale, pages = EXCLUDED.pages, created_at = now()`;
   },
 };
+
+/** The month check's answers. A memo is matched by its fingerprint, so the text itself is never stored here. */
+export const moneyNotes = {
+  /** Fingerprints the user answered for, per scope ("variable", or "skip:<period start>"). */
+  async scopes(user: string, scopes: readonly string[]): Promise<{ fp: string; scope: string }[]> {
+    const s = await sql();
+    return (await s`SELECT fp, scope FROM money_note WHERE "user"=${user} AND scope = ANY(${[...scopes]}::text[])`) as { fp: string; scope: string }[];
+  },
+  async add(user: string, key: string, scope: string) {
+    const s = await sql();
+    await s`INSERT INTO money_note ("user", fp, scope) VALUES (${user}, ${fingerprint(key)}, ${scope}) ON CONFLICT DO NOTHING`;
+  },
+  fp: (key: string) => fingerprint(key),
+};
+
+export type GoalSumRow = { goal: number | null; saving: number; invest: number; recent: number; current: number };
+type MoneyGoalDb = { id: number; name: string; tier: string; target: number; due: string; base_saving: number; base_invest: number; invest_value: number | null; done: number };
+
+export const moneyGoals = {
+  async list(user: string): Promise<MoneyGoalRow[]> {
+    const s = await sql();
+    const rows = (await s`SELECT id, name, tier, target, due, base_saving, base_invest, invest_value, done FROM money_goal WHERE "user"=${user} ORDER BY id`) as MoneyGoalDb[];
+    return rows.map((r) => ({
+      id: r.id, name: decrypt(r.name), tier: r.tier as GoalTier, target: r.target, due: r.due,
+      baseSaving: r.base_saving, baseInvest: r.base_invest, investValue: r.invest_value ?? null, done: !!r.done,
+    }));
+  },
+  async count(user: string): Promise<number> {
+    const s = await sql();
+    const [r] = (await s`SELECT COUNT(*)::int AS n FROM money_goal WHERE "user"=${user}`) as { n: number }[];
+    return Number(r?.n ?? 0);
+  },
+  async add(user: string, g: GoalInput): Promise<number> {
+    const s = await sql();
+    const [r] = (await s`INSERT INTO money_goal ("user", name, tier, target, due, base_saving, base_invest, invest_value)
+      VALUES (${user}, ${encrypt(g.name)}, ${g.tier}, ${g.target}, ${g.due}, ${g.baseSaving}, ${g.baseInvest}, ${g.investValue}) RETURNING id`) as { id: number }[];
+    return r.id;
+  },
+  async update(user: string, id: number, g: GoalInput) {
+    const s = await sql();
+    await s`UPDATE money_goal SET name=${encrypt(g.name)}, tier=${g.tier}, target=${g.target}, due=${g.due}, base_saving=${g.baseSaving},
+      base_invest=${g.baseInvest}, invest_value=${g.investValue} WHERE "user"=${user} AND id=${id}`;
+  },
+  /** The investments' value today, typed in by hand (null: count what was put in). */
+  async setValue(user: string, id: number, value: number | null) {
+    const s = await sql();
+    await s`UPDATE money_goal SET invest_value=${value} WHERE "user"=${user} AND id=${id}`;
+  },
+  async setDone(user: string, id: number, done: boolean) {
+    const s = await sql();
+    await s`UPDATE money_goal SET done=${done ? 1 : 0} WHERE "user"=${user} AND id=${id}`;
+  },
+  /** Removing a goal keeps its savings rows; they just belong to no goal any more. */
+  async remove(user: string, id: number) {
+    const s = await sql();
+    await s.transaction([
+      s`UPDATE saving SET goal_id=NULL WHERE "user"=${user} AND goal_id=${id}`,
+      s`UPDATE settings SET saving_goal=0 WHERE "user"=${user} AND saving_goal=${id}`,
+      s`DELETE FROM money_goal WHERE "user"=${user} AND id=${id}`,
+    ]);
+  },
+  /** The goal new savings go to unless the user picks another (0 = none). Set when a finished goal is carried on to the next. */
+  async defaultGoal(user: string): Promise<number> {
+    const s = await sql();
+    const rows = (await s`SELECT saving_goal FROM settings WHERE "user"=${user}`) as { saving_goal: number }[];
+    return rows[0]?.saving_goal ?? 0;
+  },
+  async setDefaultGoal(user: string, id: number) {
+    const s = await sql();
+    await s`INSERT INTO settings ("user", saving_goal) VALUES (${user}, ${id}) ON CONFLICT ("user") DO UPDATE SET saving_goal = EXCLUDED.saving_goal`;
+  },
+};
+import type { GoalInput, GoalTier, MoneyGoalRow } from "./moneyGoals";

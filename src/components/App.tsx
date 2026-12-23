@@ -13,7 +13,7 @@ import MobileTabBar from "./MobileTabBar";
 import CalendarView from "./CalendarView";
 import StatsView from "./StatsView";
 import DiaryView from "./DiaryView";
-import ExpenseView from "./ExpenseView";
+import MoneyView from "./MoneyView";
 import SettingsView from "./SettingsView";
 import WorkoutView from "./WorkoutView";
 import { DEFAULT_GOALS, type IntakeKind } from "@/lib/intake";
@@ -181,7 +181,7 @@ function Main() {
         {tab === "google" && <ScheduleView sel={sel} setSel={setSel} mode={gmode} setMode={setGmode} newKind={newKind} />}
         {tab === "settings" && <SettingsView user={session?.user} currency={currency} onCurrency={changeCurrency} startDay={startDay} onStartDay={changeStartDay} workoutGoal={workoutGoal} onWorkoutGoal={changeGoal} intakeGoals={intakeGoals} onIntakeGoal={changeIntakeGoal} googleReturn={gret.result} calFocus={calFocus} onSignOut={() => { clearPersistedCache(); signOut(); }} onDelete={deleteData} />}
         {tab === "workout" && <WorkoutView sel={sel} setSel={setSel} goal={workoutGoal} onGoal={changeGoal} intakeGoals={intakeGoals} onIntakeGoal={changeIntakeGoal} />}
-        {tab === "expense" && <ExpenseView sel={sel} setSel={setSel} startDay={startDay} overrides={overrides} onOverride={changeOverride} />}
+        {tab === "expense" && <MoneyView sel={sel} setSel={setSel} startDay={startDay} overrides={overrides} onOverride={changeOverride} />}
         </div>
         {tab !== "diary" && <QuickAdd />}
       </main>

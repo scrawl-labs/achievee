@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
 
 // Diary text and expense memos are encrypted at rest (AES-256-GCM) so a database leak doesn't expose them.
 // ENCRYPTION_KEY: 32 bytes, base64 or hex (`openssl rand -base64 32`). Without it, values are stored as-is (dev only).
@@ -39,4 +39,13 @@ export function decrypt(text: string): string {
   const d = createDecipheriv("aes-256-gcm", k, iv);
   d.setAuthTag(tag);
   return Buffer.concat([d.update(ct), d.final()]).toString("utf8");
+}
+
+/**
+ * A stable stand-in for a short text (a normalized memo) that can be matched on without storing the text:
+ * HMAC-SHA256 under a key derived from ENCRYPTION_KEY, or a plain SHA-256 in dev without one.
+ */
+export function fingerprint(text: string): string {
+  const k = getKey();
+  return (k ? createHmac("sha256", createHmac("sha256", k).update("fingerprint:v1").digest()) : createHash("sha256")).update(text, "utf8").digest("base64url");
 }

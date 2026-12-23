@@ -1,4 +1,5 @@
 import { LAND, type LandKey } from "./i18n-landing";
+import { MONEY, type MoneyKey } from "./i18n-money";
 import { ZH } from "./i18n-zh";
 
 export const LOCALES = ["en", "ko", "ja", "es", "zh"] as const;
@@ -77,7 +78,7 @@ const en = {
 } as const;
 
 type BaseKey = keyof typeof en;
-export type Key = BaseKey | LandKey;
+export type Key = BaseKey | LandKey | MoneyKey;
 type BaseDict = Record<BaseKey, string>;
 type Dict = Record<Key, string>;
 
@@ -253,8 +254,8 @@ const es: BaseDict = {
 };
 
 export const DICT: Record<Locale, Dict> = {
-  en: { ...en, ...LAND.en }, ko: { ...ko, ...LAND.ko }, ja: { ...ja, ...LAND.ja }, es: { ...es, ...LAND.es },
-  zh: { ...(ZH as BaseDict), ...LAND.zh },
+  en: { ...en, ...LAND.en, ...MONEY.en }, ko: { ...ko, ...LAND.ko, ...MONEY.ko }, ja: { ...ja, ...LAND.ja, ...MONEY.ja }, es: { ...es, ...LAND.es, ...MONEY.es },
+  zh: { ...(ZH as BaseDict), ...LAND.zh, ...MONEY.zh },
 };
 
 export const CATEGORIES = ["food", "cafe", "transport", "shopping", "culture", "fixed", "other"] as const;
