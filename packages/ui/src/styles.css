@@ -47,7 +47,9 @@
 .ac-list { background: var(--ac-surface); border-radius: var(--ac-radius-surface); box-shadow: var(--ac-shadow-surface); overflow: hidden; }
 .ac-row { position: relative; display: flex; align-items: center; border-left: 3px solid transparent; }
 .ac-row + .ac-row, .ac-list > * + * { box-shadow: inset 0 1px 0 var(--ac-line); }
-.ac-row--flag { border-left-color: var(--ac-danger); }
+.ac-row__title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ac-row__title b { min-width: 0; }
+.ac-badge { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11.5px; font-weight: 600; font-style: normal; line-height: 1; color: var(--ac-danger); background: color-mix(in oklab, var(--ac-danger) 14%, transparent); }
 .ac-row__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--ac-space-3); padding: 12px var(--ac-space-4) 12px 13px; background: none; border: 0; font: inherit; color: var(--ac-ink); text-align: left; cursor: pointer; }
 .ac-row__icon { flex: none; width: 20px; height: 20px; color: var(--ac-ink-2); display: grid; place-items: center; }
 .ac-row__icon svg { width: 20px; height: 20px; }

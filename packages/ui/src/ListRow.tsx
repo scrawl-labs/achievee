@@ -15,7 +15,7 @@ export type ListRowProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "title"
   icon?: ReactNode;
   title: ReactNode;
   meta?: ReactNode;
-  /** Marked in danger with a word too (불필요): a red edge plus the flag text. */
+  /** A word to mark the row (불필요), shown as a small tinted badge after the title. */
   flag?: ReactNode;
   amount?: ReactNode;
   tone?: "default" | "good";
@@ -30,7 +30,7 @@ export function ListRow({ icon, title, meta, flag, amount, tone = "default", act
     <div className={cx("ac-row", flag != null && flag !== false && "ac-row--flag", open && "ac-row--open")}>
       <button type="button" className={cx("ac-row__main", className)} aria-expanded={actions ? !!open : undefined} {...rest}>
         {icon && <span className="ac-row__icon" aria-hidden="true">{icon}</span>}
-        <span className="ac-row__text"><b>{title}</b>{(meta || flag) && <small>{meta}{flag && <em>{flag}</em>}</small>}</span>
+        <span className="ac-row__text"><span className="ac-row__title"><b>{title}</b>{flag && <em className="ac-badge">{flag}</em>}</span>{meta && <small>{meta}</small>}</span>
         {amount != null && <b className={cx("ac-row__amount", tone === "good" && "ac-row__amount--good")}>{amount}</b>}
       </button>
       {actions && <span className="ac-row__actions">{actions}</span>}
