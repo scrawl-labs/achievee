@@ -12,7 +12,9 @@ import MallowRead from "./MallowRead";
 import { Button, Paper, SaveStatus, Tabs, Tag, TagRow } from "@achievee/ui";
 import { useWide } from "./useWide";
 import { emoLang, wordText } from "@/lib/emotions";
-import { dow, mondayOf } from "@/lib/dates";
+import { addDays, addMonths, dow, monthEnd, mondayOf } from "@/lib/dates";
+import { mainFamily } from "@/lib/emotionWhy";
+import { Flower } from "./EmoFlower";
 import { todayStr } from "@/lib/clientTime";
 
 type Row = { date: string; mood: string | null; body: string; emotions?: string[] };
@@ -20,7 +22,61 @@ const moodOf = (v: string | null) => (Number(v) > 0 ? Number(v) : null);
 
 type Props = { ym: string; sel: string; setSel: (d: string) => void };
 
-function DayDiary({ ym, sel, setSel }: Props) {
+/** Recent entries listed beside the editor on wide screens. */
+const RECENT = 4;
+
+/**
+ * Wide screens, beside the editor: the month as flowers in each day's feeling (tap one to open that day),
+ * then the last few entries with their words and first lines. The text column stays a comfortable width; this fills the rest.
+ */
+function DiarySide({ rows, sel, setSel, onAll }: { rows: readonly Row[]; sel: string; setSel: (d: string) => void; onAll: () => void }) {
+  const { t, fmt, locale } = useI18n();
+  const lang = emoLang(locale);
+  const today = todayStr();
+  // the recent list reaches into last month early in a month
+  const thisYm = today.slice(0, 7), prevYm = addMonths(`${thisYm}-01`, -1).slice(0, 7);
+  const cur = useApi<Row[]>(`/api/diary?ym=${thisYm}`).data, prev = useApi<Row[]>(`/api/diary?ym=${prevYm}`).data;
+  const written = (r: Row) => r.body.trim() !== "" || (r.emotions?.length ?? 0) > 0;
+  const byDay = new Map(rows.filter(written).map((r) => [r.date, r]));
+  const first = `${sel.slice(0, 7)}-01`, last = monthEnd(first);
+  const days: string[] = [];
+  for (let d = first; d <= last; d = addDays(d, 1)) days.push(d);
+  const lead = (dow(first) + 6) % 7; // weeks start on Monday
+  const recent = [...new Map([...(prev ?? []), ...(cur ?? [])].map((r) => [r.date, r])).values()].filter((r) => written(r) && r.date <= today && r.date !== sel)
+    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, RECENT);
+  return (
+    <aside className="diary-side">
+      <section>
+        <div className="ds-head"><h3>{t("diary.monthOf", { m: fmt.monthShort(sel.slice(0, 7)) })}</h3>{byDay.size > 0 && <small>{t("diary.daysWritten", { n: byDay.size })}</small>}</div>
+        <div className="ds-week" aria-hidden="true">{[1, 2, 3, 4, 5, 6, 0].map((w) => <span key={w} className={w === 6 ? "sat" : w === 0 ? "sun" : undefined}>{fmt.weekdayShort(w)}</span>)}</div>
+        <div className="ds-cal">
+          {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} />)}
+          {days.map((d) => {
+            const r = byDay.get(d), fam = r?.emotions?.length ? mainFamily(r.emotions) : null;
+            return (
+              <button key={d} type="button" className={`${d === sel ? "on" : ""}${d > today ? " later" : ""}${r ? " has" : ""}`} aria-pressed={d === sel} aria-label={fmt.full(d)} onClick={() => setSel(d)}>
+                <Flower fam={fam} size={36} /><b>{Number(d.slice(8))}</b>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+      {recent.length > 0 && (
+        <section>
+          <div className="ds-head"><h3>{t("diary.recent")}</h3><button type="button" className="ds-all" onClick={onAll}>{t("diary.seeAll")} ›</button></div>
+          {recent.map((r) => (
+            <button key={r.date} type="button" className="ds-entry" onClick={() => setSel(r.date)}>
+              <span className="ds-top"><b>{fmt.shortDay(r.date)}</b>{(r.emotions ?? []).slice(0, 3).map((id) => <Tag key={id}>{wordText(id, lang)}</Tag>)}</span>
+              {r.body.trim() && <span className="ds-line">{r.body.trim()}</span>}
+            </button>
+          ))}
+        </section>
+      )}
+    </aside>
+  );
+}
+
+function DayDiary({ ym, sel, setSel, onAll }: Props & { onAll: () => void }) {
   const { t, fmt, locale } = useI18n();
   const lang = emoLang(locale);
   const { data, reload } = useApi<Row[]>(`/api/diary?ym=${ym}`);
@@ -96,7 +152,7 @@ function DayDiary({ ym, sel, setSel }: Props) {
   const fab = sel === today && !has && <BoriFab beforeOpen={saved ? undefined : save} onSaved={() => { setSel(todayStr()); void reload(); }} />;
 
   // wide screens: the editor alone; its date picker (with written days marked) is how you move between days
-  if (wide) return <div className="diary-wide">{editor}{fab}</div>;
+  if (wide) return <div className="diary-wide">{editor}<DiarySide rows={data ?? []} sel={sel} setSel={setSel} onAll={onAll} />{fab}</div>;
 
   // phones: the date picker (written days marked), then the chosen day as one card (open it to write); the editor opens over everything
   return (
@@ -132,7 +188,7 @@ export default function DiaryView(props: Props) {
           <Button variant="primary" onClick={() => { props.setSel(today); setMode("week"); }}>{t("wk.write")}</Button>
         </div>
       )}
-      {mode === "day" ? <DayDiary {...props} /> : mode === "week" ? <WeeklyReview sel={props.sel} setSel={props.setSel} /> : mode === "stats" ? <EmotionStats ym={props.ym} onDict={() => setMode("dict")} /> : <EmotionDictionary />}
+      {mode === "day" ? <DayDiary {...props} onAll={() => setMode("stats")} /> : mode === "week" ? <WeeklyReview sel={props.sel} setSel={props.setSel} /> : mode === "stats" ? <EmotionStats ym={props.ym} onDict={() => setMode("dict")} /> : <EmotionDictionary />}
     </>
   );
 }
