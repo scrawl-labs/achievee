@@ -145,7 +145,7 @@ export default function WorkoutView({ sel, setSel, goal, onGoal, intakeGoals, on
             <div className="ex-days" hidden={monthRows.length === 0}>
             {byDay.map(([date, rows]) => (
             <div key={date}>
-            <DayHeader day={dayLabel(date, today, fmt, { today: t("common.today"), yesterday: t("common.yesterday") })} total={dur(rows.reduce((n, r) => n + r.minutes, 0))} />
+            <DayHeader day={dayLabel(date, today, fmt, { today: t("common.today"), yesterday: t("common.yesterday") })} total={rows.length > 1 ? dur(rows.reduce((n, r) => n + r.minutes, 0)) : undefined} />
             <List className="ex-card">
               {rows.map((r) => editId === r.id ? (
                 <form className="panel entry" key={r.id} onSubmit={save}>

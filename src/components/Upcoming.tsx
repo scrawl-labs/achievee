@@ -73,7 +73,7 @@ export default function Upcoming({ onOpen }: { onOpen: (date: string, mode: "DAY
         </ul>
       )}
       {up && hidden > 0 && (
-        <div className="more-line"><button type="button" className="up-more" onClick={() => onOpen(today, "AGENDA")}>{t("up.allN", { n: up.rows.length + hidden })}<Icon name="right" size={12} /></button></div>
+        <div className="more-line"><button type="button" className="up-more" onClick={() => onOpen(today, "AGENDA")}>{t("up.allN", { n: up.rows.length + hidden, w: UPCOMING_DAYS / 7 })}<Icon name="right" size={12} /></button></div>
       )}
     </section>
   );

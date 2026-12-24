@@ -45,14 +45,15 @@ export default function IntakeLog({ sel, goals, onGoal }: { sel: string; goals: 
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   const unit = (k: IntakeKind) => (k === "water" ? "ml" : "g");
+  const sofar = days.filter((d) => d <= sel); // the week up to the chosen day
 
   return (
     <>
       <div className="st-kpis num n4">
+        {/* today's amounts are in the panels below, so the row looks at the week: the daily average so far, and the days the goal was met */}
         {INTAKE_KINDS.map((k) => {
-          const total = dayTotal(rows, sel, k), goal = goals[k];
-          return <Kpi key={k} label={t("hl.today", { k: t(`in.${k}` as Key) })} value={<>{fmtAmount(k, total)}<span>/ {fmtAmount(k, goal)}</span></>}
-            sub={total >= goal ? t("hl.full") : t("hl.left", { v: fmtAmount(k, goal - total) })} />;
+          const avg = Math.round(sofar.reduce((s, d) => s + dayTotal(rows, d, k), 0) / sofar.length / (k === "water" ? 10 : 1)) * (k === "water" ? 10 : 1);
+          return <Kpi key={k} label={t("hl.avgWeek", { k: t(`in.${k}` as Key) })} value={<>{fmtAmount(k, avg)}<span>/ {fmtAmount(k, goals[k])}</span></>} sub={t("hl.avgDays", { n: sofar.length })} />;
         })}
         {INTAKE_KINDS.map((k) => (
           <Kpi key={`w-${k}`} label={t("hl.metWeek", { k: t(`in.${k}` as Key) })} value={<>{daysMet(rows, k, goals[k])}<span>/ 7</span></>} />
@@ -79,7 +80,7 @@ export default function IntakeLog({ sel, goals, onGoal }: { sel: string; goals: 
                   </form>
                 ) : (
                   <div className="row between">
-                    <div className="intake-val num"><strong>{fmtAmount(k, total)}</strong><span> / {fmtAmount(k, goal)}</span></div>
+                    <div className="intake-val num"><strong>{fmtAmount(k, total)}</strong><span> / {fmtAmount(k, goal)}</span><small className={total >= goal ? "met" : ""}>{total >= goal ? t("hl.full") : t("hl.left", { v: fmtAmount(k, goal - total) })}</small></div>
                     <IconButton label={t("common.edit")} icon={<Icon name="edit" size={16} />} type="button" onClick={() => { setEditing(k); setExact(String(total)); }} />
                   </div>
                 )}

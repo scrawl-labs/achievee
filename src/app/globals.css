@@ -63,7 +63,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .nav button:hover { background: var(--surface); color: var(--fg); }
 .nav button.on { background: var(--surface-2); color: var(--fg); font-weight: 600; }
 .account { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: 0 var(--s3); }
-.page { padding: var(--s6) var(--s6) var(--s7); max-width: 1240px; width: 100%; overflow-x: clip; } /* nothing (a burst of confetti on the last column) pushes the screen sideways */
+.page { padding: var(--s6) clamp(var(--s6), 2.5vw, 56px) var(--s7); width: 100%; max-width: 1840px; margin-inline: auto; overflow-x: clip; } /* fills a 1920 screen; past that the page stays this wide, in the middle */ /* nothing (a burst of confetti on the last column) pushes the screen sideways */
 .pagehead { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s5); }
 /* ‹ Today › as one control */
 .datenav { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-s); overflow: hidden; flex: none; }
@@ -1648,7 +1648,9 @@ body:has(.diary-editor.sheet) { overflow: hidden; }
 ul + .goal-input { margin-top: var(--s3); }
 
 /* diary on wide screens: the editor alone, at a width that reads like a page, with room to write */
-.diary-wide { max-width: 760px; }
+.diary-wide { display: grid; grid-template-columns: minmax(0, 800px) minmax(300px, 1fr); gap: 56px; align-items: start; }
+.diary-wide > .diary-editor { min-width: 0; }
+@media (max-width: 1359px) { .diary-wide { grid-template-columns: minmax(0, 800px); } .diary-side { display: none; } } /* room for both only on wide screens */
 .diary-wide .ac-paper { min-height: max(320px, calc(100vh - 380px)); }
 
 /* the numbers at the top of a page: each on its own soft tile (no border, no shadow), so the totals read as one block apart from
@@ -2536,9 +2538,9 @@ button.chipday { cursor: pointer; }
 /* ===== Money log on wide screens (P3): the month's summaries in one row, then the spending as a table across the page ===== */
 .ac-badge { color: var(--sun); background: color-mix(in oklab, var(--sun) 14%, transparent); }
 .mx-sec { margin: 8px 0 10px; font-size: 13px; font-weight: 700; color: var(--fg-2); letter-spacing: 0; }
-.mx-sum3 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, 0.95fr); gap: 12px; align-items: stretch; margin-bottom: 12px; }
+.mx-sum3 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, 0.95fr); gap: 12px; align-items: start; margin-bottom: 12px; } /* a long income list does not stretch the other two into empty boxes */
 .mx-sum3 > * { min-width: 0; }
-.mx-sum3 > .mx-budget, .mx-sum3 > .mx-budget > .st-panel { height: 100%; }
+
 .mx-sum3 > .st-panel, .mx-sum3 > .mx-budget > .st-panel { margin: 0; }
 .mx-io > .st-pb { padding: 4px 20px 14px; display: flex; flex-direction: column; gap: 10px; }
 .mx-io section > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
@@ -2598,3 +2600,39 @@ button.chipday { cursor: pointer; }
 .mx-pick.picking > button.hbar:not(.on) { opacity: .4; }
 .mx-pick.picking > button.hbar:not(.on):hover { opacity: .75; }
 .mx-pick > button.hbar.on span { color: var(--fg); font-weight: 650; }
+.intake-val small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--fg-3); }
+.intake-val small.met { color: var(--good); }
+
+/* wide screens: the home flowers grow with their cells instead of floating small in them */
+@media (min-width: 1400px) {
+  .home { grid-template-columns: minmax(0, 1fr) 380px; gap: 56px; }
+  .hm-cell { container-type: inline-size; }
+  .hm-cell .stamp { width: clamp(60px, 48cqi, 84px); height: clamp(60px, 48cqi, 84px); }
+}
+
+/* ===== Diary on wide screens: the month in flowers and the last entries, beside the editor ===== */
+.diary-side { display: flex; flex-direction: column; gap: 36px; min-width: 0; padding-top: 4px; }
+.ds-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.ds-head h3 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: var(--fg); }
+.ds-head small { font-size: 13px; font-weight: 600; color: var(--fg-3); }
+.ds-all { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--fg-2); cursor: pointer; }
+.ds-all:hover { color: var(--fg); }
+.ds-week, .ds-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.ds-week span { text-align: center; font-size: 12px; font-weight: 600; color: var(--fg-3); padding-bottom: 8px; }
+.ds-week .sat { color: #5b8def; } .ds-week .sun { color: #e5484d; }
+.ds-cal { row-gap: 4px; }
+.ds-cal button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; border: 0; border-radius: 12px; background: none; font: inherit; color: var(--fg-3); cursor: pointer; }
+.ds-cal button b { width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%; font-size: 12px; font-weight: 600; }
+.ds-cal button.has b { color: var(--fg); font-weight: 700; }
+.ds-cal button.later { color: color-mix(in oklab, var(--fg-3) 60%, var(--bg)); }
+.ds-cal button.later .emo-fl { opacity: .5; }
+.ds-cal button:hover .emo-fl { transform: scale(1.08); }
+.ds-cal .emo-fl { transition: transform .2s; }
+.ds-cal button.on { background: color-mix(in oklab, var(--accent) 10%, transparent); }
+.ds-cal button.on b { background: var(--fg); color: var(--bg); }
+.ds-cal button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ds-entry { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 14px 0; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; text-align: left; color: var(--fg); cursor: pointer; }
+.ds-entry:hover .ds-line { color: var(--fg); }
+.ds-top { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.ds-top b { font-size: 13px; font-weight: 700; margin-right: 4px; }
+.ds-line { font-size: 14px; line-height: 1.6; color: var(--fg-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
