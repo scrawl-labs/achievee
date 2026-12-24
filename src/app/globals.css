@@ -2223,10 +2223,16 @@ button.chipday { cursor: pointer; }
 .st-dl i { width: 9px; height: 9px; border-radius: 2px; }
 .st-dl span { color: var(--fg-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-dl b { font-weight: 650; text-align: right; } .st-dl em { font-style: normal; text-align: right; color: var(--fg-3); font-size: 12px; }
-.st-cloud { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; align-content: center; gap: 8px 18px; padding: 12px 4px; min-height: 180px; }
-.st-word { font-weight: 700; letter-spacing: -.02em; line-height: 1.2; color: var(--tone-ink); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .st-word { color: var(--tone); } }
-:root[data-theme="dark"] .st-word { color: var(--tone); }
+/* frequent words: a ranked list that fills the panel beside it */
+.st-rank { flex: 1; list-style: none; margin: 0; padding: 4px 0 0; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; }
+.st-rank li { display: grid; grid-template-columns: 22px minmax(84px, 9em) minmax(0, 1fr) 44px; align-items: center; gap: 12px; padding: 6px 0; font-size: 14px; }
+.st-rk { color: var(--fg-3); font-size: 12px; font-weight: 600; text-align: right; }
+.st-rw { color: var(--fg-2); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-rank li.lead .st-rw { color: var(--fg); font-weight: 700; }
+.st-rb { height: 8px; border-radius: 4px; background: color-mix(in oklab, var(--fg-3) 14%, transparent); overflow: hidden; }
+.st-rb i { display: block; height: 100%; border-radius: 4px; background: var(--tone); }
+.st-rank li:not(.lead) .st-rb i { opacity: .7; }
+.st-rank b { font-size: 13px; font-weight: 700; color: var(--fg-2); text-align: right; }
 .st-ins { display: grid; gap: 18px; }
 .st-in p { margin: 0 0 8px; font-size: 13px; color: var(--fg); font-weight: 600; }
 .st-in .r { display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr) 40px; gap: 10px; align-items: center; margin-top: 5px; font-size: 12px; color: var(--fg-3); }
