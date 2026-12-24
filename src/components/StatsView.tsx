@@ -424,7 +424,7 @@ function Feelings({ ym }: { ym: string }) {
   );
 }
 
-/** The month's ten most picked words, bigger for more picks, in their feeling's colour. */
+/** The month's ten most picked words, ranked, each with a bar in its feeling's colour. */
 function Words({ ym }: { ym: string }) {
   const { t, locale } = useI18n();
   const lang = emoLang(locale);
@@ -432,18 +432,19 @@ function Words({ ym }: { ym: string }) {
   if (!data) return null;
   const top = topWords(data, ym, 10);
   if (top.length === 0) return null;
-  const max = top[0].n, min = top[top.length - 1].n;
-  // the most picked in the middle, the rest alternating out to the sides
-  const placed: typeof top = [];
-  top.forEach((w, i) => (i % 2 ? placed.push(w) : placed.unshift(w)));
+  const max = top[0].n;
   return (
     <Panel title={t("st.words")} meta={<small>{t("st.top", { n: top.length })}</small>}>
-      <div className="st-cloud">
-        {placed.map((w) => {
-          const k = max === min ? 1 : (w.n - min) / (max - min);
-          return <span key={w.id} className="st-word" title={`${w.n}`} style={{ fontSize: Math.round(15 + k * 15), ...css(tone(wordById(w.id)?.family)) }}>{wordText(w.id, lang)}</span>;
-        })}
-      </div>
+      <ol className="st-rank num">
+        {top.map((w, i) => (
+          <li key={w.id} className={i < 3 ? "lead" : undefined} style={css(tone(wordById(w.id)?.family))}>
+            <span className="st-rk">{i + 1}</span>
+            <span className="st-rw">{wordText(w.id, lang)}</span>
+            <span className="st-rb"><i style={{ width: `${(w.n / max) * 100}%` }} /></span>
+            <b>{t("st.times", { n: w.n })}</b>
+          </li>
+        ))}
+      </ol>
     </Panel>
   );
 }
