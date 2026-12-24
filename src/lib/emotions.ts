@@ -490,6 +490,8 @@ export const familyById = (id: string) => FAMILIES.find((f) => f.id === id);
 export const wordsOfFamily = (family: string) => WORDS.filter((w) => w.family === family);
 /** The word's display text in the given language (falls back to the id for unknown/removed words). */
 export const wordText = (id: string, lang: EmoLang) => byId.get(id)?.[lang][0] ?? id;
+/** Drops ids that are not words of the vocabulary (a family id, a typo, stray data), so no screen shows a raw id. */
+export const knownIds = (ids: readonly string[]): string[] => ids.filter((i) => WORD_IDS.has(i));
 /** Keep only known ids, unique, at most MAX_EMOTIONS. */
 /**
  * Adds new emotion words to a day that may already have some: the day's own words stay first, new ones fill the
