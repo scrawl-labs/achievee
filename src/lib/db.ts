@@ -3,6 +3,7 @@ import { cleanOverrides, type StartOverrides } from "./period";
 import { NO_BUDGET, type Budget } from "./budget";
 import { decrypt, encrypt, EncryptionConfigError, fingerprint } from "./crypto";
 import { parseHiddenCalendars } from "./calendarSources";
+import { knownIds } from "./emotions";
 
 // Diary + expenses live in Postgres (Neon via Vercel Marketplace; sets DATABASE_URL). Rows are keyed by the Google account id.
 let _sql: ReturnType<typeof neon> | undefined;
@@ -93,7 +94,8 @@ const bounds = (ym: string) => [`${ym}-01`, `${ym}-31`] as const;
 export type DiaryRow = { date: string; mood: string | null; body: string; emotions: string[] };
 type DiaryDb = { date: string; mood: string | null; body: string; emotions: string };
 /** emotion word ids, stored as one encrypted comma-separated string */
-const splitIds = (v: string) => decrypt(v ?? "").split(",").filter(Boolean);
+// only words the app knows: anything else stored there would show up on screen as a raw id
+const splitIds = (v: string) => knownIds(decrypt(v ?? "").split(",").filter(Boolean));
 export type ExpenseRow = { id: number; date: string; category: string; memo: string; amount: number; need: number };
 
 export const diary = {
