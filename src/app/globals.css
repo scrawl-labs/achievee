@@ -2549,12 +2549,13 @@ button.chipday { cursor: pointer; }
 
 .mx-sum3 > .st-panel, .mx-sum3 > .mx-budget > .st-panel { margin: 0; }
 .mx-io > .st-pb { padding: 4px 20px 14px; display: flex; flex-direction: column; gap: 10px; }
-.mx-io section > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
+.mx-io section > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding-bottom: 10px; } /* air between the add button and the line under it */
+.mx-io section + section { margin-top: 8px; }
 .mx-io h4 { margin: 0; font-size: 12px; font-weight: 650; color: var(--fg-3); display: flex; align-items: baseline; gap: 6px; }
 .mx-io h4 small { font-size: 12px; font-weight: 500; }
 .mx-io .mx-row { padding: 9px 0; border-top: 1px solid var(--line); }
 .mx-io .mx-row + .mx-row { border-top: 1px solid var(--line); }
-.mx-io .mx-empty { padding: 8px 0 0; border-top: 1px solid var(--line); font-size: 12px; }
+.mx-io .mx-empty { padding: 10px 0 2px; border-top: 1px solid var(--line); font-size: 12px; }
 .mx-io .mx-form { padding: 12px 0; border-bottom: 0; border-top: 1px solid var(--line); }
 .mx-io .mx-row .acts { background: var(--st-panel); }
 .mx-search { display: inline-flex; align-items: center; gap: 6px; height: 34px; width: 190px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--fg-3); }
