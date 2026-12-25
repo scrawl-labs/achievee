@@ -250,7 +250,7 @@ function Heat({ month, ym, today }: { month: MonthData; ym: string; today: strin
   const dates: string[] = [];
   for (let d = first; d <= end; d = addDays(d, 1)) dates.push(d);
   return (
-    <Panel title={t("st.days")} meta={<small>{t("st.daysSub")}</small>}>
+    <Panel title={t("st.days")} meta={<small>{t("st.wdSub")}</small>}>
       <div className="st-cal num">
         {MON_FIRST.map((d) => <span className="wd" key={d}>{fmt.weekdayShort(d)}</span>)}
         {Array.from({ length: lead }, (_, i) => <span key={`x${i}`} />)}
