@@ -1958,9 +1958,11 @@ button.chipday { cursor: pointer; }
 .emo-g-note { margin-top: 6px; font-size: 14px; line-height: 1.55; color: var(--fg-2); }
 .emo-e { scroll-margin-top: 80px; }
 .emo-e > button, .emo-r > button { display: block; width: 100%; padding: 14px 0 2px; text-align: left; color: inherit; }
-.emo-e-d { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12.5px; color: var(--fg-3); }
-.emo-e-d b { font-weight: 600; margin-right: 4px; }
-.emo-tag { padding: 1px 7px; border-radius: 5px; background: var(--surface-2); font-size: 12px; line-height: 1.5; color: var(--fg-2); }
+.emo-e-d { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0; font-size: 13px; color: var(--fg-3); }
+.emo-e-d b { font-weight: 700; color: var(--fg-2); margin-right: 8px; }
+/* the day's words as plain text after the date ("기쁘다, 뿌듯하다"), not a row of pills */
+.emo-tag { font-size: 13px; line-height: 1.5; color: var(--fg-3); }
+.emo-tag + .emo-tag::before { content: ", "; }
 .emo-e-body { display: block; margin-top: 3px; font-size: 15px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 .emo-e-body.fold { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
 .emo-meta { display: flex; flex-direction: column; gap: 2px; margin: 10px 0 4px; padding: 2px 0 2px 12px; border-left: 2px solid var(--line); font-size: 12.5px; line-height: 1.6; color: var(--fg-3); }
@@ -2014,17 +2016,12 @@ button.chipday { cursor: pointer; }
 .wk-past > button:last-child { border-bottom: 0; }
 .wk-past small { font-size: 12px; font-weight: 600; color: var(--fg-3); }
 .wk-past span { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* wide screens: the period, the sentence and the flowers stay on the left; the days scroll on the right */
-@media (min-width: 1200px) {
-  .emo { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 56px; max-width: none; align-items: start; }
-  .emo-side { position: sticky; top: 24px; }
-  .emo-strip { max-width: none; }
-  .emo-main { margin-top: 0; }
-  .emo-main > .emo-g:first-child { border-top: 0; padding-top: 4px; }
-  .wk { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 56px; max-width: none; align-items: start; }
-  .wk-side { position: sticky; top: 24px; }
-  .wk .wk-strip { max-width: none; }
-  .wk-main > .wk-write { margin-top: 4px; }
+/* wider screens: one column in the middle of the page, like a book; the flowers span it */
+@media (min-width: 861px) {
+  .emo, .wk { width: 100%; max-width: 780px; margin-inline: auto; }
+  .emo-strip, .wk .wk-strip { max-width: none; row-gap: 14px; }
+  .emo-strip .emo-fl, .wk-strip .emo-fl { width: 34px; height: 34px; }
+  .emo .emo-g h3 { font-size: 20px; letter-spacing: -.02em; }
 }
 
 /* ===== Money: month check (mc) and saving goals (mg) ===== */
