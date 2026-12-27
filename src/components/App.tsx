@@ -141,7 +141,8 @@ function Main() {
   return (
     <div className="shell">
       <aside className="side">
-        <div className="brand"><Logo height={24} /></div>
+        {/* the logo goes home, to today */}
+        <button type="button" className="brand brand-home" aria-label={t("nav.calendar")} onClick={() => { setTab("calendar"); setSel(todayStr()); window.scrollTo({ top: 0 }); }}><Logo height={24} /></button>
         {quick?.on && <button type="button" className="side-rec" onClick={openQuickAdd}><Icon name="edit" size={18} /><span>{t("qa.side")}</span></button>}
         <nav className="nav">
           {TABS.map((tb) => (
