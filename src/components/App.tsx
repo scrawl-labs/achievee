@@ -140,6 +140,8 @@ function Main() {
 
   return (
     <div className="shell">
+      {/* in the app added to an iPhone's home screen: a solid band at the top that iOS paints the status bar with, instead of blurring the page there */}
+      <div className="topfill" aria-hidden />
       <aside className="side">
         {/* the logo goes home, to today */}
         <button type="button" className="brand brand-home" aria-label={t("nav.calendar")} onClick={() => { setTab("calendar"); setSel(todayStr()); window.scrollTo({ top: 0 }); }}><Logo height={24} /></button>
