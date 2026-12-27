@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "./I18n";
-import { useApi } from "./useApi";
+import { invalidate, useApi } from "./useApi";
 import DatePicker from "./DatePicker";
 import WeeklyReview from "./WeeklyReview";
 import EmotionPicker from "./EmotionPicker";
@@ -177,6 +177,13 @@ export default function DiaryView(props: Props) {
   const isSunday = dow(today) === 0;
   const thisWeek = useApi<{ saved?: boolean }>(isSunday ? `/api/review?week=${mondayOf(today)}` : null).data;
   const nudge = mode === "day" && isSunday && thisWeek && !thisWeek.saved;
+  // from a drawn word in the dictionary: put the word on today's page (if there is room) and open today's diary
+  const writeWith = async (id: string) => {
+    const day = todayStr();
+    await fetch("/api/diary/emotions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date: day, emotions: [id] }) }).catch(() => null);
+    invalidate("/api/diary"); invalidate("/api/emotions");
+    props.setSel(day); setMode("day"); window.scrollTo({ top: 0 });
+  };
   return (
     <>
       <div className="sechead">
@@ -188,7 +195,7 @@ export default function DiaryView(props: Props) {
           <Button variant="primary" onClick={() => { props.setSel(today); setMode("week"); }}>{t("wk.write")}</Button>
         </div>
       )}
-      {mode === "day" ? <DayDiary {...props} onAll={() => setMode("stats")} /> : mode === "week" ? <WeeklyReview sel={props.sel} setSel={props.setSel} /> : mode === "stats" ? <EmotionStats ym={props.ym} onDict={() => setMode("dict")} /> : <EmotionDictionary />}
+      {mode === "day" ? <DayDiary {...props} onAll={() => setMode("stats")} /> : mode === "week" ? <WeeklyReview sel={props.sel} setSel={props.setSel} /> : mode === "stats" ? <EmotionStats ym={props.ym} onDict={() => setMode("dict")} /> : <EmotionDictionary onWrite={writeWith} />}
     </>
   );
 }

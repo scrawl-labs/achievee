@@ -3,9 +3,7 @@ import { FAMILY_TR, WORD_TR } from "./emotions-i18n";
 
 /**
  * Emotion vocabulary for the diary ("what exactly am I feeling?").
- * Every word, description and grouping below was written for this app. It is NOT derived from the EVOKE dataset
- * (Jung, Shin & Bergen, 2026, arXiv:2602.10414, CC BY-NC 4.0); the idea of widening one's emotion vocabulary was
- * inspired by that research and is credited in the app and README.
+ * Every word, description and grouping below was written for this app.
  * Words are language-specific, not translations of each other: `ko` and `en` each name the closest feeling in that language.
  */
 export type EmoLang = Locale;

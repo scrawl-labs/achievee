@@ -28,4 +28,4 @@ public/          icons and fonts
 
 ## Credits
 
-The emotion words, descriptions and tags are written for this project (`src/lib/emotions.ts`). The idea of widening emotion vocabulary was inspired by [EVOKE](https://arxiv.org/abs/2602.10414) (Jung, Shin and Bergen, 2026); no dataset is included. Logo font: Hakgyoansim Dunggeunmiso (SIL OFL 1.1).
+The emotion words, descriptions and tags are written for this project (`src/lib/emotions.ts`). Logo font: Hakgyoansim Dunggeunmiso (SIL OFL 1.1).
