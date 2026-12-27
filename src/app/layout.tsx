@@ -10,7 +10,7 @@ import { HTML_LANG, fromAcceptLanguage, isCurrency, isLocale } from "@/lib/i18n"
 
 export const metadata: Metadata = { title: "Achievee", appleWebApp: { capable: true, title: "Achievee", statusBarStyle: "default" } };
 export const viewport: Viewport = {
-  width: "device-width", initialScale: 1, colorScheme: "dark light",
+  width: "device-width", initialScale: 1, colorScheme: "dark light", viewportFit: "cover", // the page reaches under the status bar; globals.css keeps that strip solid
   themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#000000" }, { media: "(prefers-color-scheme: light)", color: "#ffffff" }], // status bar / title bar of the installed app
 };
 
