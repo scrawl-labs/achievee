@@ -1958,7 +1958,7 @@ button.chipday { cursor: pointer; }
 .emo-g-note { margin-top: 6px; font-size: 14px; line-height: 1.55; color: var(--fg-2); }
 .emo-e { scroll-margin-top: 80px; }
 .emo-e > button, .emo-r > button { display: block; width: 100%; padding: 14px 0 2px; text-align: left; color: inherit; }
-.emo-e-d { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0; font-size: 13px; color: var(--fg-3); }
+.emo-e-d { display: block; font-size: 13px; line-height: 1.6; color: var(--fg-3); }
 .emo-e-d b { font-weight: 700; color: var(--fg-2); margin-right: 8px; }
 /* the day's words as plain text after the date ("기쁘다, 뿌듯하다"), not a row of pills */
 .emo-tag { font-size: 13px; line-height: 1.5; color: var(--fg-3); }
@@ -2036,15 +2036,22 @@ button.chipday { cursor: pointer; }
   .emo-strip.emo-strip-row { grid-template-columns: repeat(14, minmax(0, 1fr)); }
   .emo-strip .emo-fl, .wk-strip .emo-fl { width: 40px; height: 40px; }
   .emo-strip > * { gap: 6px; font-size: 12px; }
-  /* a month calendar or the months' blooms: start where the flowers' row would, with the sentence beside its top */
-  .emo-side > .emo-strip:not(.emo-strip-row), .emo-side > .emo-blooms { max-width: 560px; justify-self: start; width: 100%; }
-  .emo-side:has(> .emo-strip:not(.emo-strip-row)), .emo-side:has(> .emo-blooms) { align-items: start; }
-  .emo-main { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); column-gap: 48px; align-items: start; }
+  /* a month, or all time: the days (or the months) run in one row across the whole width, under the sentence */
+  .emo-side:has(> .emo-strip:not(.emo-strip-row)) > *, .emo-side:has(> .emo-blooms) > * { grid-column: 1 / -1; }
+  .emo-side > .emo-strip:not(.emo-strip-row), .emo-side > .emo-blooms { grid-column: 1 / -1; grid-row: auto; max-width: none; margin-top: 30px; }
+  .emo-side > .emo-strip:not(.emo-strip-row) { grid-template-columns: repeat(var(--days, 31), minmax(0, 1fr)); }
+  .emo-side > .emo-strip:not(.emo-strip-row) .emo-fl { width: 30px; height: 30px; }
+  .emo-side > .emo-blooms { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  /* only feelings that came now and then: no line of their own right under the band's */
+  .emo-main > .emo-rare:first-child { margin-top: 0; padding-top: 6px; border-top: 0; }
+  /* one column per feeling, but never narrower than 300px: fewer columns on a narrower screen */
+  .emo-main, .emo-rare { --col: max(300px, calc((100% - (var(--cols, 3) - 1) * 48px) / var(--cols, 3) - 1px)); }
+  .emo-main { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--col), 1fr)); column-gap: 48px; align-items: start; }
   .emo-main > .emo-rare, .emo-main > .emo-foot { grid-column: 1 / -1; }
   .emo-g { border-top: 0; padding-top: 28px; }
   .emo-g > .emo-g-note { min-height: 2.9em; }
   .emo-g .emo-e { padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--line); }
-  .emo-rare { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); column-gap: 48px; align-items: start; }
+  .emo-rare { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--col), 1fr)); column-gap: 48px; align-items: start; }
   .emo-rare > h4 { grid-column: 1 / -1; }
   .wk-main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 48px; align-items: start; }
   .wk-main > .wk-write { grid-column: 1 / -1; margin-top: 28px; }
