@@ -173,6 +173,12 @@ button.item:hover, button.item.on { border-color: var(--accent); }
   .detail { position: static; }
 }
 .tabbar { display: none; } /* wide screens use the sidebar list */
+/* the app added to a phone's home screen: the page starts below the status bar, and the strip behind the status bar
+   is solid page colour, so nothing scrolls under it and the system has nothing to blur there */
+@media (display-mode: standalone) and (max-width: 860px) {
+  body:has(.shell)::before { content: ""; position: fixed; z-index: 50; inset: 0 0 auto 0; height: env(safe-area-inset-top); background: var(--bg); pointer-events: none; }
+  .shell .page { padding-top: calc(env(safe-area-inset-top) + var(--s4)); }
+}
 @media (max-width: 860px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
   .side { position: fixed; z-index: 10; inset: auto 0 0 0; height: auto; flex-direction: row; padding: 6px var(--s2) calc(6px + env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid var(--line); background: color-mix(in oklab, var(--bg) 88%, transparent); backdrop-filter: blur(14px); }
@@ -181,7 +187,7 @@ button.item:hover, button.item.on { border-color: var(--accent); }
   .tabbar { display: flex; width: 100%; }
   .tabbar > button, .tabbar .moretab > button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 52px; font-size: 11px; padding: 0; width: 100%; color: var(--fg-2); font-weight: 500; }
   .tabbar > button.on, .tabbar .moretab > button.on { color: var(--accent); }
-  .page { padding: var(--s4) var(--s4) 96px; }
+  .page { padding: var(--s4) var(--s4) calc(96px + env(safe-area-inset-bottom)); } /* clear of the tab bar, which also grows by the home indicator's strip */
   h1 { font-size: 22px; }
   .pagehead { margin-bottom: var(--s4); }
   .summary { margin-bottom: var(--s4); } .summary > div { padding: var(--s3) var(--s4); } .summary dd { font-size: 18px; }
@@ -336,8 +342,7 @@ button.mcell:hover { background: var(--surface-2); } .mcell.sel { background: co
 @media (max-width: 860px) { .login-card .brand, .legal .brand { display: flex; } }
 
 .brand { color: var(--fg); }
-.brand-home { width: fit-content; margin: 0; border: 0; background: none; font: inherit; cursor: pointer; border-radius: 8px; transition: opacity .15s; }
-.brand-home:hover { opacity: .8; }
+.brand-home { width: fit-content; margin: 0; border: 0; background: none; font: inherit; cursor: pointer; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
 .brand-home:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .legal header .brand { text-decoration: none; color: var(--fg); }
 
