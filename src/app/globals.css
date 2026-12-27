@@ -2024,6 +2024,31 @@ button.chipday { cursor: pointer; }
   .emo .emo-g h3 { font-size: 20px; letter-spacing: -.02em; }
 }
 
+/* wide screens: a band across the top (the period and the sentence on the left, the flowers on the right),
+   then one column per feeling side by side, each read top to bottom */
+@media (min-width: 1200px) {
+  .emo, .wk { max-width: none; }
+  .emo-side, .wk-side { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 2.2fr); column-gap: 56px; align-items: end; padding-bottom: 30px; border-bottom: 1px solid var(--line); }
+  .emo-side > *, .wk-side > * { grid-column: 1; }
+  .emo-side > .emo-strip, .emo-side > .emo-blooms, .wk-side > .wk-strip { grid-column: 2; grid-row: 1 / span 4; margin-top: 0; }
+  .wk-side > .wk-day { grid-column: 2; }
+  .emo-side .emo-lead, .wk-side .emo-lead { font-size: 34px; line-height: 1.3; }
+  .emo-strip.emo-strip-row { grid-template-columns: repeat(14, minmax(0, 1fr)); }
+  .emo-strip .emo-fl, .wk-strip .emo-fl { width: 40px; height: 40px; }
+  .emo-strip > * { gap: 6px; font-size: 12px; }
+  .emo-side > .emo-strip:not(.emo-strip-row), .emo-side > .emo-blooms { max-width: 640px; justify-self: end; width: 100%; }
+  .emo-main { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); column-gap: 48px; align-items: start; }
+  .emo-main > .emo-rare, .emo-main > .emo-foot { grid-column: 1 / -1; }
+  .emo-g { border-top: 0; padding-top: 28px; }
+  .emo-g > .emo-g-note { min-height: 2.9em; }
+  .emo-g .emo-e { padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--line); }
+  .emo-rare { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); column-gap: 48px; align-items: start; }
+  .emo-rare > h4 { grid-column: 1 / -1; }
+  .wk-main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 48px; align-items: start; }
+  .wk-main > .wk-write { grid-column: 1 / -1; margin-top: 28px; }
+  .t-diary .wk .wk-goals, .wk-main > .wk-rec, .wk-main > .wk-past { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
+}
+
 /* ===== Money: month check (mc) and saving goals (mg) ===== */
 :root { --mc-left: color-mix(in oklab, var(--fg) 14%, transparent); }
 .mo-tabs { margin-bottom: var(--s4); }
