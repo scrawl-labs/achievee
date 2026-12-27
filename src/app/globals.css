@@ -2014,17 +2014,10 @@ button.chipday { cursor: pointer; }
 .wk-past > button:last-child { border-bottom: 0; }
 .wk-past small { font-size: 12px; font-weight: 600; color: var(--fg-3); }
 .wk-past span { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* wide screens: the period, the sentence and the flowers stay on the left; the days scroll on the right */
+/* wide screens: still one column, top to bottom (the period, the sentence, the flowers, then the days), just a little wider for the diary lines */
 @media (min-width: 1200px) {
-  .emo { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 56px; max-width: none; align-items: start; }
-  .emo-side { position: sticky; top: 24px; }
-  .emo-strip { max-width: none; }
-  .emo-main { margin-top: 0; }
-  .emo-main > .emo-g:first-child { border-top: 0; padding-top: 4px; }
-  .wk { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 56px; max-width: none; align-items: start; }
-  .wk-side { position: sticky; top: 24px; }
-  .wk .wk-strip { max-width: none; }
-  .wk-main > .wk-write { margin-top: 4px; }
+  .emo, .wk { max-width: 860px; }
+  .emo-strip, .wk .wk-strip { max-width: 560px; }
 }
 
 /* ===== Money: month check (mc) and saving goals (mg) ===== */
