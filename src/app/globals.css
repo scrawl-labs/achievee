@@ -173,11 +173,13 @@ button.item:hover, button.item.on { border-color: var(--accent); }
   .detail { position: static; }
 }
 .tabbar { display: none; } /* wide screens use the sidebar list */
-/* the app added to a phone's home screen: the page starts below the status bar, and the strip behind the status bar
-   is solid page colour, so nothing scrolls under it and the system has nothing to blur there */
+/* the app added to a phone's home screen: since iOS 26 the system blurs the top of the page under the status bar.
+   It paints that strip a flat colour instead when the page has a fixed, full-width, opaque box at the very top,
+   more than 10px tall, so the phone gets a thin band in the page colour and the page starts below it */
+.topfill { display: none; }
 @media (display-mode: standalone) and (max-width: 860px) {
-  body:has(.shell)::before { content: ""; position: fixed; z-index: 50; inset: 0 0 auto 0; height: env(safe-area-inset-top); background: var(--bg); pointer-events: none; }
-  .shell .page { padding-top: calc(env(safe-area-inset-top) + var(--s4)); }
+  .topfill { display: block; position: fixed; z-index: 50; top: 0; left: 0; right: 0; box-sizing: border-box; height: calc(12px + env(safe-area-inset-top)); background-color: var(--bg); pointer-events: none; }
+  .shell .page { padding-top: calc(12px + env(safe-area-inset-top) + var(--s4)); }
 }
 @media (max-width: 860px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
