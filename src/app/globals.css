@@ -336,8 +336,7 @@ button.mcell:hover { background: var(--surface-2); } .mcell.sel { background: co
 @media (max-width: 860px) { .login-card .brand, .legal .brand { display: flex; } }
 
 .brand { color: var(--fg); }
-.brand-home { width: fit-content; margin: 0; border: 0; background: none; font: inherit; cursor: pointer; border-radius: 8px; transition: opacity .15s; }
-.brand-home:hover { opacity: .8; }
+.brand-home { width: fit-content; margin: 0; border: 0; background: none; font: inherit; cursor: pointer; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
 .brand-home:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .legal header .brand { text-decoration: none; color: var(--fg); }
 
