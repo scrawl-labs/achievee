@@ -440,10 +440,6 @@ button.mcell:hover { background: var(--surface-2); } .mcell.sel { background: co
 .emodict-fam dl > div { padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); }
 .emodict-fam dt { font-weight: 700; }
 .emodict-fam dd { margin: 4px 0 0; color: var(--fg-2); font-size: 14px; line-height: 1.55; }
-.emodict-src { padding: var(--s4) var(--s5); border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); }
-.emodict-src p { margin: 6px 0 var(--s3); color: var(--fg-2); line-height: 1.6; font-size: 14px; }
-.emodict-src ul { margin: 0; padding-left: 18px; color: var(--fg-2); font-size: 14px; line-height: 1.7; }
-.emodict-src a { color: var(--accent); }
 
 /* "is one of these closer?" rows: word + meaning + an explicit choose button */
 .emo-near .emo-nearrow { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: var(--s3);
@@ -1285,7 +1281,7 @@ details.period[open] summary { margin-bottom: var(--s2); }
 :root { --shadow-surface: var(--ac-shadow-surface); --shadow-float: var(--ac-shadow-float); }
 
 /* surfaces */
-.summary, .cal, .detail, .panel, .tlbox, .mgrid, .upcoming, .intslot, .ex-sum, .ex-card, .emodict-src, .nudge, .item {
+.summary, .cal, .detail, .panel, .tlbox, .mgrid, .upcoming, .intslot, .ex-sum, .ex-card, .nudge, .item {
   border: 0; box-shadow: var(--shadow-surface);
 }
 .cmd, .dp-pop, .composer, .more-sheet { border: 0; box-shadow: var(--shadow-float); }
@@ -1672,11 +1668,11 @@ ul + .goal-input { margin-top: var(--s3); }
 .t-expense .ex-budget > .budget { padding-top: 0; padding-bottom: 0; }
 
 /* ===== Diary tabs (weekly review, my emotions, dictionary): flat like the other screens — sections split by a hairline, one heading size ===== */
-.t-diary .wk-emo, .t-diary .wk-goals, .t-diary .wk-form, .t-diary .estats .panel, .t-diary .emodict-src {
+.t-diary .wk-emo, .t-diary .wk-goals, .t-diary .wk-form, .t-diary .estats .panel {
   background: none; border: 0; border-radius: 0; box-shadow: none; padding-left: 0; padding-right: 0; padding-bottom: 0;
 }
-.t-diary .wk-emo, .t-diary .wk-goals, .t-diary .wk-form, .t-diary .wk .list, .t-diary .estats .panel, .t-diary .emodict-src { border-top: 1px solid var(--line); padding-top: var(--s4); }
-.t-diary .wk-emo h3, .t-diary .wk-goals h3, .t-diary .wk .list > h3, .t-diary .estats .panel > h3, .t-diary .emodict-src h3 {
+.t-diary .wk-emo, .t-diary .wk-goals, .t-diary .wk-form, .t-diary .wk .list, .t-diary .estats .panel { border-top: 1px solid var(--line); padding-top: var(--s4); }
+.t-diary .wk-emo h3, .t-diary .wk-goals h3, .t-diary .wk .list > h3, .t-diary .estats .panel > h3 {
   font-size: 18px; font-weight: 800; color: var(--fg); letter-spacing: -.01em; margin: 0;
 }
 .t-diary .wk-goals .goals, .t-diary .wk-goals > section { padding: 0; background: none; border: 0; box-shadow: none; }
@@ -2643,3 +2639,64 @@ button.chipday { cursor: pointer; }
 .ds-top { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .ds-top b { font-size: 13px; font-weight: 700; margin-right: 4px; }
 .ds-line { font-size: 14px; line-height: 1.6; color: var(--fg-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+
+/* ===== Emotion dictionary: hand-drawn words (two a week) ===== */
+.art-img { display: block; width: 100%; height: auto; }
+/* the drawings are black lines on transparent: in dark mode the lines turn light */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .art-img { filter: invert(1) brightness(.92); } }
+:root[data-theme="dark"] .art-img { filter: invert(1) brightness(.92); }
+.art-new { display: flex; flex-direction: column; gap: 14px; margin-bottom: var(--s3); }
+.art-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.art-head h3 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.02em; color: var(--fg); }
+.art-head small { font-size: 13px; font-weight: 600; color: var(--fg-3); }
+.art-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.art-card { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 22px; align-items: center; padding: 18px 22px 20px; border: 1px solid var(--line); border-radius: 18px; background: none; font: inherit; color: var(--fg); text-align: left; cursor: pointer; }
+.art-card:hover { border-color: color-mix(in oklab, var(--fg-3) 50%, var(--line)); }
+.art-card:focus-visible, .art-thumb:focus-visible, .emodict-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.art-txt { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.art-txt small { font-size: 12px; font-weight: 600; color: var(--fg-3); }
+.art-txt b { font-size: 24px; font-weight: 800; letter-spacing: -.03em; }
+.art-mean { font-size: 14px; line-height: 1.6; color: var(--fg-2); }
+.art-q, .art-question, .art-page figcaption { font-family: var(--font-hand), cursive; font-weight: 700; }
+.art-q { font-size: 19px; line-height: 1.3; color: var(--accent); margin-top: 6px; }
+.art-txt .art-date { margin-top: 6px; font-weight: 500; }
+.art-past { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.art-past > span { flex: none; font-size: 12px; font-weight: 600; color: var(--fg-3); }
+.art-thumbs { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.art-thumb { flex: none; width: 72px; height: 54px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 10px; background: none; cursor: pointer; display: flex; align-items: center; }
+/* a drawn word in the list: the whole row opens it, with a small picture at the end */
+.emodict-fam dl > div.drawn { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 72px; column-gap: 14px; align-items: center; }
+.emodict-fam dl > div.drawn dt, .emodict-fam dl > div.drawn dd { grid-column: 1; }
+.emodict-fam dl > div.drawn .art-mini { grid-column: 2; grid-row: 1 / span 2; padding: 4px 6px; border: 1px solid var(--line); border-radius: 10px; } /* the frame sits on a wrapper: the dark-mode filter on the image would turn its border light */
+.emodict-open { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+.emodict-open::after { content: ""; position: absolute; inset: 0; }
+/* one drawn word, on its own page */
+.art-back { align-self: flex-start; background: none; border: 0; padding: 0; margin-bottom: 22px; font: inherit; font-size: 14px; font-weight: 600; color: var(--fg-2); cursor: pointer; }
+.art-back:hover { color: var(--fg); }
+.art-page { display: flex; flex-direction: column; }
+.art-body { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 64px; align-items: start; max-width: 1180px; }
+.art-body figure { margin: 0; padding: 30px 20px 0; }
+.art-body figcaption { text-align: center; font-size: 22px; color: var(--fg-2); margin-top: 8px; }
+.art-fam { font-size: 13px; font-weight: 600; color: var(--fg-3); }
+.art-text h2 { margin: 6px 0 10px; font-size: 40px; font-weight: 800; letter-spacing: -.035em; color: var(--fg); }
+.art-meaning { margin: 0; font-size: 17px; line-height: 1.6; color: var(--fg); }
+.art-text h4 { margin: 34px 0 10px; font-size: 13px; font-weight: 700; color: var(--fg-3); }
+.art-near { margin: 0; border-top: 1px solid var(--line); }
+.art-near > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.art-near dt { font-weight: 700; color: var(--fg); }
+.art-near dd { margin: 0; line-height: 1.6; color: var(--fg-2); }
+.art-question { margin: 36px 0 0; font-size: 28px; line-height: 1.3; color: var(--accent); }
+.art-comfort { margin: 6px 0 0; font-size: 14px; color: var(--fg-3); }
+.art-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.art-drawn { margin: 28px 0 0; font-size: 12px; color: var(--fg-3); }
+@media (max-width: 1100px) { .art-cards { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) {
+  .art-card { grid-template-columns: 112px minmax(0, 1fr); gap: 16px; padding: 14px 16px; }
+  .art-txt b { font-size: 20px; }
+  .art-body { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .art-body figure { padding: 4px 24px 0; }
+  .art-text h2 { font-size: 32px; }
+  .art-near > div { grid-template-columns: 76px minmax(0, 1fr); }
+  .art-question { font-size: 25px; margin-top: 28px; }
+  .art-acts .ac-btn--primary { flex: 1 1 100%; justify-content: center; }
+}
