@@ -3,12 +3,8 @@ import { FAMILIES, emoLang, familyById, wordById, wordsOfFamily } from "@/lib/em
 import { publishedArt, type ArtText, type EmotionArt } from "@/lib/emotionArt";
 import { todayStr } from "@/lib/clientTime";
 import { useState } from "react";
-import { Gaegu } from "next/font/google";
 import { Button, Chip, ChipRow } from "@achievee/ui";
 import { useI18n } from "./I18n";
-
-// the handwritten lines (questions, captions) of the drawings; loaded only where the dictionary shows
-const hand = Gaegu({ weight: "700", subsets: ["latin"], preload: false, display: "swap", variable: "--font-hand" });
 
 type Props = { onWrite?: (id: string) => void };
 
@@ -32,7 +28,7 @@ export default function EmotionDictionary({ onWrite }: Props) {
 
   const [first, second, ...past] = art;
   return (
-    <div className={`emodict ${hand.variable}`}>
+    <div className="emodict">
       <p className="muted emodict-intro">{t("emo.dictIntro")}</p>
       {first && (
         <section className="art-new" aria-label={t("art.new")}>
@@ -107,7 +103,7 @@ function ArtPage({ art, list, onBack, onOpen, onWrite }: { art: EmotionArt; list
   const at = list.findIndex((a) => a.id === art.id);
   const next = list.length > 1 ? list[(at + 1) % list.length] : null; // the one drawn before; after the oldest, back to the newest
   return (
-    <div className={`art-page ${hand.variable}`}>
+    <div className="art-page">
       <button type="button" className="art-back" onClick={onBack}>‹ {t("emo.dictTab")}</button>
       <article className="art-body">
         <figure>
