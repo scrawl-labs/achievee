@@ -10,8 +10,8 @@ type Props = { onWrite?: (id: string) => void };
 
 /**
  * Browse the emotion words one family at a time, each with a one-line description.
- * Hand-drawn words (two a week, see emotionArt.ts) lead the tab and open a page of their own;
- * until the first drawing's day comes, the tab is the plain word list.
+ * Every word opens a page of its own; hand-drawn words (two a week, see emotionArt.ts) also lead the tab
+ * and show their drawing on that page.
  */
 export default function EmotionDictionary({ onWrite }: Props) {
   const { t, locale } = useI18n();
@@ -22,9 +22,9 @@ export default function EmotionDictionary({ onWrite }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const f = FAMILIES.find((x) => x.id === fam) ?? FAMILIES[0];
   const show = (id: string) => { setOpen(id); window.scrollTo({ top: 0 }); };
-  const shown = open ? drawn.get(open) : undefined;
+  const word = open ? wordById(open) : undefined;
 
-  if (shown) return <ArtPage art={shown} list={art} onBack={() => setOpen(null)} onOpen={show} onWrite={onWrite} />;
+  if (word) return <WordPage id={word.id} art={drawn.get(word.id)} list={art} onBack={() => setOpen(null)} onOpen={show} onWrite={onWrite} />;
 
   const [first, second, ...past] = art;
   return (
@@ -59,7 +59,7 @@ export default function EmotionDictionary({ onWrite }: Props) {
             const a = drawn.get(w.id);
             return (
               <div key={w.id} className={a ? "drawn" : undefined}>
-                <dt>{a ? <button type="button" className="emodict-open" onClick={() => show(w.id)}>{w[lang][0]}</button> : w[lang][0]}</dt>
+                <dt><button type="button" className="emodict-open" onClick={() => { setFam(w.family); show(w.id); }}>{w[lang][0]}</button></dt>
                 <dd>{w[lang][1]}</dd>
                 {a && <span className="art-mini"><img className="art-img" src={a.src} alt="" loading="lazy" /></span>}
               </div>
@@ -93,30 +93,38 @@ function ArtCard({ art, onOpen }: { art: EmotionArt; onOpen: (id: string) => voi
   );
 }
 
-/** One drawn word: the picture large, the meaning, how it differs from close words, a question, and a way into today's diary. */
-function ArtPage({ art, list, onBack, onOpen, onWrite }: { art: EmotionArt; list: readonly EmotionArt[]; onBack: () => void; onOpen: (id: string) => void; onWrite?: (id: string) => void }) {
+/**
+ * One word: its meaning, close words, and a way into today's diary. A drawn word adds the picture large,
+ * how it differs from its close words, a question, and "next drawing"; any other word steps to the next word in its family.
+ */
+function WordPage({ id, art, list, onBack, onOpen, onWrite }: { id: string; art?: EmotionArt; list: readonly EmotionArt[]; onBack: () => void; onOpen: (id: string) => void; onWrite?: (id: string) => void }) {
   const { t, fmt, locale } = useI18n();
   const lang = emoLang(locale);
-  const w = wordById(art.id)!;
-  const near = (art.near ?? []).map((n) => ({ w: wordById(n.id), text: pick(n.text, lang) })).filter((n) => n.w && n.text);
-  const caption = pick(art.caption, lang), q = pick(art.question, lang), comfort = pick(art.comfort, lang);
-  const at = list.findIndex((a) => a.id === art.id);
-  const next = list.length > 1 ? list[(at + 1) % list.length] : null; // the one drawn before; after the oldest, back to the newest
+  const w = wordById(id)!;
+  const drawnNear = (art?.near ?? []).map((n) => ({ w: wordById(n.id), text: pick(n.text, lang) })).filter((n) => n.w && n.text);
+  const near = drawnNear.length ? drawnNear : (w.near ?? []).map((n) => wordById(n)).filter((x) => !!x).map((x) => ({ w: x, text: x[lang][1] }));
+  const caption = pick(art?.caption, lang), q = pick(art?.question, lang), comfort = pick(art?.comfort, lang);
+  const at = list.findIndex((a) => a.id === id);
+  const fam = wordsOfFamily(w.family), fi = fam.findIndex((x) => x.id === id);
+  // a drawn word steps to the one drawn before (after the oldest, back to the newest); any other word to the next in its family
+  const next = art && list.length > 1 ? wordById(list[(at + 1) % list.length].id) : !art && fam.length > 1 ? fam[(fi + 1) % fam.length] : undefined;
   return (
     <div className="art-page">
       <button type="button" className="art-back" onClick={onBack}>‹ {t("emo.dictTab")}</button>
-      <article className="art-body">
-        <figure>
-          <img className="art-img" src={art.src} alt={caption ?? w[lang][0]} />
-          {caption && <figcaption>{caption}</figcaption>}
-        </figure>
+      <article className={art ? "art-body" : "art-body plain"}>
+        {art && (
+          <figure>
+            <img className="art-img" src={art.src} alt={caption ?? w[lang][0]} />
+            {caption && <figcaption>{caption}</figcaption>}
+          </figure>
+        )}
         <div className="art-text">
           <small className="art-fam">{familyById(w.family)?.[lang]}</small>
           <h2>{w[lang][0]}</h2>
           <p className="art-meaning">{w[lang][1]}</p>
           {near.length > 0 && (
             <>
-              <h4>{t("art.near")}</h4>
+              <h4>{t(drawnNear.length ? "art.near" : "word.near")}</h4>
               <dl className="art-near">
                 {near.map((n) => <div key={n.w!.id}><dt>{n.w![lang][0]}</dt><dd>{n.text}</dd></div>)}
               </dl>
@@ -125,10 +133,10 @@ function ArtPage({ art, list, onBack, onOpen, onWrite }: { art: EmotionArt; list
           {q && <p className="art-question">{q}</p>}
           {comfort && <p className="art-comfort">{comfort}</p>}
           <div className="art-acts">
-            {onWrite && <Button variant="primary" type="button" onClick={() => onWrite(art.id)}>{t("art.write")}</Button>}
-            {next && <Button type="button" onClick={() => onOpen(next.id)}>{t("art.next", { w: wordById(next.id)?.[lang][0] ?? "" })}</Button>}
+            {onWrite && <Button variant="primary" type="button" onClick={() => onWrite(id)}>{t("art.write")}</Button>}
+            {next && <Button type="button" onClick={() => onOpen(next.id)}>{t(art ? "art.next" : "word.next", { w: next[lang][0] })}</Button>}
           </div>
-          <p className="art-drawn">{t("art.drawn", { d: fmt.monthDay(art.date) })}</p>
+          {art && <p className="art-drawn">{t("art.drawn", { d: fmt.monthDay(art.date) })}</p>}
         </div>
       </article>
     </div>
