@@ -207,7 +207,7 @@ export default function EmotionStats({ ym }: { ym?: string; onDict?: () => void 
         : enough ? <p className="emo-lead">{lead}</p> : <p className="emo-sub">{t("emo.hFew", { n: days.length, m: MIN_PORTRAIT_DAYS })}</p>}
 
       {strip.length > 0 && days.length > 0 && (
-        <div className={scope === "recent" ? "emo-strip emo-strip-row" : "emo-strip"}>
+        <div className={scope === "recent" ? "emo-strip emo-strip-row" : "emo-strip"} style={{ "--days": strip.length } as React.CSSProperties}>
           {strip.map((d) => {
             const ids = idsOf.get(d), fam = ids ? mainFamily(ids) : null;
             const label = scope === "recent" ? (d === today ? t("common.today") : fmt.weekdayShort(dow(d))) : String(Number(d.slice(8)));
