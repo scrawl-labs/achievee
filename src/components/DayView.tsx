@@ -15,6 +15,7 @@ import { useWide } from "./useWide";
 import Icon from "./Icon";
 import TaskChip, { type TaskDrag } from "./TaskChip";
 import EventComposer from "./EventComposer";
+import TodayPlan from "./TodayPlan";
 
 const NO_TASKS: TaskEntry[] = [];
 
@@ -100,14 +101,15 @@ function DayTasks({ date, tasks, onToggle, onAdd, drag }: {
 export default function DayView({ date, newKind, onPickDay, onCalendars }: { date: string; newKind?: EventKind; onPickDay?: (d: string) => void; onCalendars?: () => void }) {
   const wide = useWide();
   const { events, error } = useEvents(date, addDays(date, 1));
-  const { byDate, toggle, add } = useTasksRange(date, date);
+  const { byDate, toggle, add, addOnce } = useTasksRange(date, date);
   const own = useNativeEvents();
   // the page title names the day, so only the phone's week strip sits above the grid
-  return <TimeGrid days={[date]} events={events} error={error} tasks={byDate} onToggleTask={toggle} onAddTask={add} badge
-    header={wide || !onPickDay ? undefined : <WeekStrip date={date} onPick={onPickDay} />}
+  return <TimeGrid days={[date]} events={events} error={error} tasks={byDate} onToggleTask={toggle} onAddTask={add} onPlanDrawn={addOnce} badge
+    header={wide ? undefined : <>{onPickDay && <WeekStrip date={date} onPick={onPickDay} />}{date === todayStr() && <TodayPlan />}</>}
     taskRow={wide ? "none" : "chips"}
     aside={wide ? (drag) => (
       <>
+        {date === todayStr() && <TodayPlan />}
         {onPickDay && <MiniMonth date={date} onPick={onPickDay} />}
         <DayTasks date={date} tasks={byDate[date] ?? NO_TASKS} onToggle={toggle} onAdd={add} drag={drag} />
         <GoogleSide onCalendars={onCalendars} />

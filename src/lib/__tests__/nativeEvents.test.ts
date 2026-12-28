@@ -46,6 +46,22 @@ describe("parseNativeCreate", () => {
   });
 });
 
+describe("parseNativePatch outcome", () => {
+  it("takes how a plan block went", () => {
+    expect(parseNativePatch({ id: 3, outcome: "done" })).toEqual({ ok: true, value: { id: 3, outcome: "done", extraMin: 0 } });
+    expect(parseNativePatch({ id: 3, outcome: "over", extraMin: 30 })).toEqual({ ok: true, value: { id: 3, outcome: "over", extraMin: 30 } });
+    expect(parseNativePatch({ id: 3, outcome: "" })).toEqual({ ok: true, value: { id: 3, outcome: "", extraMin: 0 } });
+  });
+  it("rejects anything else", () => {
+    for (const b of [{ outcome: "late" }, { outcome: "done", extraMin: 30 }, { outcome: "over", extraMin: -5 }, { outcome: "over", extraMin: 9999 }, { extraMin: 30 }])
+      expect(parseNativePatch({ id: 3, ...b }).ok).toBe(false);
+  });
+  it("toDayEvents carries it", () => {
+    const r: NativeEventRow = { id: 1, date: "2026-10-14", endDate: "2026-10-14", allDay: false, startMin: 600, endMin: 660, title: "x", kind: "plan", outcome: "over", extraMin: 15 };
+    expect(toDayEvents(r)[0]).toMatchObject({ outcome: "over", extraMin: 15 });
+  });
+});
+
 describe("parseNativePatch", () => {
   it("changes the kind alone, and rejects an unknown kind", () => {
     expect(parseNativePatch({ id: 3, kind: "appointment" })).toEqual({ ok: true, value: { id: 3, kind: "appointment" } });

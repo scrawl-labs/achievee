@@ -22,7 +22,7 @@ export async function GET(req: Request) {
   if (!u) return unauthorized();
   const ranges = periodsBack(anchor, startDay, 4, await settings.startOverrides(u.id));
   const cur = ranges[3];
-  const [goals, sums, def] = await Promise.all([moneyGoals.list(u.id), savings.goalSums(u.id, ranges[0].from, cur.from, cur.to), moneyGoals.defaultGoal(u.id)]);
+  const [goals, sums, sets, def] = await Promise.all([moneyGoals.list(u.id), savings.goalSums(u.id, ranges[0].from, cur.from, cur.to), savings.goalSets(u.id, cur.from, cur.to), moneyGoals.defaultGoal(u.id)]);
   const of = (id: number | null) => {
     const r = sums.find((s) => s.goal === id);
     return r ? { saving: r.saving, invest: r.invest, recent: r.recent, current: r.current } : NO_SUMS;
@@ -31,6 +31,8 @@ export async function GET(req: Request) {
     period: cur,
     goals: goals.map((g) => ({ ...g, sums: of(g.id) })),
     loose: of(null).current, // this period's savings filed under no goal
+    sets: sets.sets,         // this period's savings by the set of goals they went to (a shared row is one entry)
+    shared: sets.shared,     // money counted toward more than one goal, beyond the first, to take off totals across goals
     defaultGoal: goals.some((g) => g.id === def && !g.done) ? def : 0,
   }, { headers: noStore });
 }

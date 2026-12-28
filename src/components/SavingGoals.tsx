@@ -13,7 +13,11 @@ import { askConfirm } from "./Confirm";
 import { invalidate, useApi } from "./useApi";
 import { Kpi, Panel } from "./Dash";
 
-export type GoalsData = { period: { from: string; to: string }; goals: (MoneyGoalRow & { sums: GoalSums })[]; loose: number; defaultGoal: number };
+export type GoalsData = {
+  period: { from: string; to: string }; goals: (MoneyGoalRow & { sums: GoalSums })[]; loose: number; defaultGoal: number;
+  /** this period's savings by the set of goals they went to; money counted toward more than one goal, beyond the first */
+  sets?: { goals: number[]; current: number }[]; shared?: { saving: number; invest: number };
+};
 type Goal = MoneyGoalRow & { sums: GoalSums; t: GoalTotals; reached: boolean };
 
 const MARK = "\u0001";
@@ -63,7 +67,11 @@ export default function SavingGoals({ sel, startDay }: { sel: string; startDay: 
   const active = goals.filter((g) => !g.done), done = goals.filter((g) => g.done);
   const colors = colorsOf(active);
   const paint = (id: number) => { const c = colors.get(id); return c ? { background: c.color, opacity: c.shade } : { background: "var(--fg-3)" }; };
-  const all = goals.reduce((s, g) => s + g.t.total, 0);
+  // a row filed under two goals counts toward each, but only once in totals across goals
+  const shared = data.shared ?? { saving: 0, invest: 0 };
+  const deposits = goals.reduce((x, g) => x + g.t.deposit, 0) - shared.saving;
+  const values = goals.reduce((x, g) => x + g.t.value, 0) - shared.invest;
+  const all = deposits + values;
   const periodMonth = fmt.month(addDays(data.period.to, -1).slice(0, 7));
 
   const after = () => { void reload(); invalidate("/api/savings"); };
@@ -187,8 +195,19 @@ export default function SavingGoals({ sel, startDay }: { sel: string; startDay: 
   };
 
   // this period's savings by goal
-  const split = [...active, ...done].filter((g) => g.sums.current > 0).map((g) => ({ id: g.id as number | null, name: g.name, v: g.sums.current }));
-  if (data.loose > 0) split.push({ id: null, name: t("mg.loose"), v: data.loose });
+  // (money that went to several goals at once is one share, named after all of them, so nothing is counted twice)
+  const nameOf = (id: number) => goals.find((g) => g.id === id)?.name ?? "";
+  const order = new Map([...active, ...done].map((g, i) => [g.id, i]));
+  const split: { id: number | null; ids: number[]; name: string; v: number }[] = (data.sets
+    ?? goals.filter((g) => g.sums.current > 0).map((g) => ({ goals: [g.id], current: g.sums.current })))
+    .map((x) => ({ ids: [...x.goals].sort((a, b) => (order.get(a) ?? 99) - (order.get(b) ?? 99)), v: x.current }))
+    .sort((a, b) => (order.get(a.ids[0]) ?? 99) - (order.get(b.ids[0]) ?? 99) || a.ids.length - b.ids.length)
+    .map((x) => ({ id: x.ids[0], ids: x.ids, name: x.ids.map(nameOf).join(" + "), v: x.v }));
+  if (data.loose > 0) split.push({ id: null, ids: [], name: t("mg.loose"), v: data.loose });
+  // a shared share: the goals' colours in stripes
+  const paintAll = (ids: number[]) => ids.length < 2 ? paint(ids[0]) : {
+    background: `repeating-linear-gradient(135deg, ${ids.map((id, i) => { const c = colors.get(id)?.color ?? "var(--fg-3)"; return `${c} ${i * 6}px ${(i + 1) * 6}px`; }).join(", ")})`,
+  };
   const splitSum = split.reduce((s, x) => s + x.v, 0);
 
   // the timeline: goals with a date, from now to their date, filled as far as they are
@@ -212,7 +231,7 @@ export default function SavingGoals({ sel, startDay }: { sel: string; startDay: 
 
       {goals.length > 0 && (
         <div className="st-kpis num n3">
-          <Kpi label={t("mg.k.total")} value={money(all)} sub={t("mg.k.totalSub", { a: money(goals.reduce((x, g) => x + g.t.deposit, 0)), b: money(goals.reduce((x, g) => x + g.t.value, 0)) })} />
+          <Kpi label={t("mg.k.total")} value={money(all)} sub={t("mg.k.totalSub", { a: money(deposits), b: money(values) })} />
           <Kpi label={t("mg.k.month", { mo: periodMonth })} value={money(splitSum)} sub={data.loose > 0 ? t("mg.k.looseSub", { m: money(data.loose) }) : undefined} />
           <Kpi label={t("mg.k.active")} value={<>{active.length}<span>{t("mg.k.activeUnit")}</span></>}
             sub={t("mg.k.activeSub", { a: active.filter((g) => g.tier === "short").length, b: active.filter((g) => g.tier === "mid").length, c: active.filter((g) => g.tier === "long").length })} />
@@ -224,10 +243,10 @@ export default function SavingGoals({ sel, startDay }: { sel: string; startDay: 
           {splitSum > 0 && (
             <Panel title={t("mg.splitTitle", { mo: periodMonth })}>
               <div className="mg-split" role="img" aria-label={split.map((s) => `${s.name} ${money(s.v)}`).join(", ")}>
-                {split.map((s) => <i key={s.id ?? "loose"} style={{ flexGrow: s.v, ...(s.id === null ? { background: "var(--mc-left)" } : paint(s.id)) }} />)}
+                {split.map((s) => <i key={s.ids.join("+") || "loose"} style={{ flexGrow: s.v, ...(s.id === null ? { background: "var(--mc-left)" } : paintAll(s.ids)) }} />)}
               </div>
               <div className="mc-legend one num">
-                {split.map((s) => <div className="mc-lg" key={s.id ?? "loose"}><s style={s.id === null ? { background: "var(--mc-left)" } : paint(s.id)} /><span>{s.name}</span><em>{money(s.v)}<small>{Math.round((s.v / splitSum) * 100)}%</small></em></div>)}
+                {split.map((s) => <div className="mc-lg" key={s.ids.join("+") || "loose"}><s style={s.id === null ? { background: "var(--mc-left)" } : paintAll(s.ids)} /><span>{s.name}</span><em>{money(s.v)}<small>{Math.round((s.v / splitSum) * 100)}%</small></em></div>)}
               </div>
             </Panel>
           )}

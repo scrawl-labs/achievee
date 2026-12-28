@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useRef } from "react";
+import { sameTitle } from "@/lib/weekPlan";
 import type { MonthData } from "@/lib/types";
 import type { TodoEdit, TodoRow } from "@/lib/todosUi";
 import { type TaskEntry, googleByDate, tasksByDate } from "@/lib/taskList";
@@ -32,5 +33,7 @@ export function useTasksRange(from: string, to: string) {
 
   const toggle = (id: number, done: boolean) => { void patch(id, { done }); };
   const add = (date: string, text: string) => addRow({ date, text });
-  return { byDate: held.current, toggle, add, ready };
+  /** A to-do for a plan block drawn on the grid, unless that day already has one with its title. */
+  const addOnce = (date: string, text: string) => { if (!(held.current[date] ?? []).some((x) => sameTitle(x.text, text))) void add(date, text); };
+  return { byDate: held.current, toggle, add, addOnce, ready };
 }

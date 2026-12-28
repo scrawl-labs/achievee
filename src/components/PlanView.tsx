@@ -4,13 +4,14 @@ import { addDays, mondayOf } from "@/lib/dates";
 import { todayStr } from "@/lib/clientTime";
 import type { GoalRow } from "@/lib/goals";
 import type { DayEvent } from "@/lib/types";
-import { ESTIMATES, freeMinutes, hm, nextBlock, plannedMinutes, DEFAULT_BLOCK } from "@/lib/weekPlan";
+import { ESTIMATES, freeMinutes, nextBlock, plannedMinutes, DEFAULT_BLOCK } from "@/lib/weekPlan";
 import { useEvents } from "./useEvents";
 import { useGoals } from "./useGoals";
 import { useTasksRange } from "./useTasksRange";
 import { useNativeEvents } from "./useNativeEvents";
 import { useI18n } from "./I18n";
 import { useWide } from "./useWide";
+import { useDur } from "./useDur";
 import TimeGrid from "./TimeGrid";
 import GoalInput from "./GoalInput";
 import Icon from "./Icon";
@@ -32,6 +33,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
   const own = useNativeEvents();
   const goals = useGoals("week", start);
   const before = useTasksRange(addDays(start, -7), addDays(start, -1));
+  const week = useTasksRange(start, addDays(start, 6));
 
   const all = events ?? NO_EVENTS;
   const byDay = useMemo(() => {
@@ -44,7 +46,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
 
   const thisWeek = mondayOf(todayStr());
   const w = t(start === addDays(thisWeek, 7) ? "plan.wk.next" : start === thisWeek ? "plan.wk.this" : "plan.wk.other");
-  const dur = (m: number) => { const x = hm(m); return x.h && x.m ? t("foc.dur", { h: x.h, m: x.m }) : x.h ? t("plan.dur.h", { h: x.h }) : t("foc.min", { m: x.m }); };
+  const dur = useDur();
 
   const open = goals.rows.filter((g) => !g.done);
   const one = open.find((g) => g.one) ?? null;
@@ -172,7 +174,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
         header={wide ? summary : (drag) => <>{summary}{tray(drag)}</>}
         aside={wide ? tray : undefined} asideFirst dayNote={wide ? note : undefined}
         emphasize={one ? (e) => e.title.trim().toLowerCase() === one.text.trim().toLowerCase() : undefined}
-        onCreate={own.create} onRename={own.rename} newKind="plan" onRemove={own.remove}
+        onCreate={own.create} onRename={own.rename} newKind="plan" onPlanDrawn={week.addOnce} onRemove={own.remove}
         onMove={(id, to) => own.update({ id, ...to })} />
   );
 }

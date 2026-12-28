@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   getUser: vi.fn(), range: vi.fn(), setFixed: vi.fn(), iSlim: vi.fn(), sSlim: vi.fn(), overrides: vi.fn(),
-  scopes: vi.fn(), noteAdd: vi.fn(), goalSums: vi.fn(), sAdd: vi.fn(), sUpdate: vi.fn(),
+  scopes: vi.fn(), noteAdd: vi.fn(), goalSums: vi.fn(), goalSets: vi.fn(), sAdd: vi.fn(), sUpdate: vi.fn(),
   gList: vi.fn(), gCount: vi.fn(), gAdd: vi.fn(), gUpdate: vi.fn(), gValue: vi.fn(), gDone: vi.fn(), gRemove: vi.fn(), gDefault: vi.fn(), gSetDefault: vi.fn(),
 }));
 vi.mock("@/lib/auth", () => ({ getUser: m.getUser }));
 vi.mock("@/lib/db", () => ({
   expenses: { range: m.range, setFixed: m.setFixed }, income: { slim: m.iSlim },
-  savings: { slim: m.sSlim, goalSums: m.goalSums, add: m.sAdd, update: m.sUpdate, range: vi.fn(), remove: vi.fn() },
+  savings: { slim: m.sSlim, goalSums: m.goalSums, goalSets: m.goalSets, add: m.sAdd, update: m.sUpdate, range: vi.fn(), remove: vi.fn() },
   settings: { startOverrides: m.overrides },
   moneyNotes: { scopes: m.scopes, add: m.noteAdd, fp: (k: string) => `fp:${k}` },
   moneyGoals: { list: m.gList, count: m.gCount, add: m.gAdd, update: m.gUpdate, setValue: m.gValue, setDone: m.gDone, remove: m.gRemove, defaultGoal: m.gDefault, setDefaultGoal: m.gSetDefault },
@@ -32,6 +32,7 @@ beforeEach(() => {
     row(7, "2026-12-01", "월세", 450000, "fixed"), row(8, "2026-11-01", "월세", 450000, "fixed"),
   ]);
   m.gList.mockResolvedValue([{ id: 3, name: "여행", tier: "short", target: 1_000_000, due: "2027-05", baseSaving: 0, baseInvest: 0, investValue: null, done: false }, { id: 4, name: "전세", tier: "mid", target: 0, due: "", baseSaving: 0, baseInvest: 0, investValue: null, done: false }]);
+  m.goalSets.mockResolvedValue({ sets: [{ goals: [3, 4], current: 50000 }], shared: { saving: 120000, invest: 0 } });
   m.goalSums.mockResolvedValue([{ goal: 3, saving: 300000, invest: 0, recent: 200000, current: 100000 }, { goal: null, saving: 50000, invest: 0, recent: 0, current: 50000 }]);
   m.gDefault.mockResolvedValue(4); m.gCount.mockResolvedValue(2); m.gAdd.mockResolvedValue(9);
 });
@@ -97,6 +98,9 @@ describe("/api/money/goals", () => {
     expect(m.goalSums).toHaveBeenCalledWith("me", "2026-08-25", "2026-11-25", "2026-12-25");
     expect(body.goals[0].sums).toEqual({ saving: 300000, invest: 0, recent: 200000, current: 100000 });
     expect(body.goals[1].sums).toEqual({ saving: 0, invest: 0, recent: 0, current: 0 });
+    expect(m.goalSets).toHaveBeenCalledWith("me", "2026-11-25", "2026-12-25");
+    expect(body.sets).toEqual([{ goals: [3, 4], current: 50000 }]);
+    expect(body.shared).toEqual({ saving: 120000, invest: 0 });
     expect(body).toMatchObject({ loose: 50000, defaultGoal: 4, period: { from: "2026-11-25", to: "2026-12-25" } });
   });
 
@@ -129,19 +133,26 @@ describe("/api/money/goals", () => {
 });
 
 describe("/api/savings goal link", () => {
-  it("files a new row under a goal or none, and rejects a malformed goal", async () => {
+  it("files a new row under several goals, one (older clients), or none, and rejects malformed goals", async () => {
     const body = { date: "2026-12-20", kind: "saving", memo: "", amount: 100000 };
+    expect((await sav.POST(new Request("http://x", json({ ...body, goals: [4, 3, 4] })))).status).toBe(200);
+    expect(m.sAdd).toHaveBeenLastCalledWith("me", "2026-12-20", "saving", "", 100000, [3, 4]);
     expect((await sav.POST(new Request("http://x", json({ ...body, goal: 3 })))).status).toBe(200);
-    expect(m.sAdd).toHaveBeenLastCalledWith("me", "2026-12-20", "saving", "", 100000, 3);
+    expect(m.sAdd).toHaveBeenLastCalledWith("me", "2026-12-20", "saving", "", 100000, [3]);
     expect((await sav.POST(new Request("http://x", json(body)))).status).toBe(200);
-    expect(m.sAdd).toHaveBeenLastCalledWith("me", "2026-12-20", "saving", "", 100000, null);
+    expect(m.sAdd).toHaveBeenLastCalledWith("me", "2026-12-20", "saving", "", 100000, []);
     expect((await sav.POST(new Request("http://x", json({ ...body, goal: "trip" })))).status).toBe(400);
+    expect((await sav.POST(new Request("http://x", json({ ...body, goals: [3, "trip"] })))).status).toBe(400);
+    expect((await sav.POST(new Request("http://x", json({ ...body, goals: 3 })))).status).toBe(400);
+    expect((await sav.POST(new Request("http://x", json({ ...body, goals: Array.from({ length: 31 }, (_, i) => i + 1) })))).status).toBe(400);
   });
-  it("keeps a row's goal on edit unless one is sent", async () => {
+  it("keeps a row's goals on edit unless they are sent", async () => {
     const body = { id: 5, date: "2026-12-20", kind: "invest", memo: "", amount: 100000 };
     await sav.PATCH(new Request("http://x", { ...json(body), method: "PATCH" }));
-    expect(m.sUpdate).toHaveBeenLastCalledWith("me", 5, expect.objectContaining({ goal: undefined }));
+    expect(m.sUpdate).toHaveBeenLastCalledWith("me", 5, expect.objectContaining({ goals: undefined }));
+    await sav.PATCH(new Request("http://x", { ...json({ ...body, goals: [] }), method: "PATCH" }));
+    expect(m.sUpdate).toHaveBeenLastCalledWith("me", 5, expect.objectContaining({ goals: [] }));
     await sav.PATCH(new Request("http://x", { ...json({ ...body, goal: null }), method: "PATCH" }));
-    expect(m.sUpdate).toHaveBeenLastCalledWith("me", 5, expect.objectContaining({ goal: null }));
+    expect(m.sUpdate).toHaveBeenLastCalledWith("me", 5, expect.objectContaining({ goals: [] }));
   });
 });
