@@ -28,11 +28,12 @@ export function freeMinutes(events: readonly Timed[], from = PLAN_FROM, to = PLA
 /** An own plan block (not an appointment, not a Google event). */
 export const isPlan = (e: Ev) => e.source === "native" && e.kind === "plan" && !e.allDay;
 
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+/** Same title, ignoring case and the spaces around it. */
+export const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** Minutes of plan blocks, all of them or only those titled `title` (a goal dragged in keeps its text as the title). */
 export function plannedMinutes(events: readonly Ev[], title?: string): number {
-  return events.filter((e) => isPlan(e) && (title === undefined || same(e.title, title))).reduce((n, e) => n + e.endMin - e.startMin, 0);
+  return events.filter((e) => isPlan(e) && (title === undefined || sameTitle(e.title, title))).reduce((n, e) => n + e.endMin - e.startMin, 0);
 }
 
 /** How long the next block of a goal lasts: what is still unplanned, at most CHUNK_MAX; a goal with no estimate (or already covered) gets the default. */

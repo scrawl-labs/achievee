@@ -4,10 +4,11 @@ import { addDays, mondayOf } from "@/lib/dates";
 import { todayStr } from "@/lib/clientTime";
 import { nativeIdOf, type Outcome } from "@/lib/nativeEvents";
 import type { DayEvent } from "@/lib/types";
-import { isPlan } from "@/lib/weekPlan";
+import { isPlan, sameTitle } from "@/lib/weekPlan";
 import { useEvents } from "./useEvents";
 import { useGoals } from "./useGoals";
 import { useNativeEvents } from "./useNativeEvents";
+import { useTasksRange } from "./useTasksRange";
 import { hhmm, nowMinutes } from "./TimeGrid";
 import { useI18n } from "./I18n";
 import { useDur } from "./useDur";
@@ -25,6 +26,7 @@ export default function TodayPlan() {
   const today = todayStr();
   const { events } = useEvents(today, addDays(today, 1));
   const own = useNativeEvents();
+  const tasks = useTasksRange(today, today);
   const one = useGoals("week", mondayOf(today)).rows.find((g) => g.one && !g.done);
   const [now, setNow] = useState(() => nowMinutes(new Date()));
   useEffect(() => { const id = setInterval(() => setNow(nowMinutes(new Date())), 30_000); return () => clearInterval(id); }, []);
@@ -41,7 +43,11 @@ export default function TodayPlan() {
     if (id === null) return;
     setAsking(null);
     setTold((m) => ({ ...m, [e.id]: { outcome: outcome || undefined, extraMin } }));
-    if (!(await own.update({ id, outcome, ...(outcome === "over" ? { extraMin } : {}) }))) setTold((m) => { const n = { ...m }; delete n[e.id]; return n; });
+    if (!(await own.update({ id, outcome, ...(outcome === "over" ? { extraMin } : {}) }))) { setTold((m) => { const n = { ...m }; delete n[e.id]; return n; }); return; }
+    // the to-do of the same title follows: done (or done late) ticks it, didn't get to it unticks it
+    const task = (tasks.byDate[today] ?? []).find((x) => x.source === "own" && sameTitle(x.text, e.title));
+    const done = outcome === "done" || outcome === "over";
+    if (task?.source === "own" && outcome && task.done !== done) tasks.toggle(task.id, done);
   };
 
   return (
@@ -55,7 +61,7 @@ export default function TodayPlan() {
           const len = e.endMin - e.startMin;
           const live = !st.outcome && e.startMin <= now && now < e.endMin;
           const due = !st.outcome && now >= e.endMin;
-          const isOne = !!one && one.text.trim().toLowerCase() === e.title.trim().toLowerCase();
+          const isOne = !!one && sameTitle(one.text, e.title);
           const ask = asking?.id === e.id ? asking : due ? { id: e.id, over: false } : null;
           const told2 = st.outcome === "done" ? t("tp.done") : st.outcome === "over" ? t("tp.overBy", { d: dur(st.extraMin ?? 0) }) : st.outcome === "missed" ? t("tp.missed") : null;
           return (

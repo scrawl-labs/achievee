@@ -58,7 +58,7 @@ const SAME = (a: Pick, b: Pick) => a.date === b.date && a.start === b.start && a
  * With `onCreate`, dragging over empty time (or clicking it, for an hour) makes an own event; own events open a small editor,
  * Google events stay read-only links. Tasks in the strip can be dragged onto a time slot to make an event from their title, and `onAddTask` adds a to-do from the strip. Own events can also be dragged to another time or day and stretched from their bottom edge (`onMove`).
  */
-export default function TimeGrid({ days, events, error, onPickDay, header, aside, asideFirst = false, dayNote, emphasize, taskRow = "stack", tasks = NO_TASKS, onToggleTask, badge = false, onCreate, onRename, onRemove, newKind = "plan", onMove, onAddTask }: {
+export default function TimeGrid({ days, events, error, onPickDay, header, aside, asideFirst = false, dayNote, emphasize, taskRow = "stack", tasks = NO_TASKS, onToggleTask, badge = false, onCreate, onRename, onRemove, newKind = "plan", onMove, onAddTask, onPlanDrawn }: {
   days: string[]; events: DayEvent[] | null; error?: boolean; onPickDay?: (d: string) => void;
   /** Drawn at the top of the box, above everything (the day view's week strip); as a function it gets the drag handle, like `aside`. */
   header?: React.ReactNode | ((drag: TaskDrag | undefined) => React.ReactNode);
@@ -73,6 +73,8 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
   /** Where the day's to-dos go: stacked in the all-day strip, as one scrolling row of chips (phones), or not here at all (they are in `aside`). */
   taskRow?: "stack" | "chips" | "none";
   tasks?: Record<string, TaskEntry[]>; onToggleTask?: (id: number, done: boolean) => void; badge?: boolean;
+  /** After a plan block is drawn (not dropped from a to-do): lets the page keep a to-do for it. */
+  onPlanDrawn?: (date: string, title: string) => void;
   onCreate?: (e: NativeEventCreate) => Promise<boolean>; onRename?: (id: number, title: string, kind?: EventKind, sameTitle?: boolean) => Promise<boolean>;
   /** Kind of a new own event made by clicking or dragging an empty slot (dropping a to-do always makes a plan). */
   newKind?: EventKind; onRemove?: (id: number) => Promise<boolean>;
@@ -315,7 +317,7 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
                         const ok = (await onCreate?.(days?.allDay
                           ? { ...allDayMove(days), title, kind: kind ?? newKind }
                           : { date: pick.date, startMin: at.start, endMin: at.end, title, kind: kind ?? newKind })) ?? false;
-                        if (ok) { setPick(null); hideHint(); }
+                        if (ok) { setPick(null); hideHint(); if ((kind ?? newKind) === "plan" && !days?.allDay) onPlanDrawn?.(pick.date, title); }
                         return ok;
                       }} />
                   )}

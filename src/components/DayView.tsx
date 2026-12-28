@@ -101,10 +101,10 @@ function DayTasks({ date, tasks, onToggle, onAdd, drag }: {
 export default function DayView({ date, newKind, onPickDay, onCalendars }: { date: string; newKind?: EventKind; onPickDay?: (d: string) => void; onCalendars?: () => void }) {
   const wide = useWide();
   const { events, error } = useEvents(date, addDays(date, 1));
-  const { byDate, toggle, add } = useTasksRange(date, date);
+  const { byDate, toggle, add, addOnce } = useTasksRange(date, date);
   const own = useNativeEvents();
   // the page title names the day, so only the phone's week strip sits above the grid
-  return <TimeGrid days={[date]} events={events} error={error} tasks={byDate} onToggleTask={toggle} onAddTask={add} badge
+  return <TimeGrid days={[date]} events={events} error={error} tasks={byDate} onToggleTask={toggle} onAddTask={add} onPlanDrawn={addOnce} badge
     header={wide ? undefined : <>{onPickDay && <WeekStrip date={date} onPick={onPickDay} />}{date === todayStr() && <TodayPlan />}</>}
     taskRow={wide ? "none" : "chips"}
     aside={wide ? (drag) => (

@@ -33,6 +33,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
   const own = useNativeEvents();
   const goals = useGoals("week", start);
   const before = useTasksRange(addDays(start, -7), addDays(start, -1));
+  const week = useTasksRange(start, addDays(start, 6));
 
   const all = events ?? NO_EVENTS;
   const byDay = useMemo(() => {
@@ -173,7 +174,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
         header={wide ? summary : (drag) => <>{summary}{tray(drag)}</>}
         aside={wide ? tray : undefined} asideFirst dayNote={wide ? note : undefined}
         emphasize={one ? (e) => e.title.trim().toLowerCase() === one.text.trim().toLowerCase() : undefined}
-        onCreate={own.create} onRename={own.rename} newKind="plan" onRemove={own.remove}
+        onCreate={own.create} onRename={own.rename} newKind="plan" onPlanDrawn={week.addOnce} onRemove={own.remove}
         onMove={(id, to) => own.update({ id, ...to })} />
   );
 }
