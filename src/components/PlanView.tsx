@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { addDays, dow, mondayOf } from "@/lib/dates";
 import { todayStr } from "@/lib/clientTime";
 import type { GoalRow } from "@/lib/goals";
@@ -22,13 +22,12 @@ import Icon from "./Icon";
 import type { DragItem, TaskDrag } from "./TaskChip";
 
 const NO_EVENTS: DayEvent[] = [];
-/** How long one "set time" can be: a short sitting, an hour, or a long one. */
-const LENS = [30, 60, 120] as const;
+/** How long one added plan can be. */
+const LENS = [30, 60, 90, 120, 180, 240] as const;
 type Slot = { date: string; startMin: number; endMin: number };
 
 /**
- * Planning a week. Only a few big things get time on the calendar ("this week's to-dos", up to about three, the most
- * important on top); things kept up day by day get no time, just the days they were done ticked; last week's
+ * Planning a week. Only a few big things get time on the calendar ("this week's to-dos", up to about three); things kept up day by day get no time, just the days they were done ticked; last week's
  * unfinished to-dos can go to a day's to-dos. Nothing asks to fill the week: what is left free is time to rest.
  * Dragging any of them onto the calendar still makes a plan block.
  */
@@ -54,10 +53,6 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
 
   const doing = goals.rows.filter((g) => !g.done && g.kind !== "keep");
   const keeping = goals.rows.filter((g) => g.kind === "keep");
-  const one = doing.find((g) => g.one) ?? null;
-  const rest = doing.filter((g) => g !== one);
-  // with no most important thing yet, the list asks for one; changing it later goes through a row's ⋯ menu
-  const choosing = !one && rest.length > 0;
   const [editing, setEditing] = useState<number | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const addBtn = useRef<HTMLButtonElement>(null);
@@ -110,16 +105,16 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
   const weeklyOf = (title: string) => groups.find((g) => sameTitle(g.title, title)) ?? null;
   const weeklyText = (g: Group) => t("plan.kWeekly", { d: `${g.dows.map((d) => fmt.weekdayShort(d)).join(", ")} ${hhmm(g.startMin)} – ${hhmm(g.endMin)}` });
 
-  /** The times set for a title this week, same hours together: "화, 목 19:00 – 21:00, 금 20:00 – 21:00". */
+  /** The times set for a title this week, one line a day ("월 21:00 – 22:00" / "화 10:00 – 11:00, 14:00 – 15:00"); a time never breaks. */
   const booked = (title: string) => {
-    const byTime = new Map<string, { s: number; e: number; d: string[] }>();
+    const byDay = new Map<string, string[]>();
     for (const e of all.filter((x) => isPlan(x) && sameTitle(x.title, title)).sort((a, b) => a.date.localeCompare(b.date) || (a.startMin ?? 0) - (b.startMin ?? 0))) {
-      const k = `${e.startMin}-${e.endMin}`;
-      const g = byTime.get(k) ?? { s: e.startMin ?? 0, e: e.endMin ?? 0, d: [] };
-      g.d.push(fmt.weekdayShort(dow(e.date)));
-      byTime.set(k, g);
+      byDay.set(e.date, [...(byDay.get(e.date) ?? []), `${hhmm(e.startMin ?? 0)} – ${hhmm(e.endMin ?? 0)}`]);
     }
-    return [...byTime.values()].map((g) => `${g.d.join(", ")} ${hhmm(g.s)} – ${hhmm(g.e)}`).join(", ");
+    if (byDay.size === 0) return null;
+    return [...byDay].map(([d, ts]) => (
+      <span key={d} className="pl-when">{ts.map((x, i) => <Fragment key={x}>{i > 0 && ", "}<span className="nw">{i === 0 ? `${fmt.weekdayShort(dow(d))} ` : ""}{x}</span></Fragment>)}</span>
+    ));
   };
 
   // tap to set a time: a length, then a few free times this week; drag onto the calendar still works
@@ -135,9 +130,9 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
         return true;
       }} />
   );
-  const setBtn = (key: string, label: string, more: boolean) => (
+  const setBtn = (key: string, label: string) => (
     <button type="button" className="pl-plus" aria-expanded={placing === key} aria-label={t("plan.putAria", { t: label })} onClick={() => setPlacing(placing === key ? null : key)}>
-      {t(more ? "plan.putMore" : "plan.putBtn")}
+      {t("plan.putBtn")}
     </button>
   );
 
@@ -157,7 +152,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
     ? <GoalInput initial={g.text} label={t("goal.edit", { text: g.text })} saveOnBlur onSubmit={(v) => { setEditing(null); void goals.patch(g.id, { text: v }); }} onCancel={() => setEditing(null)} />
     : <b>{g.text}</b>;
 
-  const doItem = (drag: TaskDrag | undefined, g: GoalRow, isOne: boolean) => {
+  const doItem = (drag: TaskDrag | undefined, g: GoalRow) => {
     const wk = weeklyOf(g.text);
     const times = booked(g.text);
     const sub = wk ? weeklyText(wk) : times || t("plan.notYet");
@@ -167,18 +162,16 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
         {item(drag, { text: g.text, minutes: DEFAULT_BLOCK }, (
           <>
             <span className="pl-txt">{title(g)}<small className={times || wk ? "num on" : undefined}>{sub}</small></span>
-            {choosing && !isOne ? <button type="button" className="pl-pick" onClick={() => void goals.patch(g.id, { one: true })}>{t("plan.pick")}</button>
-              : wk && missing(wk).length > 0 ? <button type="button" className="pl-plus" aria-label={t("plan.putAria", { t: g.text })} onClick={() => void putWeekly(wk)}>{t("plan.put")}</button>
-              : setBtn(key, g.text, !!times)}
+            {wk && missing(wk).length > 0 ? <button type="button" className="pl-plus" aria-label={t("plan.putAria", { t: g.text })} onClick={() => void putWeekly(wk)}>{t("plan.put")}</button>
+              : setBtn(key, g.text)}
             <RowMenu title={g.text} items={[
               { label: t("plan.rename"), run: () => setEditing(g.id) },
-              ...(isOne ? [] : [{ label: t("plan.makeOne"), run: () => void goals.patch(g.id, { one: true }) }]),
-              { label: t("plan.toKeep"), run: () => void goals.patch(g.id, { kind: "keep", one: false }) },
+              { label: t("plan.toKeep"), run: () => void goals.patch(g.id, { kind: "keep" }) },
               ...(wk ? [{ label: t("plan.stopWeekly"), run: () => void weekly.remove(wk.rows.map((r) => r.id)) }] : []),
               { label: t("common.delete"), danger: true, run: () => void goals.remove(g.id) },
             ]} />
           </>
-        ), isOne ? " one" : "")}
+        ))}
         {place(key, g.text)}
       </div>
     );
@@ -210,9 +203,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
 
       <div className="pl-g">
         <div className="pl-gh"><small className="pl-one-l">{t("plan.doHead")}</small><span>{t("plan.doHint")}</span></div>
-        {choosing && <p className="pl-ask">{t("plan.ask")}</p>}
-        {one && doItem(drag, one, true)}
-        {rest.map((g) => doItem(drag, g, false))}
+        {doing.map((g) => doItem(drag, g))}
         {shownGroups.map((g) => {
           const set = missing(g).length === 0;
           return <div key={g.key}>{item(drag, { text: g.title, minutes: g.endMin - g.startMin }, (
@@ -271,7 +262,6 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
       <TimeGrid days={days} events={events} error={error} onPickDay={onPickDay} taskRow="none"
         header={wide ? summary : (drag) => <>{summary}{tray(drag)}</>}
         aside={wide ? tray : undefined} asideFirst
-        emphasize={one ? (e) => sameTitle(e.title, one.text) : undefined}
         onCreate={own.create} onRename={own.rename} newKind="plan" weekly={weekly} onRemove={own.remove}
         onMove={(id, to) => own.update({ id, ...to })} />
   );

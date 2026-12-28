@@ -2759,19 +2759,13 @@ button.chipday { cursor: pointer; }
 .pl-gh small { font-size: 12.5px; font-weight: 700; color: var(--fg-3); }
 .pl-gh .pl-one-l { color: var(--accent); }
 .pl-link { padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--fg-2); cursor: pointer; }
-.pl-ask { margin: 4px 0 4px; font-size: 13.5px; color: var(--fg-2); }
 .pl-item { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
 .pl-item.draggable { touch-action: none; user-select: none; cursor: grab; }
-.pl-item.one { background: color-mix(in oklab, var(--accent) 16%, var(--surface-2)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent); }
 .pl-item.set .pl-txt b { color: var(--fg-3); }
 .pl-grip { flex: none; width: 6px; height: 14px; background: radial-gradient(circle, var(--fg-3) 1.1px, transparent 1.4px) 0 0 / 3px 4.6px; opacity: .7; }
 .pl-txt { flex: 1; min-width: 0; }
 .pl-txt b { display: block; font-size: 14.5px; font-weight: 650; overflow-wrap: anywhere; }
 .pl-txt small { display: block; margin-top: 1px; font-size: 12px; color: var(--fg-3); }
-.pl-item.one .pl-txt small { color: var(--fg-2); }
-.pl-pick { flex: none; padding: 5px 10px; border: 1px solid color-mix(in oklab, var(--accent) 55%, transparent); border-radius: 8px; background: none; color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
-.ev.own.plan.key { background: var(--accent); border-left-color: var(--accent); color: var(--accent-fg); }
-.ev.own.plan.key span { color: color-mix(in oklab, var(--accent-fg) 75%, transparent); }
 .sched-plan-s { display: none; }
 .pl-add { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 0; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--fg-2); cursor: pointer; }
 .pl-empty { margin: 6px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--fg-3); }
@@ -2876,7 +2870,6 @@ button.chipday { cursor: pointer; }
 /* ---- plan view: tap "+" to put a thing in at an offered free time */
 .pl-plus { flex: none; display: grid; place-items: center; height: 32px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; border: 0; border-radius: 9px; background: var(--surface-3, color-mix(in oklab, var(--fg) 10%, var(--surface-2))); color: var(--fg); cursor: pointer; }
 .pl-plus[aria-expanded="true"] { background: var(--fg); color: var(--bg); }
-.pl-item.one .pl-plus { background: var(--accent); color: var(--on-accent, #2a0716); }
 .pl-in { flex: none; font-size: 12.5px; font-weight: 600; color: var(--fg-3); }
 .pl-place { margin-top: 6px; padding: 12px; border-radius: 12px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
 .pl-place-h { margin: 0 0 8px; font-size: 13px; color: var(--fg-2); }
@@ -2955,7 +2948,6 @@ button.chipday { cursor: pointer; }
 .pl-gh > span { font-size: 12px; color: var(--fg-3); text-align: right; }
 .pl-gh .pl-one-l { color: var(--accent); }
 .pl-txt small.on { color: var(--fg-2); font-weight: 600; }
-.pl-item.one .pl-txt small.on { color: var(--fg); }
 .pl-g > .pl-link { display: block; margin-top: 10px; }
 .pl-item.keep { padding-left: 14px; }
 .keep-dots { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
@@ -2988,3 +2980,5 @@ span.pl-done { cursor: default; opacity: .5; }
 .goal.keep { flex-wrap: wrap; row-gap: 0; }
 .goal.keep > .keep-dots { flex-basis: 100%; margin: 0 0 8px 32px; }
 .goal.keep > .goal-text, .goal.keep > .goal-input { margin-left: 32px; }
+.pl-when { display: block; line-height: 1.5; }
+.pl-when .nw { white-space: nowrap; }

@@ -59,7 +59,7 @@ const SAME = (a: Pick, b: Pick) => a.date === b.date && a.start === b.start && a
  * With `onCreate`, dragging over empty time (or clicking it, for an hour) makes an own event; own events open a small editor,
  * Google events stay read-only links. Tasks in the strip can be dragged onto a time slot to make an event from their title, and `onAddTask` adds a to-do from the strip. Own events can also be dragged to another time or day and stretched from their bottom edge (`onMove`).
  */
-export default function TimeGrid({ days, events, error, onPickDay, header, aside, asideFirst = false, dayNote, emphasize, taskRow = "stack", tasks = NO_TASKS, onToggleTask, badge = false, onCreate, onRename, onRemove, newKind = "plan", onMove, onAddTask, weekly }: {
+export default function TimeGrid({ days, events, error, onPickDay, header, aside, asideFirst = false, dayNote, taskRow = "stack", tasks = NO_TASKS, onToggleTask, badge = false, onCreate, onRename, onRemove, newKind = "plan", onMove, onAddTask, weekly }: {
   days: string[]; events: DayEvent[] | null; error?: boolean; onPickDay?: (d: string) => void;
   /** Drawn at the top of the box, above everything (the day view's week strip); as a function it gets the drag handle, like `aside`. */
   header?: React.ReactNode | ((drag: TaskDrag | undefined) => React.ReactNode);
@@ -69,8 +69,6 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
   asideFirst?: boolean;
   /** A line under each day's name in the week head (the week plan's free and planned time). */
   dayNote?: (date: string) => React.ReactNode;
-  /** Own plan blocks drawn stronger (the week plan's "one thing"). */
-  emphasize?: (e: DayEvent) => boolean;
   /** Where the day's to-dos go: stacked in the all-day strip, as one scrolling row of chips (phones), or not here at all (they are in `aside`). */
   taskRow?: "stack" | "chips" | "none";
   tasks?: Record<string, TaskEntry[]>; onToggleTask?: (id: number, done: boolean) => void; badge?: boolean;
@@ -277,7 +275,7 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
                     );
                     return own !== null ? (
                       <div key={e.id} className="evwrap">
-                        <button type="button" className={`ev native own${e.kind === "plan" ? " plan" : ""}${e.kind === "plan" && emphasize?.(e) ? " key" : ""}${gesture?.id === own && gesture.moved ? " moving" : ""}`} title={title} style={style}
+                        <button type="button" className={`ev native own${e.kind === "plan" ? " plan" : ""}${gesture?.id === own && gesture.moved ? " moving" : ""}`} title={title} style={style}
                           onPointerDown={(ev) => beginGesture(ev, own, e, "move")} onPointerMove={moveGesture} onPointerUp={endGesture} onPointerCancel={() => setGesture(null)}
                           onClick={(ev) => { if (ev.detail === 0) { setPick(null); setEditing(editing === own ? null : own); } }}>
                           {body}

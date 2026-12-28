@@ -1,12 +1,11 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { addDays, dow, mondayOf } from "@/lib/dates";
+import { addDays, dow } from "@/lib/dates";
 import { todayStr } from "@/lib/clientTime";
 import { nativeIdOf, type Outcome } from "@/lib/nativeEvents";
 import type { DayEvent } from "@/lib/types";
 import { isPlan, nextFreeSlot, sameTitle } from "@/lib/weekPlan";
 import { useEvents } from "./useEvents";
-import { useGoals } from "./useGoals";
 import { useNativeEvents } from "./useNativeEvents";
 import { invalidate } from "./useApi";
 import { hhmm, nowMinutes } from "./TimeGrid";
@@ -37,7 +36,6 @@ export function useTaskPlans(date: string) {
   const recent = date >= addDays(today, -6);
   const { events } = useEvents(date, recent ? addDays(date < today ? today : date, 8) : addDays(date, 1));
   const own = useNativeEvents();
-  const one = useGoals("week", mondayOf(date)).rows.find((g) => g.one && !g.done);
   const [now, setNow] = useState(() => nowMinutes(new Date()));
   useEffect(() => { const id = setInterval(() => setNow(nowMinutes(new Date())), 30_000); return () => clearInterval(id); }, []);
   const [told, setTold] = useState<Record<string, Outcome | "">>({}); // shown at once, before the refetch lands
@@ -69,7 +67,6 @@ export function useTaskPlans(date: string) {
         e, outcome: st, extraMin: e.extraMin,
         live: !st && e.startMin <= end && end < e.endMin,
         past: end >= e.endMin,
-        one: !!one && sameTitle(one.text, e.title),
         open: open === e.id,
         // the next free time from now, kept clear of every other block (done once it is asked for)
         next: (): Slot | null => (recent ? nextFreeSlot((events ?? []).filter((x) => x.id !== e.id), e.endMin - e.startMin, today, now) : null),
@@ -115,7 +112,6 @@ export function TaskPlanLine({ p, plans, done }: { p: TaskPlan; plans: TaskPlans
         <span className={late ? "tpl-late" : undefined}>{hhmm(e.startMin)} – {hhmm(e.endMin)}{late && `, ${t("tp.late")}`}</span>
         {p.outcome === "skipped" && !done && `, ${t("tp.skipped")}`}
         {done && p.outcome === "over" && `, ${t("tp.overBy", { d: dur(p.extraMin ?? 0) })}`}
-        {p.one && <>, <em>{t("tp.oneTag")}</em></>}
         {late && !p.open && <button type="button" className="tpl-link" onClick={() => plans.toggleRetry(e)}>{t("tp.retryOpen")}</button>}
       </small>
       {live && plans.now !== null && (
