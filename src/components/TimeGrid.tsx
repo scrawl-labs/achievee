@@ -10,6 +10,7 @@ import type { TaskEntry } from "@/lib/taskList";
 import { useI18n } from "./I18n";
 import AllDayRow from "./AllDayRow";
 import EventComposer from "./EventComposer";
+import type { Weekly } from "./useWeekly";
 import type { DragItem, TaskDrag } from "./TaskChip";
 
 const HINT_KEY = "ach.gridHint";
@@ -58,7 +59,7 @@ const SAME = (a: Pick, b: Pick) => a.date === b.date && a.start === b.start && a
  * With `onCreate`, dragging over empty time (or clicking it, for an hour) makes an own event; own events open a small editor,
  * Google events stay read-only links. Tasks in the strip can be dragged onto a time slot to make an event from their title, and `onAddTask` adds a to-do from the strip. Own events can also be dragged to another time or day and stretched from their bottom edge (`onMove`).
  */
-export default function TimeGrid({ days, events, error, onPickDay, header, aside, asideFirst = false, dayNote, emphasize, taskRow = "stack", tasks = NO_TASKS, onToggleTask, badge = false, onCreate, onRename, onRemove, newKind = "plan", onMove, onAddTask, onPlanDrawn }: {
+export default function TimeGrid({ days, events, error, onPickDay, header, aside, asideFirst = false, dayNote, emphasize, taskRow = "stack", tasks = NO_TASKS, onToggleTask, badge = false, onCreate, onRename, onRemove, newKind = "plan", onMove, onAddTask, onPlanDrawn, weekly }: {
   days: string[]; events: DayEvent[] | null; error?: boolean; onPickDay?: (d: string) => void;
   /** Drawn at the top of the box, above everything (the day view's week strip); as a function it gets the drag handle, like `aside`. */
   header?: React.ReactNode | ((drag: TaskDrag | undefined) => React.ReactNode);
@@ -75,6 +76,8 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
   tasks?: Record<string, TaskEntry[]>; onToggleTask?: (id: number, done: boolean) => void; badge?: boolean;
   /** After a plan block is drawn (not dropped from a to-do): lets the page keep a to-do for it. */
   onPlanDrawn?: (date: string, title: string) => void;
+  /** Plan blocks can be set to come back every week (the editor offers it). */
+  weekly?: Weekly;
   onCreate?: (e: NativeEventCreate) => Promise<boolean>; onRename?: (id: number, title: string, kind?: EventKind, sameTitle?: boolean) => Promise<boolean>;
   /** Kind of a new own event made by clicking or dragging an empty slot (dropping a to-do always makes a plan). */
   newKind?: EventKind; onRemove?: (id: number) => Promise<boolean>;
@@ -286,13 +289,18 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
                         {editing === own && (
                           <EventComposer initial={e.title} kind={e.kind ?? "appointment"} offerSameTitle when={fmt.monthDay(e.date)} span={{ start: e.startMin, end: e.endMin }} align={side(i)} top={(e.startMin / 60) * H}
                             days={onMove && { allDay: false, from: e.date, to: e.date }}
+                            weekly={weekly ? weekly.is(e) : undefined}
                             onCancel={() => setEditing(null)}
-                            onSave={async (title, kind, sameTitle, span, days) => {
+                            onSave={async (title, kind, sameTitle, span, days, wk) => {
                               let ok = (await onRename?.(own, title, kind, sameTitle)) ?? false;
                               // switched to all day: it leaves the time grid for the all-day strip
                               if (ok && days?.allDay && onMove) ok = await onMove(own, allDayMove(days));
                               // a typed time moves the event like a drag would
                               else if (ok && span && onMove && (span.start !== e.startMin || span.end !== e.endMin)) ok = await onMove(own, { date: e.date, startMin: span.start, endMin: span.end });
+                              if (ok && weekly && wk !== undefined) {
+                                const after = { title, date: e.date, startMin: span?.start ?? e.startMin, endMin: span?.end ?? e.endMin };
+                                await weekly.sync(e, after, wk && (kind ?? e.kind) === "plan" && !days?.allDay);
+                              }
                               if (ok) setEditing(null);
                               return ok;
                             }}
@@ -311,13 +319,20 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
                   {pick && pick.date === d && !drag && (
                     <EventComposer when={fmt.monthDay(pick.date)} span={{ start: pick.start, end: pick.end }} kind={newKind} align={side(i)} top={(pick.start / 60) * H}
                       days={{ allDay: false, from: pick.date, to: pick.date }}
+                      weekly={weekly ? false : undefined}
                       onCancel={() => setPick(null)}
-                      onSave={async (title, kind, _same, span, days) => {
+                      onSave={async (title, kind, _same, span, days, wk) => {
                         const at = span ?? { start: pick.start, end: pick.end };
                         const ok = (await onCreate?.(days?.allDay
                           ? { ...allDayMove(days), title, kind: kind ?? newKind }
                           : { date: pick.date, startMin: at.start, endMin: at.end, title, kind: kind ?? newKind })) ?? false;
-                        if (ok) { setPick(null); hideHint(); if ((kind ?? newKind) === "plan" && !days?.allDay) onPlanDrawn?.(pick.date, title); }
+                        if (ok) {
+                          setPick(null); hideHint();
+                          if ((kind ?? newKind) === "plan" && !days?.allDay) {
+                            onPlanDrawn?.(pick.date, title);
+                            if (wk && weekly) await weekly.sync(null, { title, date: pick.date, startMin: at.start, endMin: at.end }, true);
+                          }
+                        }
                         return ok;
                       }} />
                   )}

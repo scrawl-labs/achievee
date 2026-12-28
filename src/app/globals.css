@@ -2860,3 +2860,10 @@ button.chipday { cursor: pointer; }
 .tp-re .tp-next b { display: inline; font-size: inherit; }
 .tp-re .tp-opts { flex-wrap: wrap; }
 .tp-re .tp-opts button { flex: 1 1 auto; padding: 0 10px; }
+/* ---- every week (plan tray) */
+.pl-x { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: -4px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--fg-3); cursor: pointer; }
+.pl-x:hover { background: var(--surface-2); color: var(--fg); }
+.pl-note { margin: 6px 2px 0; font-size: 12.5px; line-height: 1.5; color: var(--fg-3); }
+.pl-link:disabled { opacity: .5; cursor: default; }
+@media (max-width: 860px) { .pl-note { display: none; } }
+.composer .composer-same .ac-check { width: 18px; height: 18px; min-width: 18px; padding: 0; }
