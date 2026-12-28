@@ -1,4 +1,5 @@
 /** Planning a week: free time, planned time, and how long a dragged goal should land for. Pure. */
+import { addDays } from "./dates";
 
 /** The part of the day "free time" counts: 9:00 to 22:00. */
 export const PLAN_FROM = 9 * 60;
@@ -45,3 +46,40 @@ export function nextBlock(estimate: number, planned: number): number {
 
 /** Hours and minutes, for "{h}시간 {m}분"-style labels. */
 export const hm = (minutes: number) => ({ h: Math.floor(minutes / 60), m: minutes % 60 });
+
+/**
+ * The first gap of `len` minutes from `fromMin` on `fromDate` (rounded up to the quarter hour), else on the next days,
+ * inside PLAN_FROM..PLAN_TO, that no timed event covers. Looks `days` days ahead in all; null when nothing fits.
+ */
+export function nextFreeSlot(events: readonly (Timed & { date: string })[], len: number, fromDate: string, fromMin: number, days = 7): { date: string; startMin: number; endMin: number } | null {
+  for (let i = 0; i < days; i++) {
+    const d = addDays(fromDate, i);
+    let at = i === 0 ? Math.max(PLAN_FROM, Math.ceil(fromMin / 15) * 15) : PLAN_FROM;
+    const busy = events.filter((e) => e.date === d && !e.allDay).map((e) => [e.startMin, e.endMin] as const).sort((a, b) => a[0] - b[0]);
+    for (const [s, e] of busy) {
+      if (e <= at) continue;
+      if (s - at >= len) break;
+      at = Math.max(at, e);
+    }
+    if (at + len <= PLAN_TO) return { date: d, startMin: at, endMin: at + len };
+  }
+  return null;
+}
+
+/** How long plan blocks really took, from the blocks told done or done late: their planned minutes and those plus the extra. */
+export type Pace = { n: number; planned: number; actual: number };
+/** Fewer told blocks than this and the pace says nothing yet. */
+export const PACE_MIN = 3;
+
+/**
+ * The room to add when planning: actual / planned, rounded to a tenth, between 1 and 2. Null until there are PACE_MIN
+ * blocks to go by; 1 when things take about as long as planned (under 1.1).
+ */
+export function paceFactor(p: Pace | null | undefined): number | null {
+  if (!p || p.n < PACE_MIN || p.planned <= 0) return null;
+  const r = p.actual / p.planned;
+  return r < 1.1 ? 1 : Math.min(2, Math.round(r * 10) / 10);
+}
+
+/** `minutes` with the room added, rounded up to the quarter hour. */
+export const withRoom = (minutes: number, factor: number | null) => (factor && factor > 1 ? Math.ceil((minutes * factor) / 15) * 15 : minutes);
