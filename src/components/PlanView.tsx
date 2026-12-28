@@ -4,7 +4,8 @@ import { addDays, mondayOf } from "@/lib/dates";
 import { todayStr } from "@/lib/clientTime";
 import type { GoalRow } from "@/lib/goals";
 import type { DayEvent } from "@/lib/types";
-import { ESTIMATES, freeMinutes, nextBlock, plannedMinutes, DEFAULT_BLOCK } from "@/lib/weekPlan";
+import { ESTIMATES, freeMinutes, nextBlock, paceFactor, plannedMinutes, withRoom, DEFAULT_BLOCK, type Pace } from "@/lib/weekPlan";
+import { useApi } from "./useApi";
 import { useEvents } from "./useEvents";
 import { useGoals } from "./useGoals";
 import { useTasksRange } from "./useTasksRange";
@@ -34,6 +35,10 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
   const goals = useGoals("week", start);
   const before = useTasksRange(addDays(start, -7), addDays(start, -1));
   const week = useTasksRange(start, addDays(start, 6));
+  // how long things really took lately: goals and to-dos land with that much room
+  const { data: pace } = useApi<Pace>(`/api/native-events?pace&from=${addDays(todayStr(), -28)}`);
+  const room = paceFactor(pace);
+  const need = (minutes: number) => withRoom(minutes, room);
 
   const all = events ?? NO_EVENTS;
   const byDay = useMemo(() => {
@@ -69,9 +74,10 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
   }, [before.byDate]);
 
   const oneDone = one ? plannedMinutes(all, one.text) : 0;
+  const oneNeed = one ? need(one.minutes) : 0;
   const oneLine = !one ? null
-    : one.minutes > 0 && oneDone >= one.minutes ? t("plan.oneAll", { d: dur(one.minutes) })
-    : one.minutes > 0 ? t("plan.oneSome", { d: dur(one.minutes), p: dur(oneDone) })
+    : one.minutes > 0 && oneDone >= oneNeed ? t("plan.oneAll", { d: dur(oneNeed) })
+    : one.minutes > 0 ? t("plan.oneSome", { d: dur(oneNeed), p: dur(oneDone) })
     : oneDone > 0 ? t("plan.oneOnly", { p: dur(oneDone) }) : null;
 
   const summary = (
@@ -85,7 +91,8 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
 
   const goalStatus = (g: GoalRow) => {
     const p = plannedMinutes(all, g.text);
-    return g.minutes > 0 ? (p >= g.minutes ? t("plan.allSet") : t("plan.leftTime", { d: dur(g.minutes - p) })) : p > 0 ? t("plan.done", { d: dur(p) }) : "";
+    const n = need(g.minutes);
+    return g.minutes > 0 ? (p >= n ? t("plan.allSet") : t(n > g.minutes ? "plan.leftRoom" : "plan.leftTime", { d: dur(n - p) })) : p > 0 ? t("plan.done", { d: dur(p) }) : "";
   };
   const item = (drag: TaskDrag | undefined, it: DragItem, body: React.ReactNode, cls = "") => (
     <div className={`pl-item${drag ? " draggable" : ""}${cls}`}
@@ -103,7 +110,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
     const status = goalStatus(g);
     return (
       <div key={g.id}>
-        {item(drag, { text: g.text, minutes: nextBlock(g.minutes, plannedMinutes(all, g.text)) }, (
+        {item(drag, { text: g.text, minutes: g.minutes > 0 ? nextBlock(need(g.minutes), plannedMinutes(all, g.text)) : need(DEFAULT_BLOCK) }, (
           <>
             <span className="pl-txt"><b>{g.text}</b>{status && <small>{status}</small>}</span>
             {choosing && !isOne
@@ -124,7 +131,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
 
   const tray = (drag: TaskDrag | undefined) => (
     <section className="pl-tray" aria-label={t("plan.tray")}>
-      <div className="pl-tray-h"><h3>{t("plan.tray")}</h3><p>{t("plan.traySub")}</p></div>
+      <div className="pl-tray-h"><h3>{t("plan.tray")}</h3><p>{room === null ? t("plan.traySub") : room > 1 ? t("plan.paceOver", { r: room }) : t("plan.paceOk")}</p></div>
 
       {one && (
         <div className="pl-g">
@@ -150,7 +157,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
           <div className="pl-gh"><small>{t("plan.left")}</small></div>
           {leftover.map((x) => {
             const p = plannedMinutes(all, x.text);
-            return <div key={x.key}>{item(drag, { text: x.text, minutes: DEFAULT_BLOCK }, (
+            return <div key={x.key}>{item(drag, { text: x.text, minutes: need(DEFAULT_BLOCK) }, (
               <span className="pl-txt"><b>{x.text}</b>{p > 0 && <small>{t("plan.done", { d: dur(p) })}</small>}</span>
             ), p > 0 ? " set" : "")}</div>;
           })}

@@ -12,7 +12,20 @@ async function readJson(req: Request): Promise<{ ok: true; body: unknown } | { o
   try { return { ok: true, body: await req.json() }; } catch { return { ok: false }; }
 }
 
-/** Own calendar events. They are read through /api/events (merged with Google) and /api/month; this route only writes. */
+/**
+ * GET ?pace&from=YYYY-MM-DD: how long plan blocks from that day on really took (see nativeEvents.pace).
+ * Own calendar events themselves are read through /api/events (merged with Google) and /api/month.
+ */
+export async function GET(req: Request) {
+  const u = await getUser();
+  if (!u) return unauthorized();
+  const p = new URL(req.url).searchParams;
+  const from = p.get("from") ?? "";
+  if (!p.has("pace") || !/^\d{4}-\d{2}-\d{2}$/.test(from)) return bad("bad query");
+  return NextResponse.json(await nativeEvents.pace(u.id, from), { headers: { "Cache-Control": "no-store" } });
+}
+
+/** The rest only write. */
 export async function POST(req: Request) {
   const u = await getUser();
   if (!u) return unauthorized();

@@ -51,6 +51,7 @@ describe("parseNativePatch outcome", () => {
     expect(parseNativePatch({ id: 3, outcome: "done" })).toEqual({ ok: true, value: { id: 3, outcome: "done", extraMin: 0 } });
     expect(parseNativePatch({ id: 3, outcome: "over", extraMin: 30 })).toEqual({ ok: true, value: { id: 3, outcome: "over", extraMin: 30 } });
     expect(parseNativePatch({ id: 3, outcome: "" })).toEqual({ ok: true, value: { id: 3, outcome: "", extraMin: 0 } });
+    expect(parseNativePatch({ id: 3, outcome: "skipped" })).toEqual({ ok: true, value: { id: 3, outcome: "skipped", extraMin: 0 } });
   });
   it("rejects anything else", () => {
     for (const b of [{ outcome: "late" }, { outcome: "done", extraMin: 30 }, { outcome: "over", extraMin: -5 }, { outcome: "over", extraMin: 9999 }, { extraMin: 30 }])

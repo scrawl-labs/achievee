@@ -7,8 +7,9 @@ import type { DayData, DayEvent } from "./types";
 export type EventKind = "appointment" | "plan";
 export const isEventKind = (v: unknown): v is EventKind => v === "appointment" || v === "plan";
 /** How a plan block went, told after its time: done, done but it took `extraMin` longer, or not done. */
-export type Outcome = "done" | "over" | "missed";
-export const isOutcome = (v: unknown): v is Outcome => v === "done" || v === "over" || v === "missed";
+/** How a plan block went. "skipped": not done, and let go for this week rather than moved to another time. */
+export type Outcome = "done" | "over" | "missed" | "skipped";
+export const isOutcome = (v: unknown): v is Outcome => v === "done" || v === "over" || v === "missed" || v === "skipped";
 /** The longest "it took longer" that can be told (minutes). */
 export const EXTRA_MAX = 8 * 60;
 /** `endDate` is the last day (inclusive), the same as `date` for a one-day event. Only all-day events span several days. */

@@ -2850,3 +2850,13 @@ button.chipday { cursor: pointer; }
 .sav-goals label { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 12px; border-radius: 10px; background: var(--surface-2); font-size: 14px; cursor: pointer; }
 .sav-goals label:has(:checked) { background: color-mix(in oklab, var(--accent) 14%, var(--surface-2)); }
 .sav-goals label span { min-width: 0; overflow-wrap: anywhere; }
+/* trying a missed block again */
+.tp-re .tp-next { font-weight: 500; color: var(--fg-2); }
+.tp-re .tp-next b { font-weight: 700; color: var(--fg); }
+.tlbox > .tp .tp-ask p.tp-next { display: block; }
+.tp-opts button.go { background: var(--accent); color: var(--accent-fg); }
+.tp-opts button.go:hover { background: color-mix(in oklab, var(--fg) 12%, var(--accent)); }
+.tp-row.moved small { color: var(--accent); font-weight: 600; }
+.tp-re .tp-next b { display: inline; font-size: inherit; }
+.tp-re .tp-opts { flex-wrap: wrap; }
+.tp-re .tp-opts button { flex: 1 1 auto; padding: 0 10px; }

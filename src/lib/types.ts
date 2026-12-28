@@ -14,7 +14,7 @@ export type DayEvent = {
   meeting?: boolean;       // has another person on the invite, or a video-call link
   source?: "google" | "native"; // where it comes from; absent = google
   kind?: "appointment" | "plan"; // own events only: a plan block stays out of Upcoming
-  outcome?: "done" | "over" | "missed"; extraMin?: number; // own plan blocks: how it went, once told (extraMin with "over")
+  outcome?: "done" | "over" | "missed" | "skipped"; extraMin?: number; // own plan blocks: how it went, once told (extraMin with "over")
   /** An event over several days: its first and last day (inclusive). Each day still gets its own entry. */
   spanFrom?: string; spanTo?: string;
 };

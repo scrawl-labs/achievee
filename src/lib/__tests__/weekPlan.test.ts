@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freeMinutes, isPlan, nextBlock, plannedMinutes, PLAN_FROM, PLAN_TO } from "@/lib/weekPlan";
+import { freeMinutes, isPlan, nextBlock, plannedMinutes, PLAN_FROM, PLAN_TO, nextFreeSlot, paceFactor, withRoom } from "@/lib/weekPlan";
 import { slotOfLength } from "@/lib/slotSelect";
 
 const ev = (startMin: number, endMin: number, more: object = {}) => ({ allDay: false, startMin, endMin, title: "x", ...more });
@@ -52,5 +52,40 @@ describe("slotOfLength", () => {
   });
   it("stays inside the day", () => {
     expect(slotOfLength(60 * 23.5, 60, 120)).toEqual({ start: 1320, end: 1440 });
+  });
+});
+
+describe("nextFreeSlot", () => {
+  const ev = (date: string, s: number, e: number) => ({ date, allDay: false, startMin: s, endMin: e });
+  it("takes the first gap that fits, from now rounded up to the quarter hour", () => {
+    expect(nextFreeSlot([], 60, "2026-12-28", 14 * 60 + 5)).toEqual({ date: "2026-12-28", startMin: 14 * 60 + 15, endMin: 15 * 60 + 15 });
+    expect(nextFreeSlot([ev("2026-12-28", 840, 900), ev("2026-12-28", 930, 1080)], 60, "2026-12-28", 840)).toEqual({ date: "2026-12-28", startMin: 1080, endMin: 1140 });
+    expect(nextFreeSlot([ev("2026-12-28", 840, 900)], 30, "2026-12-28", 800)).toEqual({ date: "2026-12-28", startMin: 810, endMin: 840 });
+  });
+  it("goes on to later days from 9:00 when today is full, and ignores all-day events", () => {
+    expect(nextFreeSlot([ev("2026-12-29", 540, 600), { date: "2026-12-29", allDay: true, startMin: 0, endMin: 1440 }], 60, "2026-12-28", 21 * 60 + 30))
+      .toEqual({ date: "2026-12-29", startMin: 600, endMin: 660 });
+  });
+  it("gives up after the days it was given", () => {
+    const full = Array.from({ length: 3 }, (_, i) => ev(`2026-12-${28 + i}`, 540, 1320));
+    expect(nextFreeSlot(full, 60, "2026-12-28", 0, 3)).toBeNull();
+  });
+});
+
+describe("paceFactor and withRoom", () => {
+  it("says nothing before there are enough told blocks", () => {
+    expect(paceFactor(null)).toBeNull();
+    expect(paceFactor({ n: 2, planned: 120, actual: 240 })).toBeNull();
+  });
+  it("is 1 when things take about as long as planned, else the ratio up to 2", () => {
+    expect(paceFactor({ n: 5, planned: 600, actual: 630 })).toBe(1);
+    expect(paceFactor({ n: 5, planned: 600, actual: 780 })).toBe(1.3);
+    expect(paceFactor({ n: 5, planned: 60, actual: 400 })).toBe(2);
+  });
+  it("adds the room, rounded up to the quarter hour", () => {
+    expect(withRoom(60, 1.3)).toBe(90);
+    expect(withRoom(120, 1.3)).toBe(165);
+    expect(withRoom(60, 1)).toBe(60);
+    expect(withRoom(60, null)).toBe(60);
   });
 });
