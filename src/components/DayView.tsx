@@ -8,6 +8,7 @@ import type { EventKind } from "@/lib/nativeEvents";
 import { useEvents } from "./useEvents";
 import GoogleSide from "./GoogleSide";
 import { useTasksRange } from "./useTasksRange";
+import { useWeekly } from "./useWeekly";
 import TimeGrid from "./TimeGrid";
 import { useNativeEvents } from "./useNativeEvents";
 import { useI18n } from "./I18n";
@@ -101,10 +102,11 @@ function DayTasks({ date, tasks, onToggle, onAdd, drag }: {
 export default function DayView({ date, newKind, onPickDay, onCalendars }: { date: string; newKind?: EventKind; onPickDay?: (d: string) => void; onCalendars?: () => void }) {
   const wide = useWide();
   const { events, error } = useEvents(date, addDays(date, 1));
+  const weekly = useWeekly();
   const { byDate, toggle, add, addOnce } = useTasksRange(date, date);
   const own = useNativeEvents();
   // the page title names the day, so only the phone's week strip sits above the grid
-  return <TimeGrid days={[date]} events={events} error={error} tasks={byDate} onToggleTask={toggle} onAddTask={add} onPlanDrawn={addOnce} badge
+  return <TimeGrid days={[date]} events={events} error={error} tasks={byDate} onToggleTask={toggle} onAddTask={add} onPlanDrawn={addOnce} weekly={weekly} badge
     header={wide ? undefined : <>{onPickDay && <WeekStrip date={date} onPick={onPickDay} />}{date === todayStr() && <TodayPlan />}</>}
     taskRow={wide ? "none" : "chips"}
     aside={wide ? (drag) => (

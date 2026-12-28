@@ -67,6 +67,11 @@ async function sql() {
       id SERIAL PRIMARY KEY, "user" TEXT NOT NULL, date TEXT NOT NULL, start_min INTEGER NOT NULL, end_min INTEGER NOT NULL,
       title TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
     s`CREATE INDEX IF NOT EXISTS native_event_user_date ON native_event ("user", date)`,
+    // "every week": a plan block that comes back on a weekday (0 = Sunday) at the same time. The title is encrypted.
+    s`CREATE TABLE IF NOT EXISTS weekly_plan (
+      id SERIAL PRIMARY KEY, "user" TEXT NOT NULL, title TEXT NOT NULL, dow INTEGER NOT NULL, start_min INTEGER NOT NULL, end_min INTEGER NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+    s`CREATE INDEX IF NOT EXISTS weekly_plan_user ON weekly_plan ("user")`,
     // an appointment (shown in Upcoming) or a plan block (a time slot you set yourself); rows from before are appointments
     s`ALTER TABLE native_event ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'appointment'`,
     s`ALTER TABLE native_event ADD COLUMN IF NOT EXISTS end_date TEXT NOT NULL DEFAULT ''`, // '' (rows from before): the same day as date
@@ -154,7 +159,7 @@ export async function deleteUserData(user: string) {
   const s = await sql();
   await s.transaction([
     s`DELETE FROM diary WHERE "user"=${user}`, s`DELETE FROM expense WHERE "user"=${user}`,
-    s`DELETE FROM income WHERE "user"=${user}`, s`DELETE FROM saving WHERE "user"=${user}`, s`DELETE FROM workout WHERE "user"=${user}`, s`DELETE FROM body WHERE "user"=${user}`, s`DELETE FROM intake WHERE "user"=${user}`, s`DELETE FROM settings WHERE "user"=${user}`, s`DELETE FROM weekly_review WHERE "user"=${user}`, s`DELETE FROM goal WHERE "user"=${user}`, s`DELETE FROM todo WHERE "user"=${user}`, s`DELETE FROM native_event WHERE "user"=${user}`, s`DELETE FROM integration WHERE "user"=${user}`, s`DELETE FROM push_sub WHERE "user"=${user}`, s`DELETE FROM monthly_letter WHERE "user"=${user}`, s`DELETE FROM money_note WHERE "user"=${user}`, s`DELETE FROM money_goal WHERE "user"=${user}`,
+    s`DELETE FROM income WHERE "user"=${user}`, s`DELETE FROM saving WHERE "user"=${user}`, s`DELETE FROM workout WHERE "user"=${user}`, s`DELETE FROM body WHERE "user"=${user}`, s`DELETE FROM intake WHERE "user"=${user}`, s`DELETE FROM settings WHERE "user"=${user}`, s`DELETE FROM weekly_review WHERE "user"=${user}`, s`DELETE FROM goal WHERE "user"=${user}`, s`DELETE FROM todo WHERE "user"=${user}`, s`DELETE FROM native_event WHERE "user"=${user}`, s`DELETE FROM weekly_plan WHERE "user"=${user}`, s`DELETE FROM integration WHERE "user"=${user}`, s`DELETE FROM push_sub WHERE "user"=${user}`, s`DELETE FROM monthly_letter WHERE "user"=${user}`, s`DELETE FROM money_note WHERE "user"=${user}`, s`DELETE FROM money_goal WHERE "user"=${user}`,
     s`DELETE FROM accounts WHERE user_id=${user}`, s`DELETE FROM users WHERE id=${user}`,
   ]);
 }
@@ -239,6 +244,7 @@ import type { IntakeRow, IntakeKind } from "./intake";
 import { TODO_HARD_LIMIT, type TodoCountRow, type TodoCreate, type TodoPatch, type TodoRow } from "./todos";
 import { isOutcome, NATIVE_EVENT_HARD_LIMIT, type EventKind, type NativeEventCreate, type NativeEventPatch, type NativeEventRow } from "./nativeEvents";
 import type { Pace } from "./weekPlan";
+import { WEEKLY_MAX, type WeeklyCreate, type WeeklyRow } from "./weekly";
 import { GOAL_HARD_LIMIT, type GoalCreate, type GoalPatch, type GoalRow, type GoalScope } from "./goals";
 export type SavingRow = { id: number; date: string; kind: "saving" | "invest"; memo: string; amount: number; goals: number[] };
 
@@ -639,6 +645,27 @@ const toNative = (r: NativeDb): NativeEventRow => ({
 });
 
 /** Own calendar events (created in Achievee, shown beside the Google ones). The title is encrypted at rest. */
+export const weeklyPlans = {
+  async list(user: string): Promise<WeeklyRow[]> {
+    const s = await sql();
+    const rows = (await s`SELECT id, title, dow, start_min, end_min FROM weekly_plan WHERE "user"=${user} ORDER BY start_min, id`) as { id: number; title: string; dow: number; start_min: number; end_min: number }[];
+    return rows.map((r) => ({ id: r.id, title: decrypt(r.title), dow: r.dow, startMin: r.start_min, endMin: r.end_min }));
+  },
+  /** Null when the user already has WEEKLY_MAX. */
+  async add(user: string, w: WeeklyCreate): Promise<WeeklyRow | null> {
+    const s = await sql();
+    const rows = (await s`INSERT INTO weekly_plan ("user", title, dow, start_min, end_min)
+      SELECT ${user}::text, ${encrypt(w.title)}::text, ${w.dow}::int, ${w.startMin}::int, ${w.endMin}::int
+      FROM weekly_plan WHERE "user"=${user} HAVING COUNT(*) < ${WEEKLY_MAX}::int
+      RETURNING id`) as { id: number }[];
+    return rows[0] ? { id: rows[0].id, ...w } : null;
+  },
+  async remove(user: string, id: number) {
+    const s = await sql();
+    await s`DELETE FROM weekly_plan WHERE "user"=${user} AND id=${id}`;
+  },
+};
+
 export const nativeEvents = {
   /** Plan blocks from `from` on that were told done or done late: how many, their planned minutes, and those plus the extra. */
   async pace(user: string, from: string): Promise<Pace> {

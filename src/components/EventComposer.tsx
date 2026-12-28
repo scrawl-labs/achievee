@@ -16,8 +16,8 @@ const fromHM = (s: string) => { const [h, m] = s.split(":").map(Number); return 
  * With `span`, the start and end can be typed to the minute (dragging snaps to steps); an end of 00:00 means midnight.
  * With `days`, "all day · several days" opens a switch and the first and last day (the times go away while it is on).
  */
-export default function EventComposer({ initial = "", when, onSave, onCancel, onDelete, align = "left", top, placeholder, kind: initialKind, offerSameTitle, span, days }: {
-  initial?: string; when: string; onSave: (title: string, kind?: EventKind, sameTitle?: boolean, span?: Span, days?: Days) => Promise<boolean>; onCancel: () => void;
+export default function EventComposer({ initial = "", when, onSave, onCancel, onDelete, align = "left", top, placeholder, kind: initialKind, offerSameTitle, span, days, weekly: initialWeekly }: {
+  initial?: string; when: string; onSave: (title: string, kind?: EventKind, sameTitle?: boolean, span?: Span, days?: Days, weekly?: boolean) => Promise<boolean>; onCancel: () => void;
   onDelete?: () => Promise<boolean>; align?: "left" | "right"; top: number | string; placeholder?: string;
   /** Own events only: an appointment shows in Upcoming, a plan block does not. Omit for to-dos. */
   kind?: EventKind;
@@ -27,6 +27,8 @@ export default function EventComposer({ initial = "", when, onSave, onCancel, on
   span?: Span;
   /** Own events: the day(s) it is on; offers switching to an all-day event over one or more days. */
   days?: Days;
+  /** Plan blocks: whether it comes back every week on this weekday at this time. Omit to not offer it. */
+  weekly?: boolean;
 }) {
   const { t, fmt } = useI18n();
   const [allDay, setAllDay] = useState(!!days?.allDay);
@@ -41,6 +43,7 @@ export default function EventComposer({ initial = "", when, onSave, onCancel, on
   const [title, setTitle] = useState(initial);
   const [kind, setKind] = useState<EventKind | undefined>(initialKind);
   const [sameTitle, setSameTitle] = useState(false);
+  const [weekly, setWeekly] = useState(!!initialWeekly);
   const kindChanged = offerSameTitle && kind !== initialKind;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -69,7 +72,7 @@ export default function EventComposer({ initial = "", when, onSave, onCancel, on
     <form ref={form} className="composer" style={{ top, [align]: 2 }} role="dialog" aria-label={when}
       onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onCancel(); } }}
-      onSubmit={(ev) => { ev.preventDefault(); if (title.trim() && !busy && !blocked) run(() => onSave(title.trim(), kind, kindChanged && sameTitle, timed ? { start: s, end: e } : undefined, days && { allDay, from, to: allDay ? to : from })); }}>
+      onSubmit={(ev) => { ev.preventDefault(); if (title.trim() && !busy && !blocked) run(() => onSave(title.trim(), kind, kindChanged && sameTitle, timed ? { start: s, end: e } : undefined, days && { allDay, from, to: allDay ? to : from }, initialWeekly === undefined ? undefined : weekly)); }}>
       <Field ref={input} value={title} maxLength={200} placeholder={label} aria-label={label} onChange={(e) => setTitle(e.target.value)} />
       {allDay && (
         <>
@@ -98,6 +101,9 @@ export default function EventComposer({ initial = "", when, onSave, onCancel, on
           <Chip selected={kind === "appointment"} onClick={() => pick("appointment")}>{t("ev.appointment")}</Chip>
           <Chip selected={kind === "plan"} onClick={() => pick("plan")}>{t("ev.plan")}</Chip>
         </ChipRow>
+      )}
+      {initialWeekly !== undefined && kind === "plan" && !allDay && days && (
+        <label className="composer-same"><Checkbox shape="square" checked={weekly} onChange={(e) => setWeekly(e.target.checked)} />{t("ev.weekly", { d: fmt.weekdayLong(dow(days.from)) })}</label>
       )}
       {kindChanged && (
         <label className="composer-same"><Checkbox shape="square" checked={sameTitle} onChange={(e) => setSameTitle(e.target.checked)} />{t("ev.sameTitle")}</label>

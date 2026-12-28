@@ -4,7 +4,8 @@ import { addDays, mondayOf } from "@/lib/dates";
 import { todayStr } from "@/lib/clientTime";
 import type { GoalRow } from "@/lib/goals";
 import type { DayEvent } from "@/lib/types";
-import { ESTIMATES, freeMinutes, nextBlock, paceFactor, plannedMinutes, withRoom, DEFAULT_BLOCK, type Pace } from "@/lib/weekPlan";
+import { groupWeekly, weekFill } from "@/lib/weekly";
+import { ESTIMATES, freeMinutes, isPlan, nextBlock, paceFactor, plannedMinutes, withRoom, DEFAULT_BLOCK, type Pace } from "@/lib/weekPlan";
 import { useApi } from "./useApi";
 import { useEvents } from "./useEvents";
 import { useGoals } from "./useGoals";
@@ -13,7 +14,8 @@ import { useNativeEvents } from "./useNativeEvents";
 import { useI18n } from "./I18n";
 import { useWide } from "./useWide";
 import { useDur } from "./useDur";
-import TimeGrid from "./TimeGrid";
+import TimeGrid, { hhmm } from "./TimeGrid";
+import { useWeekly } from "./useWeekly";
 import GoalInput from "./GoalInput";
 import Icon from "./Icon";
 import type { DragItem, TaskDrag } from "./TaskChip";
@@ -39,6 +41,8 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
   const { data: pace } = useApi<Pace>(`/api/native-events?pace&from=${addDays(todayStr(), -28)}`);
   const room = paceFactor(pace);
   const need = (minutes: number) => withRoom(minutes, room);
+  const weekly = useWeekly();
+  const { fmt } = useI18n();
 
   const all = events ?? NO_EVENTS;
   const byDay = useMemo(() => {
@@ -88,6 +92,22 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
       {oneLine && <span className="pl-sum-one">{oneLine}</span>}
     </div>
   );
+
+  // every week: the templates as lines ("운동, 월 수 금 07:00 – 08:00"), and putting the missing ones into this week at once
+  const groups = groupWeekly(weekly.rows);
+  const fill = weekFill(weekly.rows, all, start, isPlan);
+  const [fillNote, setFillNote] = useState<string | null>(null);
+  const [filling, setFilling] = useState(false);
+  const fillWeek = async () => {
+    setFilling(true);
+    let n = 0;
+    for (const x of fill.add) {
+      if (await own.create({ date: x.date, startMin: x.startMin, endMin: x.endMin, title: x.title, kind: "plan" })) { n++; week.addOnce(x.date, x.title); }
+    }
+    setFilling(false);
+    setFillNote([t("plan.weeklyAdded", { n }), fill.clash.length ? t("plan.weeklyClash", { n: fill.clash.length }) : ""].filter(Boolean).join(". "));
+  };
+  const placed = (g: (typeof groups)[number]) => g.rows.every((r) => !fill.add.some((x) => x.dow === r.dow && x.startMin === r.startMin && x.title === r.title) && !fill.clash.some((x) => x.dow === r.dow && x.startMin === r.startMin && x.title === r.title));
 
   const goalStatus = (g: GoalRow) => {
     const p = plannedMinutes(all, g.text);
@@ -152,6 +172,21 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
           : <button type="button" ref={addBtn} className="pl-add" onClick={() => setDraft("")}><Icon name="plus" size={14} />{t("goal.add")}</button>}
       </div>
 
+      <div className="pl-g">
+        <div className="pl-gh"><small>{t("plan.weekly")}</small>
+          {fill.add.length > 0 && <button type="button" className="pl-link" disabled={filling} onClick={() => void fillWeek()}>{t("plan.weeklyFill", { w })}</button>}
+        </div>
+        {weekly.ready && groups.length === 0 && <p className="pl-empty">{t("plan.weeklyEmpty")}</p>}
+        {groups.map((g) => <div key={g.key}>{item(drag, { text: g.title, minutes: g.endMin - g.startMin }, (
+          <>
+            <span className="pl-txt"><b>{g.title}</b><small className="num">{g.dows.map((d) => fmt.weekdayShort(d)).join(", ")} {hhmm(g.startMin)} – {hhmm(g.endMin)}</small></span>
+            <button type="button" className="pl-x" aria-label={t("plan.weeklyStop", { t: g.title })} onClick={() => void weekly.remove(g.rows.map((r) => r.id))}><Icon name="close" size={14} /></button>
+          </>
+        ), placed(g) ? " set" : "")}</div>)}
+        {fillNote && <p className="pl-note" role="status">{fillNote}</p>}
+        {!fillNote && groups.length > 0 && fill.add.length === 0 && fill.clash.length === 0 && <p className="pl-note">{t("plan.weeklyAll")}</p>}
+      </div>
+
       {leftover.length > 0 && (
         <div className="pl-g">
           <div className="pl-gh"><small>{t("plan.left")}</small></div>
@@ -181,7 +216,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
         header={wide ? summary : (drag) => <>{summary}{tray(drag)}</>}
         aside={wide ? tray : undefined} asideFirst dayNote={wide ? note : undefined}
         emphasize={one ? (e) => e.title.trim().toLowerCase() === one.text.trim().toLowerCase() : undefined}
-        onCreate={own.create} onRename={own.rename} newKind="plan" onPlanDrawn={week.addOnce} onRemove={own.remove}
+        onCreate={own.create} onRename={own.rename} newKind="plan" onPlanDrawn={week.addOnce} weekly={weekly} onRemove={own.remove}
         onMove={(id, to) => own.update({ id, ...to })} />
   );
 }
