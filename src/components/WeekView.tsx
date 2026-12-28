@@ -12,9 +12,9 @@ export default function WeekView({ date, onPickDay, newKind }: { date: string; o
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const { events, error } = useEvents(start, addDays(start, 7));
   const weekly = useWeekly();
-  const { byDate, toggle, add, addOnce } = useTasksRange(start, addDays(start, 6)); // may cross a month boundary: the hook loads both months
+  const { byDate, toggle, add } = useTasksRange(start, addDays(start, 6)); // may cross a month boundary: the hook loads both months
   const own = useNativeEvents();
-  return <TimeGrid days={days} events={events} error={error} onPickDay={onPickDay} tasks={byDate} onToggleTask={toggle} onAddTask={add} onPlanDrawn={addOnce} weekly={weekly}
+  return <TimeGrid days={days} events={events} error={error} onPickDay={onPickDay} tasks={byDate} onToggleTask={toggle} onAddTask={add} weekly={weekly}
     onCreate={own.create} onRename={own.rename} newKind={newKind} onRemove={own.remove}
     onMove={(id, to) => own.update({ id, ...to })} />;
 }

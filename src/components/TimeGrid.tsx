@@ -59,7 +59,7 @@ const SAME = (a: Pick, b: Pick) => a.date === b.date && a.start === b.start && a
  * With `onCreate`, dragging over empty time (or clicking it, for an hour) makes an own event; own events open a small editor,
  * Google events stay read-only links. Tasks in the strip can be dragged onto a time slot to make an event from their title, and `onAddTask` adds a to-do from the strip. Own events can also be dragged to another time or day and stretched from their bottom edge (`onMove`).
  */
-export default function TimeGrid({ days, events, error, onPickDay, header, aside, asideFirst = false, dayNote, emphasize, taskRow = "stack", tasks = NO_TASKS, onToggleTask, badge = false, onCreate, onRename, onRemove, newKind = "plan", onMove, onAddTask, onPlanDrawn, weekly }: {
+export default function TimeGrid({ days, events, error, onPickDay, header, aside, asideFirst = false, dayNote, emphasize, taskRow = "stack", tasks = NO_TASKS, onToggleTask, badge = false, onCreate, onRename, onRemove, newKind = "plan", onMove, onAddTask, weekly }: {
   days: string[]; events: DayEvent[] | null; error?: boolean; onPickDay?: (d: string) => void;
   /** Drawn at the top of the box, above everything (the day view's week strip); as a function it gets the drag handle, like `aside`. */
   header?: React.ReactNode | ((drag: TaskDrag | undefined) => React.ReactNode);
@@ -74,11 +74,9 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
   /** Where the day's to-dos go: stacked in the all-day strip, as one scrolling row of chips (phones), or not here at all (they are in `aside`). */
   taskRow?: "stack" | "chips" | "none";
   tasks?: Record<string, TaskEntry[]>; onToggleTask?: (id: number, done: boolean) => void; badge?: boolean;
-  /** After a plan block is drawn (not dropped from a to-do): lets the page keep a to-do for it. */
-  onPlanDrawn?: (date: string, title: string) => void;
   /** Plan blocks can be set to come back every week (the editor offers it). */
   weekly?: Weekly;
-  onCreate?: (e: NativeEventCreate) => Promise<boolean>; onRename?: (id: number, title: string, kind?: EventKind, sameTitle?: boolean) => Promise<boolean>;
+  onCreate?: (e: NativeEventCreate & { todo?: number }) => Promise<boolean>; onRename?: (id: number, title: string, kind?: EventKind, sameTitle?: boolean) => Promise<boolean>;
   /** Kind of a new own event made by clicking or dragging an empty slot (dropping a to-do always makes a plan). */
   newKind?: EventKind; onRemove?: (id: number) => Promise<boolean>;
   /** Moves an own event; `endDate` and `allDay` come from the composer (all day over one or more days, or back to timed). */
@@ -213,7 +211,7 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
       document.body.style.userSelect = "";
       setTaskDrag(null);
       if (moved) { justDragged.current = true; setTimeout(() => { justDragged.current = false; }, 0); } // the click that ends a drag must not toggle the task
-      if (create && moved && slot) void onCreate({ date: slot.date, startMin: slot.start, endMin: slot.end, title: text, kind: "plan" });
+      if (create && moved && slot) void onCreate({ date: slot.date, startMin: slot.start, endMin: slot.end, title: text, kind: "plan", ...(task.todo ? { todo: task.todo } : {}) });
     };
     const up = () => finish(true), cancel = () => finish(false);
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", cancel);
@@ -329,7 +327,6 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
                         if (ok) {
                           setPick(null); hideHint();
                           if ((kind ?? newKind) === "plan" && !days?.allDay) {
-                            onPlanDrawn?.(pick.date, title);
                             if (wk && weekly) await weekly.sync(null, { title, date: pick.date, startMin: at.start, endMin: at.end }, true);
                           }
                         }

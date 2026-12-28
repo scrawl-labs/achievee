@@ -94,7 +94,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
     setFilling(true);
     let n = 0;
     for (const x of fill.add) {
-      if (await own.create({ date: x.date, startMin: x.startMin, endMin: x.endMin, title: x.title, kind: "plan" })) { n++; week.addOnce(x.date, x.title); }
+      if (await own.create({ date: x.date, startMin: x.startMin, endMin: x.endMin, title: x.title, kind: "plan" })) n++;
     }
     setFilling(false);
     setFillNote([t("plan.weeklyAdded", { n }), fill.clash.length ? t("plan.weeklyClash", { n: fill.clash.length }) : ""].filter(Boolean).join(". "));
@@ -104,7 +104,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
   const missing = (g: Group) => fill.add.filter((x) => g.rows.some((r) => r.dow === x.dow && r.startMin === x.startMin && r.title === x.title));
   const putWeekly = async (g: Group) => {
     for (const x of missing(g)) {
-      if (await own.create({ date: x.date, startMin: x.startMin, endMin: x.endMin, title: x.title, kind: "plan" })) week.addOnce(x.date, x.title);
+      await own.create({ date: x.date, startMin: x.startMin, endMin: x.endMin, title: x.title, kind: "plan" });
     }
   };
   const weeklyOf = (title: string) => groups.find((g) => sameTitle(g.title, title)) ?? null;
@@ -130,7 +130,6 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
       onCancel={() => setPlacing(null)}
       onPut={async (s, every) => {
         if (!(await own.create({ date: s.date, startMin: s.startMin, endMin: s.endMin, title, kind: "plan" }))) return false;
-        week.addOnce(s.date, title);
         if (every) await weekly.sync(null, { title, ...s }, true);
         setPlacing(null);
         return true;
@@ -248,7 +247,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
               const at = inWeek(x.text);
               return (
                 <li key={x.key}>
-                  {item(drag, { text: x.text, minutes: DEFAULT_BLOCK }, (
+                  {item(drag, { text: x.text, minutes: DEFAULT_BLOCK, todo: x.source === "own" ? x.id : undefined }, (
                     <>
                       {x.source === "own"
                         ? <input type="checkbox" className="pl-done" aria-label={x.text} checked={false} onChange={() => before.toggle(x.id, true)} />
@@ -273,7 +272,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
         header={wide ? summary : (drag) => <>{summary}{tray(drag)}</>}
         aside={wide ? tray : undefined} asideFirst
         emphasize={one ? (e) => sameTitle(e.title, one.text) : undefined}
-        onCreate={own.create} onRename={own.rename} newKind="plan" onPlanDrawn={week.addOnce} weekly={weekly} onRemove={own.remove}
+        onCreate={own.create} onRename={own.rename} newKind="plan" weekly={weekly} onRemove={own.remove}
         onMove={(id, to) => own.update({ id, ...to })} />
   );
 }
