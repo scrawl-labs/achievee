@@ -56,6 +56,9 @@ async function sql() {
       period_start TEXT NOT NULL, text TEXT NOT NULL, done BOOLEAN NOT NULL DEFAULT FALSE,
       position INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
     s`CREATE INDEX IF NOT EXISTS goal_user_scope_period ON goal ("user", scope, period_start)`,
+    // the week's "one thing" (at most one per week) and how long a goal should take in all (minutes, 0 = not set)
+    s`ALTER TABLE goal ADD COLUMN IF NOT EXISTS one BOOLEAN NOT NULL DEFAULT false`,
+    s`ALTER TABLE goal ADD COLUMN IF NOT EXISTS minutes INTEGER NOT NULL DEFAULT 0`,
     s`CREATE TABLE IF NOT EXISTS todo (
       id SERIAL PRIMARY KEY, "user" TEXT NOT NULL, date TEXT NOT NULL, text TEXT NOT NULL, done BOOLEAN NOT NULL DEFAULT FALSE,
       position INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
@@ -510,7 +513,7 @@ export const goals = {
   /** [from, to] inclusive. */
   async range(user: string, scope: GoalScope, from: string, to: string): Promise<GoalRow[]> {
     const s = await sql();
-    const rows = (await s`SELECT id, scope, period_start, text, done, position FROM goal
+    const rows = (await s`SELECT id, scope, period_start, text, done, position, one, minutes FROM goal
       WHERE "user"=${user} AND scope=${scope} AND period_start >= ${from} AND period_start <= ${to}
       ORDER BY period_start, position, id`) as GoalDb[];
     return rows.map(toGoal);
@@ -522,17 +525,21 @@ export const goals = {
       SELECT ${user}::text, ${g.scope}::text, ${g.period_start}::text, ${encrypt(g.text)}::text, COALESCE(MAX(position) + 1, 0)
       FROM goal WHERE "user"=${user} AND scope=${g.scope} AND period_start=${g.period_start}
       HAVING COUNT(*) < ${GOAL_HARD_LIMIT}::int
-      RETURNING id, scope, period_start, text, done, position`) as GoalDb[];
+      RETURNING id, scope, period_start, text, done, position, one, minutes`) as GoalDb[];
     return rows[0] ? toGoal(rows[0]) : null;
   },
   /** Partial update; null when the id does not exist for this user. */
   async update(user: string, p: GoalPatch): Promise<GoalRow | null> {
     const s = await sql();
     const text = p.text === undefined ? null : encrypt(p.text);
+    // a new "one thing" takes the place of the week's old one
+    if (p.one) await s`UPDATE goal SET one=false WHERE "user"=${user} AND one AND id<>${p.id}
+      AND (scope, period_start) = (SELECT scope, period_start FROM goal WHERE id=${p.id} AND "user"=${user})`;
     const rows = (await s`UPDATE goal SET text=COALESCE(${text}::text, text), done=COALESCE(${p.done ?? null}::boolean, done),
-      position=COALESCE(${p.position ?? null}::int, position)
+      position=COALESCE(${p.position ?? null}::int, position), one=COALESCE(${p.one ?? null}::boolean, one),
+      minutes=COALESCE(${p.minutes ?? null}::int, minutes)
       WHERE id=${p.id} AND "user"=${user}
-      RETURNING id, scope, period_start, text, done, position`) as GoalDb[];
+      RETURNING id, scope, period_start, text, done, position, one, minutes`) as GoalDb[];
     return rows[0] ? toGoal(rows[0]) : null;
   },
   async remove(user: string, id: number): Promise<boolean> {

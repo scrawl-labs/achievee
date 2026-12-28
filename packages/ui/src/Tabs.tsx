@@ -19,6 +19,7 @@ export function Tabs<T extends string>({ items, value, onChange, label, idPrefix
   className?: string;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const none = !items.some((it) => it.value === value); // nothing chosen (the screen shows something else): the first tab still takes focus
   const move = (i: number) => {
     const n = (i + items.length) % items.length;
     onChange(items[n].value);
@@ -27,7 +28,7 @@ export function Tabs<T extends string>({ items, value, onChange, label, idPrefix
   return (
     <div className={cx("ac-tabs", variant !== "line" && `ac-tabs--${variant}`, className)} role="tablist" aria-label={label}>
       {items.map((it, i) => (
-        <button key={it.value} ref={(el) => { refs.current[i] = el; }} type="button" role="tab" aria-selected={it.value === value} tabIndex={it.value === value ? 0 : -1}
+        <button key={it.value} ref={(el) => { refs.current[i] = el; }} type="button" role="tab" aria-selected={it.value === value} tabIndex={it.value === value || (none && i === 0) ? 0 : -1}
           id={idPrefix ? `${idPrefix}-tab-${it.value}` : undefined} aria-controls={idPrefix ? `${idPrefix}-panel-${it.value}` : undefined}
           className={cx("ac-tab", it.value === value && "ac-tab--on")} onClick={() => onChange(it.value)}
           onKeyDown={(e) => {

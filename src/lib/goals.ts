@@ -1,9 +1,10 @@
 import { isMonday, isYmd } from "./dates";
 
 export type GoalScope = "day" | "week";
-export type GoalRow = { id: number; scope: GoalScope; period_start: string; text: string; done: boolean; position: number };
+/** `one`: the week's "one thing" (at most one per week; setting it clears the others). `minutes`: how long it should take in all, 0 = not set. */
+export type GoalRow = { id: number; scope: GoalScope; period_start: string; text: string; done: boolean; position: number; one: boolean; minutes: number };
 export type GoalCreate = { scope: GoalScope; period_start: string; text: string };
-export type GoalPatch = { id: number; text?: string; done?: boolean; position?: number };
+export type GoalPatch = { id: number; text?: string; done?: boolean; position?: number; one?: boolean; minutes?: number };
 export type GoalQuery = { scope: GoalScope; from: string; to: string };
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -15,6 +16,8 @@ export const GOAL_TEXT_MAX = 200;
  */
 export const GOAL_HARD_LIMIT = 20;
 export const GOAL_POSITION_MAX = 1000;
+/** Longest estimate a goal can carry (minutes): a week of evenings is far below this. */
+export const GOAL_MINUTES_MAX = 100 * 60;
 /** Largest id the DB column (int4) can hold; anything above would be a 500 from Postgres instead of a 400. */
 export const GOAL_ID_MAX = 2147483647;
 /** Longest allowed GET span (inclusive, in days) per scope: 62 days, or 53 weeks. */
@@ -60,6 +63,15 @@ export function parseGoalPatch(b: unknown): Parsed<GoalPatch> {
     const p = b.position;
     if (typeof p !== "number" || !Number.isInteger(p) || p < 0 || p > GOAL_POSITION_MAX) return fail("bad position");
     value = { ...value, position: p };
+  }
+  if ("one" in b && b.one !== undefined) {
+    if (typeof b.one !== "boolean") return fail("bad one");
+    value = { ...value, one: b.one };
+  }
+  if ("minutes" in b && b.minutes !== undefined) {
+    const m = b.minutes;
+    if (typeof m !== "number" || !Number.isInteger(m) || m < 0 || m > GOAL_MINUTES_MAX) return fail("bad minutes");
+    value = { ...value, minutes: m };
   }
   return Object.keys(value).length > 1 ? { ok: true, value } : fail("nothing to update");
 }

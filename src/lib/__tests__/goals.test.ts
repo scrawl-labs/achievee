@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isMonday, isYmd, mondayOf } from "@/lib/dates";
 import {
-  GOAL_HARD_LIMIT, GOAL_RANGE_MAX_DAYS, GOAL_TEXT_MAX, GOAL_ID_MAX, parseGoalCreate, parseGoalId, parseGoalPatch, parseGoalQuery,
+  GOAL_HARD_LIMIT, GOAL_MINUTES_MAX, GOAL_RANGE_MAX_DAYS, GOAL_TEXT_MAX, GOAL_ID_MAX, parseGoalCreate, parseGoalId, parseGoalPatch, parseGoalQuery,
 } from "@/lib/goals";
 
 describe("isYmd / isMonday", () => {
@@ -62,6 +62,13 @@ describe("parseGoalPatch", () => {
     expect(parseGoalPatch({ id: 3, done: "yes" }).ok).toBe(false);
     expect(parseGoalPatch({ id: 3, position: -1 }).ok).toBe(false);
     expect(parseGoalPatch({ id: 3, position: 1.2 }).ok).toBe(false);
+  });
+  it("takes the one thing and an estimate in minutes", () => {
+    expect(parseGoalPatch({ id: 3, one: true })).toEqual({ ok: true, value: { id: 3, one: true } });
+    expect(parseGoalPatch({ id: 3, minutes: 360 })).toEqual({ ok: true, value: { id: 3, minutes: 360 } });
+    expect(parseGoalPatch({ id: 3, minutes: 0 })).toEqual({ ok: true, value: { id: 3, minutes: 0 } });
+    expect(parseGoalPatch({ id: 3, one: "yes" }).ok).toBe(false);
+    for (const m of [-30, 1.5, GOAL_MINUTES_MAX + 1, "60"]) expect(parseGoalPatch({ id: 3, minutes: m }).ok).toBe(false);
   });
 });
 

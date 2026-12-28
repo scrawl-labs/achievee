@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GOAL_HARD_LIMIT, GOAL_TEXT_MAX, type GoalRow } from "@/lib/goals";
 import { GOAL_SOFT_HINT_AFTER, goalsUrl, normalizeGoalText, periodStartOf, removeGoal, showSoftHint, updateGoal } from "@/lib/goalsUi";
 
-const row = (id: number, over: Partial<GoalRow> = {}): GoalRow => ({ id, scope: "day", period_start: "2026-10-14", text: `g${id}`, done: false, position: id, ...over });
+const row = (id: number, over: Partial<GoalRow> = {}): GoalRow => ({ id, scope: "day", period_start: "2026-10-14", text: `g${id}`, done: false, position: id, one: false, minutes: 0, ...over });
 
 describe("periodStartOf", () => {
   it("day goals use the date itself", () => expect(periodStartOf("day", "2026-10-14")).toBe("2026-10-14"));
@@ -48,5 +48,13 @@ describe("optimistic list helpers (immutable)", () => {
   it("removeGoal drops the row", () => {
     expect(removeGoal(rows, 1).map((r) => r.id)).toEqual([2]);
     expect(rows).toHaveLength(2);
+  });
+});
+
+describe("updateGoal and the one thing", () => {
+  it("a new one thing takes the old one's place", () => {
+    const rows = [row(1, { one: true }), row(2), row(3)];
+    expect(updateGoal(rows, 2, { one: true }).map((r) => r.one)).toEqual([false, true, false]);
+    expect(updateGoal(rows, 3, { minutes: 60 }).map((r) => r.one)).toEqual([true, false, false]);
   });
 });

@@ -3,7 +3,9 @@ import type { TaskEntry } from "@/lib/taskList";
 import { useI18n } from "./I18n";
 
 /** Lets the grid turn a task into an event by dragging it onto a time slot. `suppressClick` tells a click that ends a drag from a real toggle. */
-export type TaskDrag = { onPointerDown: (ev: React.PointerEvent, task: TaskEntry) => void; suppressClick: () => boolean };
+export type TaskDrag = { onPointerDown: (ev: React.PointerEvent, task: DragItem) => void; suppressClick: () => boolean };
+/** What can be dragged onto the grid: a title, and how long the event should be (an hour when not given). */
+export type DragItem = { text: string; minutes?: number };
 
 /**
  * A task in the schedule views (all-day row, agenda): a check circle + title, struck through and dimmed when done.

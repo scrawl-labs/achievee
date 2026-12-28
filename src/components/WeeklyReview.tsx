@@ -32,7 +32,7 @@ const firstLine = (r: Fields) => (r.good || r.hard || r.plan || r.note).trim().s
  * The weekly review: the week as feelings first (one sentence and seven flowers; a flower opens that day's diary),
  * then one question that saves itself, the week's goals, and the week's numbers as a few plain sentences.
  */
-export default function WeeklyReview({ sel, setSel }: { sel: string; setSel: (d: string) => void }) {
+export default function WeeklyReview({ sel, setSel, onPlan }: { sel: string; setSel: (d: string) => void; onPlan?: () => void }) {
   const { t, fmt, locale } = useI18n();
   const lang = emoLang(locale);
   const week = mondayOf(sel), end = addDays(week, 7);
@@ -179,6 +179,13 @@ export default function WeeklyReview({ sel, setSel }: { sel: string; setSel: (d:
             {question("plan", t("wk.plan"), 2)}
             {question("note", t("wk.note"), 2)}
           </div>
+        )}
+        {/* this week's review leads on to planning the next one */}
+        {onPlan && week === mondayOf(today) && (
+          <button type="button" className="wk-plan" onClick={onPlan}>
+            <span><b>{t("plan.open")}</b><small>{t("plan.openSub")}</small></span>
+            <Icon name="right" size={18} />
+          </button>
         )}
       </section>
 
