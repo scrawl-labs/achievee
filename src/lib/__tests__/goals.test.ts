@@ -67,6 +67,8 @@ describe("parseGoalPatch", () => {
     expect(parseGoalPatch({ id: 3, one: true })).toEqual({ ok: true, value: { id: 3, one: true } });
     expect(parseGoalPatch({ id: 3, minutes: 360 })).toEqual({ ok: true, value: { id: 3, minutes: 360 } });
     expect(parseGoalPatch({ id: 3, minutes: 0 })).toEqual({ ok: true, value: { id: 3, minutes: 0 } });
+    expect(parseGoalPatch({ id: 3, kind: "keep" })).toEqual({ ok: true, value: { id: 3, kind: "keep" } });
+    expect(parseGoalPatch({ id: 3, kind: "later" }).ok).toBe(false);
     expect(parseGoalPatch({ id: 3, one: "yes" }).ok).toBe(false);
     for (const m of [-30, 1.5, GOAL_MINUTES_MAX + 1, "60"]) expect(parseGoalPatch({ id: 3, minutes: m }).ok).toBe(false);
   });

@@ -59,6 +59,10 @@ async function sql() {
     // the week's "one thing" (at most one per week) and how long a goal should take in all (minutes, 0 = not set)
     s`ALTER TABLE goal ADD COLUMN IF NOT EXISTS one BOOLEAN NOT NULL DEFAULT false`,
     s`ALTER TABLE goal ADD COLUMN IF NOT EXISTS minutes INTEGER NOT NULL DEFAULT 0`,
+    // "do": done at times set aside; "keep": kept up day by day, ticked on the days it was done (goal_check)
+    s`ALTER TABLE goal ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'do'`,
+    s`CREATE TABLE IF NOT EXISTS goal_check (
+      "user" TEXT NOT NULL, goal_id INTEGER NOT NULL, date TEXT NOT NULL, PRIMARY KEY ("user", goal_id, date))`,
     s`CREATE TABLE IF NOT EXISTS todo (
       id SERIAL PRIMARY KEY, "user" TEXT NOT NULL, date TEXT NOT NULL, text TEXT NOT NULL, done BOOLEAN NOT NULL DEFAULT FALSE,
       position INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
@@ -159,7 +163,7 @@ export async function deleteUserData(user: string) {
   const s = await sql();
   await s.transaction([
     s`DELETE FROM diary WHERE "user"=${user}`, s`DELETE FROM expense WHERE "user"=${user}`,
-    s`DELETE FROM income WHERE "user"=${user}`, s`DELETE FROM saving WHERE "user"=${user}`, s`DELETE FROM workout WHERE "user"=${user}`, s`DELETE FROM body WHERE "user"=${user}`, s`DELETE FROM intake WHERE "user"=${user}`, s`DELETE FROM settings WHERE "user"=${user}`, s`DELETE FROM weekly_review WHERE "user"=${user}`, s`DELETE FROM goal WHERE "user"=${user}`, s`DELETE FROM todo WHERE "user"=${user}`, s`DELETE FROM native_event WHERE "user"=${user}`, s`DELETE FROM weekly_plan WHERE "user"=${user}`, s`DELETE FROM integration WHERE "user"=${user}`, s`DELETE FROM push_sub WHERE "user"=${user}`, s`DELETE FROM monthly_letter WHERE "user"=${user}`, s`DELETE FROM money_note WHERE "user"=${user}`, s`DELETE FROM money_goal WHERE "user"=${user}`,
+    s`DELETE FROM income WHERE "user"=${user}`, s`DELETE FROM saving WHERE "user"=${user}`, s`DELETE FROM workout WHERE "user"=${user}`, s`DELETE FROM body WHERE "user"=${user}`, s`DELETE FROM intake WHERE "user"=${user}`, s`DELETE FROM settings WHERE "user"=${user}`, s`DELETE FROM weekly_review WHERE "user"=${user}`, s`DELETE FROM goal WHERE "user"=${user}`, s`DELETE FROM goal_check WHERE "user"=${user}`, s`DELETE FROM todo WHERE "user"=${user}`, s`DELETE FROM native_event WHERE "user"=${user}`, s`DELETE FROM weekly_plan WHERE "user"=${user}`, s`DELETE FROM integration WHERE "user"=${user}`, s`DELETE FROM push_sub WHERE "user"=${user}`, s`DELETE FROM monthly_letter WHERE "user"=${user}`, s`DELETE FROM money_note WHERE "user"=${user}`, s`DELETE FROM money_goal WHERE "user"=${user}`,
     s`DELETE FROM accounts WHERE user_id=${user}`, s`DELETE FROM users WHERE id=${user}`,
   ]);
 }
@@ -543,7 +547,7 @@ export const goals = {
   /** [from, to] inclusive. */
   async range(user: string, scope: GoalScope, from: string, to: string): Promise<GoalRow[]> {
     const s = await sql();
-    const rows = (await s`SELECT id, scope, period_start, text, done, position, one, minutes FROM goal
+    const rows = (await s`SELECT id, scope, period_start, text, done, position, one, minutes, kind FROM goal
       WHERE "user"=${user} AND scope=${scope} AND period_start >= ${from} AND period_start <= ${to}
       ORDER BY period_start, position, id`) as GoalDb[];
     return rows.map(toGoal);
@@ -555,7 +559,7 @@ export const goals = {
       SELECT ${user}::text, ${g.scope}::text, ${g.period_start}::text, ${encrypt(g.text)}::text, COALESCE(MAX(position) + 1, 0)
       FROM goal WHERE "user"=${user} AND scope=${g.scope} AND period_start=${g.period_start}
       HAVING COUNT(*) < ${GOAL_HARD_LIMIT}::int
-      RETURNING id, scope, period_start, text, done, position, one, minutes`) as GoalDb[];
+      RETURNING id, scope, period_start, text, done, position, one, minutes, kind`) as GoalDb[];
     return rows[0] ? toGoal(rows[0]) : null;
   },
   /** Partial update; null when the id does not exist for this user. */
@@ -567,15 +571,35 @@ export const goals = {
       AND (scope, period_start) = (SELECT scope, period_start FROM goal WHERE id=${p.id} AND "user"=${user})`;
     const rows = (await s`UPDATE goal SET text=COALESCE(${text}::text, text), done=COALESCE(${p.done ?? null}::boolean, done),
       position=COALESCE(${p.position ?? null}::int, position), one=COALESCE(${p.one ?? null}::boolean, one),
-      minutes=COALESCE(${p.minutes ?? null}::int, minutes)
+      minutes=COALESCE(${p.minutes ?? null}::int, minutes), kind=COALESCE(${p.kind ?? null}::text, kind)
       WHERE id=${p.id} AND "user"=${user}
-      RETURNING id, scope, period_start, text, done, position, one, minutes`) as GoalDb[];
+      RETURNING id, scope, period_start, text, done, position, one, minutes, kind`) as GoalDb[];
     return rows[0] ? toGoal(rows[0]) : null;
   },
   async remove(user: string, id: number): Promise<boolean> {
     const s = await sql();
     const rows = (await s`DELETE FROM goal WHERE id=${id} AND "user"=${user} RETURNING id`) as { id: number }[];
+    if (rows.length > 0) await s`DELETE FROM goal_check WHERE "user"=${user} AND goal_id=${id}`;
     return rows.length > 0;
+  },
+};
+
+/** The days a "keep" goal was done: one row per goal and day, no text. */
+export const goalChecks = {
+  /** [from, to] inclusive. */
+  async range(user: string, from: string, to: string): Promise<{ goal: number; date: string }[]> {
+    const s = await sql();
+    const rows = (await s`SELECT goal_id, date FROM goal_check WHERE "user"=${user} AND date >= ${from} AND date <= ${to} ORDER BY date, goal_id`) as { goal_id: number; date: string }[];
+    return rows.map((r) => ({ goal: Number(r.goal_id), date: r.date }));
+  },
+  /** Only for the user's own goal; false when it is not theirs. */
+  async set(user: string, goal: number, date: string, on: boolean): Promise<boolean> {
+    const s = await sql();
+    const mine = (await s`SELECT id FROM goal WHERE id=${goal} AND "user"=${user}`) as { id: number }[];
+    if (mine.length === 0) return false;
+    if (on) await s`INSERT INTO goal_check ("user", goal_id, date) VALUES (${user}, ${goal}, ${date}) ON CONFLICT DO NOTHING`;
+    else await s`DELETE FROM goal_check WHERE "user"=${user} AND goal_id=${goal} AND date=${date}`;
+    return true;
   },
 };
 

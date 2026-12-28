@@ -1,10 +1,15 @@
 import { isMonday, isYmd } from "./dates";
 
 export type GoalScope = "day" | "week";
-/** `one`: the week's "one thing" (at most one per week; setting it clears the others). `minutes`: how long it should take in all, 0 = not set. */
-export type GoalRow = { id: number; scope: GoalScope; period_start: string; text: string; done: boolean; position: number; one: boolean; minutes: number };
+/**
+ * `one`: the week's most important thing (at most one per week; setting it clears the others). `minutes`: how long it
+ * should take in all, 0 = not set (no longer asked). `kind`: "do" is done at times you set aside; "keep" is kept up
+ * day by day with no time (a routine, looking after yourself), ticked on the days it was done (see goal checks).
+ */
+export type GoalKind = "do" | "keep";
+export type GoalRow = { id: number; scope: GoalScope; period_start: string; text: string; done: boolean; position: number; one: boolean; minutes: number; kind: GoalKind };
 export type GoalCreate = { scope: GoalScope; period_start: string; text: string };
-export type GoalPatch = { id: number; text?: string; done?: boolean; position?: number; one?: boolean; minutes?: number };
+export type GoalPatch = { id: number; text?: string; done?: boolean; position?: number; one?: boolean; minutes?: number; kind?: GoalKind };
 export type GoalQuery = { scope: GoalScope; from: string; to: string };
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -72,6 +77,10 @@ export function parseGoalPatch(b: unknown): Parsed<GoalPatch> {
     const m = b.minutes;
     if (typeof m !== "number" || !Number.isInteger(m) || m < 0 || m > GOAL_MINUTES_MAX) return fail("bad minutes");
     value = { ...value, minutes: m };
+  }
+  if ("kind" in b && b.kind !== undefined) {
+    if (b.kind !== "do" && b.kind !== "keep") return fail("bad kind");
+    value = { ...value, kind: b.kind };
   }
   return Object.keys(value).length > 1 ? { ok: true, value } : fail("nothing to update");
 }

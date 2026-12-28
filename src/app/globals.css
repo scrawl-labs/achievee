@@ -2754,9 +2754,6 @@ button.chipday { cursor: pointer; }
 .pl-sum h2 { font-size: 20px; font-weight: 800; letter-spacing: -.02em; margin: 0 4px 0 0; }
 .pl-sum span { font-size: 14px; color: var(--fg-2); }
 .pl-sum b { font-weight: 700; color: var(--fg); }
-.pl-sum .pl-sum-one { font-weight: 600; color: var(--accent); }
-.pl-tray-h h3 { margin: 0; font-size: 16px; font-weight: 800; }
-.pl-tray-h p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--fg-3); }
 .pl-g { margin-top: var(--s5); }
 .pl-gh { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); margin-bottom: 2px; }
 .pl-gh small { font-size: 12.5px; font-weight: 700; color: var(--fg-3); }
@@ -2779,9 +2776,6 @@ button.chipday { cursor: pointer; }
 .pl-add { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 0; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--fg-2); cursor: pointer; }
 .pl-empty { margin: 6px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--fg-3); }
 .pl-tray .goal-input, .pl-tray .ac-field { margin-top: 8px; }
-.pl-day { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: 4px; }
-.tl-head .pl-day small { font-size: 11.5px; font-weight: 500; color: var(--fg-3); }
-.tl-head .pl-day small.pl-day-p { font-weight: 700; color: var(--accent); }
 .wk-plan { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%; margin-top: var(--s5); padding: var(--s4) 0 0; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: var(--fg-3); text-align: left; cursor: pointer; }
 .wk-plan b { display: block; font-size: 15px; font-weight: 700; color: var(--accent); }
 .wk-plan small { display: block; margin-top: 2px; font-size: 13px; color: var(--fg-3); }
@@ -2789,20 +2783,15 @@ button.chipday { cursor: pointer; }
   .pl-sum { padding: var(--s1) var(--s4) var(--s2); column-gap: 14px; }
   .pl-sum h2 { flex-basis: 100%; font-size: 17px; }
   .pl-sum span { font-size: 13px; }
-  /* phones: everything to plan in one row that scrolls sideways, so the grid stays in view to drop on */
-  .pl-tray { display: flex; align-items: stretch; gap: 8px; padding: 0 var(--s4) var(--s3); overflow-x: auto; scrollbar-width: none; }
-  .pl-tray::-webkit-scrollbar { display: none; }
-  .pl-tray-h, .pl-gh, .pl-ask, .pl-empty { display: none; }
-  .pl-g { display: contents; }
-  .pl-g > div:not(.pl-gh) { flex: none; display: flex; }
-  .pl-gh:has(.pl-link) { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; flex: none; gap: 2px; margin: 0 2px 0 0; }
-  .pl-item { margin: 0; max-width: 62vw; padding: 8px 10px 8px 4px; gap: 6px; }
+  /* phones: the plan list sits above the week, one section under another */
+  .pl-tray { padding: 0 var(--s4) var(--s3); }
+  .pl-g { margin-top: var(--s4); }
+  .pl-g:first-child { margin-top: var(--s2); }
+  .pl-item { padding: 12px 12px 12px 6px; gap: 8px; }
   .pl-item.draggable { touch-action: auto; }
-  .pl-grip { width: 28px; height: 32px; margin: -6px 0; touch-action: none; background-position: center; background-size: 3px 4.6px; background-repeat: repeat; background-clip: content-box; padding: 9px 11px; box-sizing: border-box; }
-  .pl-txt b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pl-txt small { font-size: 11.5px; }
-  .pl-add { flex: none; margin: 0; padding: 0 var(--s2); white-space: nowrap; font-size: 13px; }
-  .pl-tray .goal-input, .pl-tray .ac-field { flex: none; width: 70vw; margin: 0; }
+  .pl-grip { width: 22px; height: 32px; margin: -6px -4px -6px 0; touch-action: none; background-position: center; background-size: 3px 4.6px; background-repeat: repeat; background-clip: content-box; padding: 9px 8px; box-sizing: border-box; }
+  .pl-txt b { font-size: 14.5px; }
+  .pl-note { display: none; }
   .sched-head .sched-bar .sched-plan { padding: 0 var(--s2); font-size: 13px; }
   .sched-plan-l { display: none; } .sched-plan-s { display: inline; }
 }
@@ -2926,19 +2915,10 @@ button.chipday { cursor: pointer; }
 @media (min-width: 861px) { .pl-item { padding: 14px 14px 14px 12px; gap: 12px; } }
 @media (max-width: 860px) {
   .pl-sum .pl-tip { flex-basis: 100%; margin: 6px 0 0; padding: 2px 0 2px 10px; font-size: 12.5px; }
-  .pl-g > div > .pl-item:has(.pl-sub) { width: 76vw; max-width: none; }
-  .pl-sub { margin-top: 4px; }
-  .pl-sub small { white-space: nowrap; }
   .pl-plus { height: 30px; padding: 0 10px; font-size: 12.5px; }
 }
-.pl-sub { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; margin-top: 3px; }
-.pl-sub small { margin-top: 0; }
-.pl-sub { align-items: center; row-gap: 4px; margin-top: 6px; }
 /* expected time: a quiet link until set; the choices open in a small box */
-.pl-estp, .pl-menuw { position: relative; display: inline-flex; }
-.pl-estb { padding: 2px 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--fg); cursor: pointer; }
-.pl-estb.none { font-weight: 600; color: var(--fg-2); text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); text-underline-offset: 3px; }
-.pl-estb:hover { color: var(--fg); }
+.pl-menuw { position: relative; display: inline-flex; flex: none; }
 .pl-pop, .pl-menu { position: absolute; z-index: 40; display: flex; flex-direction: column; border-radius: 14px; background: var(--surface); box-shadow: 0 16px 40px rgb(0 0 0 / .35), inset 0 0 0 1px var(--line); cursor: default; }
 .pl-pop { top: calc(100% + 8px); left: -6px; width: 292px; padding: 14px; gap: 10px; }
 .pl-pop .pl-pop-t, .pl-menu .pl-pop-t { display: none; }
@@ -2947,7 +2927,6 @@ button.chipday { cursor: pointer; }
 .pl-pop-g button { text-align: center; height: 36px; border: 0; border-radius: 9px; background: var(--surface-2); color: var(--fg); font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; }
 .pl-pop-g button:hover { background: color-mix(in oklab, var(--fg) 12%, var(--surface-2)); }
 .pl-pop-g button.on { background: var(--accent); color: var(--on-accent, #2a0716); font-weight: 800; }
-.pl-pop-x { align-self: flex-start; padding: 2px 0; border: 0; background: none; font: inherit; font-size: 12.5px; color: var(--fg-3); cursor: pointer; }
 .pl-more { flex: none; display: grid; place-items: center; width: 30px; height: 34px; margin-right: -6px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--fg-3); cursor: pointer; }
 .pl-more:hover, .pl-more[aria-expanded="true"] { color: var(--fg); background: color-mix(in oklab, var(--fg) 8%, transparent); }
 .pl-menu { top: calc(100% + 4px); right: -6px; width: 190px; padding: 6px; }
@@ -2971,4 +2950,41 @@ button.chipday { cursor: pointer; }
 .pl-slots small { white-space: nowrap; }
 .pl-every { margin-top: 14px; }
 .pl-place-b { margin-top: 16px; }
-@media (max-width: 860px) { .pl-sum .pl-ask { display: block; flex-basis: 100%; margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--accent); } }
+
+/* ---- plan view: this week's to-dos, things kept up, last week's leftovers */
+.pl-gh > span { font-size: 12px; color: var(--fg-3); text-align: right; }
+.pl-gh .pl-one-l { color: var(--accent); }
+.pl-txt small.on { color: var(--fg-2); font-weight: 600; }
+.pl-item.one .pl-txt small.on { color: var(--fg); }
+.pl-g > .pl-link { display: block; margin-top: 10px; }
+.pl-item.keep { padding-left: 14px; }
+.keep-dots { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
+.keep-dots button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid color-mix(in oklab, var(--fg) 22%, transparent); border-radius: 50%; background: none; color: var(--fg-3); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.keep-dots button.on { border-color: var(--accent); background: var(--accent); color: var(--on-accent, #2a0716); font-weight: 800; }
+.keep-dots button.today:not(.on) { border: 1.5px solid var(--fg); color: var(--fg); }
+.keep-dots button:disabled { opacity: .6; cursor: default; }
+.keep-dots + small { margin-top: 6px !important; }
+.pl-left ul { list-style: none; margin: 2px 0 0; padding: 0; }
+.pl-left li .pl-item { margin: 0; padding: 12px 2px; border-radius: 0; background: none; border-bottom: 1px solid var(--line); }
+.pl-left li .pl-grip { display: none; }
+.pl-done { flex: none; box-sizing: border-box; inline-size: 20px; block-size: 20px; min-width: 20px; max-width: 20px; min-height: 0; margin: 0; padding: 0; border: 2px solid var(--fg-3); border-radius: 50%; appearance: none; -webkit-appearance: none; background: none; cursor: pointer; }
+span.pl-done { cursor: default; opacity: .5; }
+.pl-left .pl-txt b { font-weight: 550; }
+.pl-totodo { padding: 4px 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 650; color: var(--fg-2); white-space: nowrap; cursor: pointer; }
+.pl-totodo:hover, .pl-totodo[aria-expanded="true"] { color: var(--fg); }
+.pl-pop.pl-days { left: auto; right: -6px; width: 300px; }
+.pl-days .pl-pop-g { grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.pl-days .pl-pop-g button { padding: 0; }
+.pl-pop-g button:disabled { opacity: .35; cursor: default; }
+.pl-lens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pl-lens button { height: 40px; border: 0; border-radius: 10px; background: var(--surface); color: var(--fg); font: inherit; font-size: 14px; font-weight: 650; text-align: center; cursor: pointer; }
+.pl-lens button.on { background: var(--accent); color: var(--on-accent, #2a0716); font-weight: 800; }
+.pl-place-h2 { margin: 16px 0 8px; font-size: 13px; font-weight: 700; color: var(--fg-2); }
+@media (max-width: 860px) {
+  .pl-lens button { height: 46px; background: var(--surface-2); font-size: 15px; }
+  .pl-days .pl-pop-g button { height: 44px; }
+}
+/* home: a thing kept up, with the week's days to tick under it */
+.goal.keep { flex-wrap: wrap; row-gap: 0; }
+.goal.keep > .keep-dots { flex-basis: 100%; margin: 0 0 8px 32px; }
+.goal.keep > .goal-text, .goal.keep > .goal-input { margin-left: 32px; }
