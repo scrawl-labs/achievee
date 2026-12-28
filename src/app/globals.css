@@ -1396,7 +1396,7 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
 .tl-aside { width: 300px; flex: none; border-left: 1px solid var(--grid-line); padding: var(--s4) var(--s5); overflow-y: auto; display: flex; flex-direction: column; gap: var(--s6); }
 .mini-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s2); }
 .mini-head b { font-size: 14px; font-weight: 800; } .mini-head small { font-size: 13px; font-weight: 600; color: var(--fg-3); } .mini-head span { display: inline-flex; }
-.mini-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 6px; justify-items: center; text-align: center; }
+.mini-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 12px; justify-items: center; text-align: center; }
 .mini-grid small { font-size: 11.5px; font-weight: 600; color: var(--fg-3); padding-bottom: 4px; }
 .mini-grid button { position: relative; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 99px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
 .mini-grid button:hover { background: var(--surface-2); }
@@ -1404,7 +1404,7 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
 .mini-grid button.today { color: var(--accent); }
 .mini-grid button.on { background: var(--fg); color: var(--bg); }
 .mini-grid button.on.today { background: var(--accent); color: var(--accent-fg); }
-.mini-grid button.busy::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 9px; background: var(--fg-3); }
+.mini-grid button.busy::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 9px; background: var(--fg-3); }
 .mini-grid button.on.busy::after, .mini-grid button.today.busy::after { background: var(--accent); }
 .daytasks-list { display: flex; flex-direction: column; gap: 4px; }
 .daytasks .tkc { font-size: 13.5px; padding: 8px 10px; border-radius: 8px; }
