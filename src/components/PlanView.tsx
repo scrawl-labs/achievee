@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, dow, mondayOf } from "@/lib/dates";
 import { todayStr } from "@/lib/clientTime";
 import type { GoalRow } from "@/lib/goals";
@@ -55,8 +55,9 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
   const open = goals.rows.filter((g) => !g.done);
   const one = open.find((g) => g.one) ?? null;
   const rest = open.filter((g) => g !== one);
-  const [picking, setPicking] = useState(false);
-  const choosing = (picking || !one) && rest.length > 0;
+  // with no most important thing yet, the list asks for one; changing it later goes through a row's ⋯ menu
+  const choosing = !one && rest.length > 0;
+  const [editing, setEditing] = useState<number | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const addBtn = useRef<HTMLButtonElement>(null);
   const addGoal = async (text: string) => { setDraft(null); if (!(await goals.add(text))) setDraft(text); };
@@ -141,7 +142,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
     <div className={`pl-item${drag ? " draggable" : ""}${cls}`}
       onPointerDown={(ev) => {
         const at = ev.target as HTMLElement;
-        if (!drag || at.closest("select, button")) return;
+        if (!drag || at.closest("select, button, input, textarea, .pl-pop, .pl-menu, .pl-scrim")) return;
         if (ev.pointerType !== "mouse" && !at.closest(".pl-grip")) return; // by touch only the handle drags, so the row can still scroll
         drag.onPointerDown(ev, it);
       }}>
@@ -158,23 +159,22 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
         {item(drag, { text: g.text, minutes: len }, (
           <>
             {/* the title gets the row's width; how long it takes in all sits on the line under it */}
-            <span className="pl-txt"><b>{g.text}</b>
+            <span className="pl-txt">
+              {editing === g.id
+                ? <GoalInput initial={g.text} label={t("goal.edit", { text: g.text })} saveOnBlur onSubmit={(v) => { setEditing(null); void goals.patch(g.id, { text: v }); }} onCancel={() => setEditing(null)} />
+                : <b>{g.text}</b>}
               <span className="pl-sub">
-                {/* the box shows the choice at the list's size; the select over it stays 16px on phones (no iOS zoom) */}
-                <span className={g.minutes > 0 ? "pl-est num" : "pl-est none"}>
-                <span aria-hidden="true">{g.minutes > 0 ? t("plan.estTotal", { d: dur(g.minutes) }) : t("plan.est")}</span>
-                <select aria-label={t("plan.estAria", { text: g.text })} value={g.minutes}
-                  onChange={(e) => void goals.patch(g.id, { minutes: Number(e.target.value) })}>
-                  <option value={0}>{t("plan.est")}</option>
-                  {ESTIMATES.map((m) => <option key={m} value={m}>{t("plan.estTotal", { d: dur(m) })}</option>)}
-                  {g.minutes > 0 && !ESTIMATES.includes(g.minutes as (typeof ESTIMATES)[number]) && <option value={g.minutes}>{t("plan.estTotal", { d: dur(g.minutes) })}</option>}
-                </select>
-                </span>
+                <EstPicker title={g.text} minutes={g.minutes} onPick={(m) => void goals.patch(g.id, { minutes: m })} />
                 {status && <small>{status}</small>}
               </span>
             </span>
-            {choosing && !isOne && <button type="button" className="pl-pick" onClick={() => { void goals.patch(g.id, { one: true }); setPicking(false); }}>{t("plan.pick")}</button>}
+            {choosing && !isOne && <button type="button" className="pl-pick" onClick={() => void goals.patch(g.id, { one: true })}>{t("plan.pick")}</button>}
             {!(choosing && !isOne) && !full && plus(`g${g.id}`, g.text)}
+            <RowMenu title={g.text} items={[
+              { label: t("plan.rename"), run: () => setEditing(g.id) },
+              ...(isOne ? [] : [{ label: t("plan.makeOne"), run: () => void goals.patch(g.id, { one: true }) }]),
+              { label: t("common.delete"), danger: true, run: () => void goals.remove(g.id) },
+            ]} />
           </>
         ), `${isOne ? " one" : ""}${full ? " set" : ""}`)}
         {place(`g${g.id}`, g.text, len)}
@@ -189,9 +189,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
 
       {one && (
         <div className="pl-g">
-          <div className="pl-gh"><small className="pl-one-l">{t("tp.oneTag")}</small>
-            {rest.length > 0 && <button type="button" className="pl-link" aria-expanded={picking} onClick={() => setPicking(!picking)}>{picking ? t("common.cancel") : t("plan.change")}</button>}
-          </div>
+          <div className="pl-gh"><small className="pl-one-l">{t("tp.oneTag")}</small></div>
           {goalItem(drag, one, true)}
         </div>
       )}
@@ -290,5 +288,74 @@ function PlaceSlots({ title, len, slots, onPut, onCancel }: {
       </div>
     </div>
     </>
+  );
+}
+
+/** Closes a small popup on a press outside it or Esc. */
+function useDismiss(open: boolean, ref: React.RefObject<HTMLElement | null>, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) close(); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("keydown", key); };
+  }, [open, ref, close]);
+}
+
+/** A goal's expected time in all: a quiet link until set; pressing it opens the choices (a sheet on phones). */
+function EstPicker({ title, minutes, onPick }: { title: string; minutes: number; onPick: (m: number) => void }) {
+  const { t } = useI18n();
+  const dur = useDur();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  const close = useRef(() => setOpen(false)).current;
+  useDismiss(open, box, close);
+  const pick = (m: number) => { setOpen(false); onPick(m); };
+  return (
+    <span className="pl-estp" ref={box}>
+      <button type="button" className={minutes > 0 ? "pl-estb num" : "pl-estb none"} aria-haspopup="dialog" aria-expanded={open}
+        aria-label={t("plan.estAria", { text: title })} onClick={() => setOpen(!open)}>
+        {minutes > 0 ? t("plan.estTotal", { d: dur(minutes) }) : t("plan.est")}
+      </button>
+      {open && (
+        <>
+          <span className="pl-scrim" aria-hidden="true" onClick={close} />
+          <span className="pl-pop" role="dialog" aria-label={t("plan.estAria", { text: title })}>
+            <b className="pl-pop-t">{title}</b>
+            <span className="pl-pop-h">{t("plan.estAsk")}</span>
+            <span className="pl-pop-g">
+              {ESTIMATES.map((m) => <button key={m} type="button" className={m === minutes ? "on" : undefined} aria-pressed={m === minutes} onClick={() => pick(m)}>{dur(m)}</button>)}
+            </span>
+            {minutes > 0 && <button type="button" className="pl-pop-x" onClick={() => pick(0)}>{t("plan.estNone")}</button>}
+          </span>
+        </>
+      )}
+    </span>
+  );
+}
+
+/** A row's ⋯: a short menu of what can be done to it (a sheet on phones). */
+function RowMenu({ title, items }: { title: string; items: { label: string; danger?: boolean; run: () => void }[] }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  const close = useRef(() => setOpen(false)).current;
+  useDismiss(open, box, close);
+  return (
+    <span className="pl-menuw" ref={box}>
+      <button type="button" className="pl-more" aria-haspopup="menu" aria-expanded={open} aria-label={t("plan.moreAria", { t: title })} onClick={() => setOpen(!open)}>
+        <Icon name="more" size={18} />
+      </button>
+      {open && (
+        <>
+          <span className="pl-scrim" aria-hidden="true" onClick={close} />
+          <span className="pl-menu" role="menu">
+            <b className="pl-pop-t">{title}</b>
+            {items.map((x) => <button key={x.label} type="button" role="menuitem" className={x.danger ? "danger" : undefined} onClick={() => { setOpen(false); x.run(); }}>{x.label}</button>)}
+          </span>
+        </>
+      )}
+    </span>
   );
 }
