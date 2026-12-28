@@ -2920,3 +2920,8 @@ button.chipday { cursor: pointer; }
   .pl-place-b button { flex: 1; height: 48px; }
   .pl-cancel { flex: none !important; }
 }
+.dt-more { align-self: flex-start; margin-top: 2px; padding: 8px 2px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--fg-3); cursor: pointer; }
+@media (max-width: 860px) {
+  .daytasks.fold { padding: 4px 16px 8px; }
+  .daytasks.fold .tkc { font-size: 15px; padding: 11px 2px; }
+}
