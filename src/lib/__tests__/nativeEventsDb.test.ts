@@ -84,6 +84,17 @@ describe("nativeEvents db layer", () => {
     expect(await nativeEvents.update("me", { id: 99, title: "x" })).toBeNull();
   });
 
+  it("keeps how a plan block went, and forgets it when the block moves", async () => {
+    queue.v = [[{ ...dbRow("x"), outcome: "over", extra_min: 30 }], [dbRow("x")], [dbRow("x")]];
+    const r = await nativeEvents.update("me", { id: 1, outcome: "over", extraMin: 30 });
+    expect(r).toMatchObject({ outcome: "over", extraMin: 30 });
+    expect(last().params).toEqual(expect.arrayContaining(["over", 30]));
+    await nativeEvents.update("me", { id: 1, date: "2026-10-15", startMin: 600, endMin: 660 });
+    expect(last().params).toEqual(expect.arrayContaining(["", 0])); // moved: cleared
+    await nativeEvents.update("me", { id: 1, title: "renamed" });
+    expect(last().params.filter((p) => p === "" || p === 0)).toEqual([]); // renamed only: left alone
+  });
+
   it("remove is scoped to the user and reports whether a row went away", async () => {
     queue.v = [[{ id: 1 }], []];
     expect(await nativeEvents.remove("me", 1)).toBe(true);

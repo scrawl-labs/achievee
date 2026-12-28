@@ -6,10 +6,16 @@ import type { DayData, DayEvent } from "./types";
 /** appointment: something booked (shown in Upcoming). plan: a block you set aside for yourself (shown only in the calendar). */
 export type EventKind = "appointment" | "plan";
 export const isEventKind = (v: unknown): v is EventKind => v === "appointment" || v === "plan";
+/** How a plan block went, told after its time: done, done but it took `extraMin` longer, or not done. */
+export type Outcome = "done" | "over" | "missed";
+export const isOutcome = (v: unknown): v is Outcome => v === "done" || v === "over" || v === "missed";
+/** The longest "it took longer" that can be told (minutes). */
+export const EXTRA_MAX = 8 * 60;
 /** `endDate` is the last day (inclusive), the same as `date` for a one-day event. Only all-day events span several days. */
-export type NativeEventRow = { id: number; date: string; endDate: string; allDay: boolean; startMin: number; endMin: number; title: string; kind: EventKind };
+export type NativeEventRow = { id: number; date: string; endDate: string; allDay: boolean; startMin: number; endMin: number; title: string; kind: EventKind; outcome?: Outcome; extraMin?: number };
 export type NativeEventCreate = { date: string; endDate?: string; allDay?: boolean; startMin: number; endMin: number; title: string; kind: EventKind };
-export type NativeEventPatch = { id: number; title?: string; date?: string; endDate?: string; allDay?: boolean; startMin?: number; endMin?: number; kind?: EventKind };
+/** `outcome` "" clears it. Moving an event to another day or time clears it too (the db layer does that). */
+export type NativeEventPatch = { id: number; title?: string; date?: string; endDate?: string; allDay?: boolean; startMin?: number; endMin?: number; kind?: EventKind; outcome?: Outcome | ""; extraMin?: number };
 
 export const NATIVE_CALENDAR = "Achievee";
 export const NATIVE_COLOR = "#7c8cff";
@@ -86,6 +92,14 @@ export function parseNativePatch(b: unknown): Parsed<NativeEventPatch> {
     if (!end.ok) return end;
     value = { ...value, endDate: end.value };
   }
+  if (b.outcome !== undefined) {
+    if (b.outcome !== "" && !isOutcome(b.outcome)) return fail("bad outcome");
+    value = { ...value, outcome: b.outcome, extraMin: 0 };
+  }
+  if (b.extraMin !== undefined) { // only says something with "over"
+    if (b.outcome !== "over" || !isMinute(b.extraMin, EXTRA_MAX)) return fail("bad extraMin");
+    value = { ...value, extraMin: b.extraMin };
+  }
   return Object.keys(value).length > 1 ? { ok: true, value } : fail("nothing to update");
 }
 
@@ -128,6 +142,7 @@ export function toDayEvents(r: NativeEventRow, from?: string, to?: string): DayE
     id: multi ? `n${r.id}:${d}` : `n${r.id}`, date: d, title: r.title, calendar: NATIVE_CALENDAR, color: NATIVE_COLOR,
     allDay: r.allDay === true, startMin: r.startMin, endMin: r.endMin, source: "native", kind: r.kind,
     ...(multi ? { spanFrom: r.date, spanTo: r.endDate } : {}),
+    ...(r.outcome ? { outcome: r.outcome, ...(r.outcome === "over" ? { extraMin: r.extraMin ?? 0 } : {}) } : {}),
   }));
 }
 /** One-day events only (the single entry); kept for callers that have one row of one day. */

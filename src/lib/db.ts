@@ -71,6 +71,9 @@ async function sql() {
     s`ALTER TABLE native_event ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'appointment'`,
     s`ALTER TABLE native_event ADD COLUMN IF NOT EXISTS end_date TEXT NOT NULL DEFAULT ''`, // '' (rows from before): the same day as date
     s`ALTER TABLE native_event ADD COLUMN IF NOT EXISTS all_day BOOLEAN NOT NULL DEFAULT false`,
+    // a plan block, after its time: done / over (took extra_min longer) / missed; '' = not told
+    s`ALTER TABLE native_event ADD COLUMN IF NOT EXISTS outcome TEXT NOT NULL DEFAULT ''`,
+    s`ALTER TABLE native_event ADD COLUMN IF NOT EXISTS extra_min INTEGER NOT NULL DEFAULT 0`,
     s`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
     // Mallow's monthly letter, written once per month (pages are kept encrypted)
     s`CREATE TABLE IF NOT EXISTS monthly_letter (
@@ -230,7 +233,7 @@ import type { WorkoutRow } from "./workout";
 import type { BodyRow, BodyValues } from "./body";
 import type { IntakeRow, IntakeKind } from "./intake";
 import { TODO_HARD_LIMIT, type TodoCountRow, type TodoCreate, type TodoPatch, type TodoRow } from "./todos";
-import { NATIVE_EVENT_HARD_LIMIT, type EventKind, type NativeEventCreate, type NativeEventPatch, type NativeEventRow } from "./nativeEvents";
+import { isOutcome, NATIVE_EVENT_HARD_LIMIT, type EventKind, type NativeEventCreate, type NativeEventPatch, type NativeEventRow } from "./nativeEvents";
 import { GOAL_HARD_LIMIT, type GoalCreate, type GoalPatch, type GoalRow, type GoalScope } from "./goals";
 export type SavingRow = { id: number; date: string; kind: "saving" | "invest"; memo: string; amount: number; goal: number | null };
 
@@ -606,10 +609,11 @@ export const todos = {
   },
 };
 
-type NativeDb = { id: number; date: string; end_date?: string; all_day?: boolean; start_min: number; end_min: number; title: string; kind: string };
+type NativeDb = { id: number; date: string; end_date?: string; all_day?: boolean; start_min: number; end_min: number; title: string; kind: string; outcome?: string; extra_min?: number };
 const toNative = (r: NativeDb): NativeEventRow => ({
   id: r.id, date: r.date, endDate: r.end_date && r.end_date > r.date ? r.end_date : r.date, allDay: r.all_day === true,
   startMin: r.start_min, endMin: r.end_min, title: decrypt(r.title), kind: r.kind === "plan" ? "plan" : "appointment",
+  ...(isOutcome(r.outcome) ? { outcome: r.outcome, extraMin: r.extra_min ?? 0 } : {}),
 });
 
 /** Own calendar events (created in Achievee, shown beside the Google ones). The title is encrypted at rest. */
@@ -617,14 +621,14 @@ export const nativeEvents = {
   /** Events touching [from, to): `to` exclusive, like /api/events. A several-day event counts from any of its days. */
   async range(user: string, from: string, to: string): Promise<NativeEventRow[]> {
     const s = await sql();
-    const rows = (await s`SELECT id, date, end_date, all_day, start_min, end_min, title, kind FROM native_event
+    const rows = (await s`SELECT id, date, end_date, all_day, start_min, end_min, title, kind, outcome, extra_min FROM native_event
       WHERE "user"=${user} AND date < ${to} AND GREATEST(date, end_date) >= ${from} ORDER BY date, start_min, id`) as NativeDb[];
     return rows.map(toNative);
   },
   /** One month (any day of it), for the day panel's event count and list. */
   async month(user: string, ym: string): Promise<NativeEventRow[]> {
     const s = await sql(), [a, b] = bounds(ym);
-    const rows = (await s`SELECT id, date, end_date, all_day, start_min, end_min, title, kind FROM native_event
+    const rows = (await s`SELECT id, date, end_date, all_day, start_min, end_min, title, kind, outcome, extra_min FROM native_event
       WHERE "user"=${user} AND date <= ${b} AND GREATEST(date, end_date) >= ${a} ORDER BY date, start_min, id`) as NativeDb[];
     return rows.map(toNative);
   },
@@ -635,20 +639,23 @@ export const nativeEvents = {
       SELECT ${user}::text, ${e.date}::text, ${e.endDate ?? e.date}::text, ${e.allDay === true}::boolean, ${e.startMin}::int, ${e.endMin}::int, ${encrypt(e.title)}::text, ${e.kind}::text
       FROM native_event WHERE "user"=${user} AND date=${e.date}
       HAVING COUNT(*) < ${NATIVE_EVENT_HARD_LIMIT}::int
-      RETURNING id, date, end_date, all_day, start_min, end_min, title, kind`) as NativeDb[];
+      RETURNING id, date, end_date, all_day, start_min, end_min, title, kind, outcome, extra_min`) as NativeDb[];
     return rows[0] ? toNative(rows[0]) : null;
   },
   /** Partial update; null when there is no such event for this user. */
   async update(user: string, p: NativeEventPatch): Promise<NativeEventRow | null> {
     const s = await sql();
     const title = p.title === undefined ? null : encrypt(p.title);
+    // moved to another day or time: what was told about the old slot no longer holds
+    const moved = p.date !== undefined || p.startMin !== undefined;
+    const outcome = p.outcome ?? (moved ? "" : null), extra = p.extraMin ?? (outcome !== null ? 0 : null);
     // a new first day without a last one (a timed event dragged to another day) makes it a one-day event again
     const rows = (await s`UPDATE native_event SET title=COALESCE(${title}::text, title), date=COALESCE(${p.date ?? null}::text, date),
       end_date=COALESCE(${p.endDate ?? p.date ?? null}::text, end_date), all_day=COALESCE(${p.allDay ?? null}::boolean, all_day),
       start_min=COALESCE(${p.startMin ?? null}::int, start_min), end_min=COALESCE(${p.endMin ?? null}::int, end_min),
-      kind=COALESCE(${p.kind ?? null}::text, kind)
+      kind=COALESCE(${p.kind ?? null}::text, kind), outcome=COALESCE(${outcome}::text, outcome), extra_min=COALESCE(${extra}::int, extra_min)
       WHERE id=${p.id} AND "user"=${user}
-      RETURNING id, date, end_date, all_day, start_min, end_min, title, kind`) as NativeDb[];
+      RETURNING id, date, end_date, all_day, start_min, end_min, title, kind, outcome, extra_min`) as NativeDb[];
     return rows[0] ? toNative(rows[0]) : null;
   },
   async remove(user: string, id: number): Promise<boolean> {
