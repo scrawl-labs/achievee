@@ -2971,3 +2971,4 @@ button.chipday { cursor: pointer; }
 .pl-slots small { white-space: nowrap; }
 .pl-every { margin-top: 14px; }
 .pl-place-b { margin-top: 16px; }
+@media (max-width: 860px) { .pl-sum .pl-ask { display: block; flex-basis: 100%; margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--accent); } }

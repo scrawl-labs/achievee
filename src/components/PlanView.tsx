@@ -87,6 +87,8 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
       <span title={t("plan.windowNote")}>{t("plan.freeL")} <b className="num">{dur(free)}</b></span>
       {oneLine && <span className="pl-sum-one">{oneLine}</span>}
       {!wide && <p className="pl-tip">{t("plan.roomTip")}</p>}
+      {/* phones: the tray scrolls sideways, so the question sits here above it */}
+      {!wide && choosing && <p className="pl-ask">{t("plan.ask")}</p>}
     </div>
   );
 
@@ -198,7 +200,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
         <div className="pl-gh"><small>{t("plan.toPut")}</small>
           {fill.add.length > 0 && <button type="button" className="pl-link" disabled={filling} onClick={() => void fillWeek()}>{t("plan.weeklyFill", { w })}</button>}
         </div>
-        {choosing && <p className="pl-ask">{t("plan.ask")}</p>}
+        {wide && choosing && <p className="pl-ask">{t("plan.ask")}</p>}
         {rest.map((g) => goalItem(drag, g, false))}
         {groups.map((g) => {
           const set = missing(g).length === 0;
