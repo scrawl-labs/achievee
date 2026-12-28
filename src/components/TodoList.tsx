@@ -10,6 +10,7 @@ import GoalInput from "./GoalInput";
 import GoalItem from "./GoalItem";
 import GoogleTaskRow from "./GoogleTaskRow";
 import Icon from "./Icon";
+import { TaskPlanLine, useTaskPlans } from "./TaskPlan";
 
 /**
  * The day's tasks as one list: own to-dos (check / edit / delete) and Google tasks (read-only), unfinished first.
@@ -22,6 +23,7 @@ export default function TodoList({ date, google, label }: { date: string; google
   const [draft, setDraft] = useState<string | null>(null); // text of the open add-input; null = closed
   const addBtn = useRef<HTMLButtonElement>(null);
   const list = mergeTasks(rows, google);
+  const plans = useTaskPlans(date);
   const { done, total } = taskCounts(list); // from the list itself: /api/month's counts already include the own to-dos
   // Close right away for a snappy feel; if the save fails, reopen with the same text so nothing typed is lost.
   const submit = async (text: string) => {
@@ -37,7 +39,15 @@ export default function TodoList({ date, google, label }: { date: string; google
       {total > 0 && (
         <ul>
           {list.map((e) => e.source === "own" ? (
-            <GoalItem key={e.key} goal={e} toggleKey="todo.toggle" editKey="todo.edit" onToggle={(d) => patch(e.id, { done: d })} onText={(text) => patch(e.id, { text })} onRemove={() => remove(e.id)} />
+            (() => {
+              const p = plans.of(e.text);
+              return (
+                <GoalItem key={e.key} goal={e} toggleKey="todo.toggle" editKey="todo.edit"
+                  onToggle={(d) => { void patch(e.id, { done: d }); plans.checked(e.text, d); }} onText={(text) => patch(e.id, { text })} onRemove={() => remove(e.id)}
+                  className={p?.live && !e.done && plans.now !== null ? "plan-now" : undefined}
+                  below={p && <TaskPlanLine p={p} plans={plans} done={e.done} todoId={e.id} />} />
+              );
+            })()
           ) : <GoogleTaskRow key={e.key} title={e.text} done={e.done} />)}
         </ul>
       )}

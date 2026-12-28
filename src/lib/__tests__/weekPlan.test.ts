@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freeMinutes, isPlan, nextBlock, plannedMinutes, PLAN_FROM, PLAN_TO, nextFreeSlot, paceFactor, withRoom } from "@/lib/weekPlan";
+import { freeMinutes, isPlan, nextBlock, plannedMinutes, PLAN_FROM, PLAN_TO, nextFreeSlot, paceFactor, withRoom, slotChoices } from "@/lib/weekPlan";
 import { slotOfLength } from "@/lib/slotSelect";
 
 const ev = (startMin: number, endMin: number, more: object = {}) => ({ allDay: false, startMin, endMin, title: "x", ...more });
@@ -87,5 +87,24 @@ describe("paceFactor and withRoom", () => {
     expect(withRoom(120, 1.3)).toBe(165);
     expect(withRoom(60, 1)).toBe(60);
     expect(withRoom(60, null)).toBe(60);
+  });
+});
+
+describe("slotChoices", () => {
+  const ev = (date: string, startMin: number, endMin: number) => ({ date, startMin, endMin, allDay: false });
+  it("offers one time a day, earliest first, within the week", () => {
+    const s = slotChoices([ev("2027-01-05", 540, 780)], 60, "2027-01-05", 0, "2027-01-10");
+    expect(s).toEqual([
+      { date: "2027-01-05", startMin: 780, endMin: 840 },
+      { date: "2027-01-06", startMin: 540, endMin: 600 },
+      { date: "2027-01-07", startMin: 540, endMin: 600 },
+    ]);
+  });
+  it("fills the same days when the week runs out", () => {
+    const s = slotChoices([], 60, "2027-01-10", 1140, "2027-01-10");
+    expect(s.map((x) => x.startMin)).toEqual([1140, 1200, 1260]);
+  });
+  it("offers nothing after the week", () => {
+    expect(slotChoices([], 60, "2027-01-11", 0, "2027-01-10")).toEqual([]);
   });
 });
