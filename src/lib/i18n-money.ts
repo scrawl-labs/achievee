@@ -54,7 +54,7 @@ const en = {
   "mg.dueLbl": "By when", "mg.baseSaving": "Already saved", "mg.baseInvest": "Already invested (put in)",
   "mg.delete": "Delete goal", "mg.deleteDetail": "Savings linked to it stay; they just belong to no goal.",
   "mg.now": "Now",
-  "sav.goal": "Goal", "sav.noGoal": "No goal",
+  "sav.goal": "Goal", "sav.noGoal": "No goal", "sav.goalsHint": "Pick more than one if it goes toward both",
 } as const;
 type K = keyof typeof en;
 
@@ -110,7 +110,7 @@ const ko: Record<K, string> = {
   "mg.dueLbl": "기한", "mg.baseSaving": "지금 모아둔 돈 (예적금)", "mg.baseInvest": "지금 투자한 돈 (넣은 돈)",
   "mg.delete": "목표 지우기", "mg.deleteDetail": "연결된 저축 기록은 남고, 목표 없는 기록이 돼요.",
   "mg.now": "지금",
-  "sav.goal": "목표", "sav.noGoal": "목표 없음",
+  "sav.goal": "목표", "sav.noGoal": "목표 없음", "sav.goalsHint": "같이 모으는 목표면 여러 개 골라도 돼요",
 };
 
 const ja: Record<K, string> = {
@@ -165,7 +165,7 @@ const ja: Record<K, string> = {
   "mg.dueLbl": "期限", "mg.baseSaving": "いまある預金", "mg.baseInvest": "いま投資しているお金（入れた額）",
   "mg.delete": "目標を削除", "mg.deleteDetail": "つながった貯蓄の記録は残り、目標なしの記録になります。",
   "mg.now": "いま",
-  "sav.goal": "目標", "sav.noGoal": "目標なし",
+  "sav.goal": "目標", "sav.noGoal": "目標なし", "sav.goalsHint": "一緒に貯める目標なら複数選べます",
 };
 
 const es: Record<K, string> = {
@@ -220,7 +220,7 @@ const es: Record<K, string> = {
   "mg.dueLbl": "Para cuándo", "mg.baseSaving": "Ya ahorrado", "mg.baseInvest": "Ya invertido (aportado)",
   "mg.delete": "Eliminar meta", "mg.deleteDetail": "Los ahorros vinculados se quedan, sin meta.",
   "mg.now": "Hoy",
-  "sav.goal": "Meta", "sav.noGoal": "Sin meta",
+  "sav.goal": "Meta", "sav.noGoal": "Sin meta", "sav.goalsHint": "Elige varias si cuenta para todas",
 };
 
 const zh: Record<K, string> = {
@@ -275,7 +275,7 @@ const zh: Record<K, string> = {
   "mg.dueLbl": "期限", "mg.baseSaving": "目前已存（存款）", "mg.baseInvest": "目前已投資（投入金額）",
   "mg.delete": "刪除目標", "mg.deleteDetail": "連結的儲蓄紀錄會保留，變成沒有目標的紀錄。",
   "mg.now": "現在",
-  "sav.goal": "目標", "sav.noGoal": "沒有目標",
+  "sav.goal": "目標", "sav.noGoal": "沒有目標", "sav.goalsHint": "一起存的目標可以選多個",
 };
 
 export type MoneyKey = K;

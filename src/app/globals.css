@@ -2843,3 +2843,10 @@ button.chipday { cursor: pointer; }
 .tlbox > .tp .tp-row.now { margin: 6px -10px; padding: 8px 10px; }
 .tlbox > .tp .tp-row.now > .tp-body > small, .tlbox > .tp .tp-live span + span, .tlbox > .tp .tp-ask p { display: none; }
 .tlbox > .tp .tp-bar { margin-top: 6px; }
+/* ---- savings: the goals a row goes toward (several at once is fine) */
+.sav-goals { display: grid; gap: 2px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.sav-goals legend { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-bottom: 6px; padding: 0; font-size: 13px; font-weight: 700; color: var(--fg-2); }
+.sav-goals legend small { font-size: 12px; font-weight: 500; color: var(--fg-3); }
+.sav-goals label { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 12px; border-radius: 10px; background: var(--surface-2); font-size: 14px; cursor: pointer; }
+.sav-goals label:has(:checked) { background: color-mix(in oklab, var(--accent) 14%, var(--surface-2)); }
+.sav-goals label span { min-width: 0; overflow-wrap: anywhere; }

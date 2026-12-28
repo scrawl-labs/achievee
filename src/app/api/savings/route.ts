@@ -2,13 +2,22 @@ import { NextResponse } from "next/server";
 import { getUser } from "@/lib/auth";
 import { savings } from "@/lib/db";
 import { bad, unauthorized } from "@/lib/api";
+import { MAX_GOALS } from "@/lib/moneyGoals";
 
 export const dynamic = "force-dynamic";
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const validAmount = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0 && (n as number) <= 1_000_000_000;
 const validKind = (k: unknown): k is "saving" | "invest" => k === "saving" || k === "invest";
-/** The goal a row counts toward: an id, or null for none. Anything else is a bad request. */
-const goalOf = (g: unknown): number | null | false => (g === undefined || g === null || g === 0 ? null : Number.isInteger(g) && (g as number) > 0 ? (g as number) : false);
+const goalId = (g: unknown) => Number.isInteger(g) && (g as number) > 0;
+/**
+ * The goals a row counts toward: `goals` (ids, [] for none), or the older single `goal` (an id, null or 0 for none).
+ * Neither given: undefined. Anything malformed: false.
+ */
+function goalsOf(b: Record<string, unknown>): number[] | undefined | false {
+  if ("goals" in b) return Array.isArray(b.goals) && b.goals.length <= MAX_GOALS && b.goals.every(goalId) ? [...new Set(b.goals as number[])].sort((x, y) => x - y) : false;
+  if ("goal" in b) return b.goal === undefined || b.goal === null || b.goal === 0 ? [] : goalId(b.goal) ? [b.goal as number] : false;
+  return undefined;
+}
 
 /** Money set aside (savings, investing). It is not spending, so it never mixes into the expense numbers. */
 export async function GET(req: Request) {
@@ -21,23 +30,24 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const { date, kind, memo, amount, goal } = await req.json();
-  const g = goalOf(goal);
+  const body = await req.json();
+  const { date, kind, memo, amount } = body;
+  const g = goalsOf(body);
   if (!YMD.test(date) || !validKind(kind) || !validAmount(amount) || g === false) return bad("bad input");
   const u = await getUser();
   if (!u) return unauthorized();
-  await savings.add(u.id, date, kind, String(memo ?? "").slice(0, 100), amount, g);
+  await savings.add(u.id, date, kind, String(memo ?? "").slice(0, 100), amount, g ?? []);
   return NextResponse.json({ ok: true });
 }
 
 export async function PATCH(req: Request) {
   const body = await req.json();
   const { id, date, kind, memo, amount } = body;
-  const g = "goal" in body ? goalOf(body.goal) : undefined; // left out: the row keeps its goal
+  const g = goalsOf(body); // left out: the row keeps its goals
   if (!Number.isInteger(id) || !YMD.test(date) || !validKind(kind) || !validAmount(amount) || g === false) return bad("bad input");
   const u = await getUser();
   if (!u) return unauthorized();
-  await savings.update(u.id, id, { date, kind, memo: String(memo ?? "").slice(0, 100), amount, goal: g });
+  await savings.update(u.id, id, { date, kind, memo: String(memo ?? "").slice(0, 100), amount, goals: g });
   return NextResponse.json({ ok: true });
 }
 

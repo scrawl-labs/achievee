@@ -9,7 +9,7 @@ import { dayLabel } from "@/lib/dayLabel";
 import { invalidate, useApi } from "./useApi";
 import DatePicker from "./DatePicker";
 import { askConfirm } from "./Confirm";
-import { Button, DayHeader, Field, IconButton, List, ListRow, Select, Tabs } from "@achievee/ui";
+import { Button, Checkbox, DayHeader, Field, IconButton, List, ListRow, Select, Tabs } from "@achievee/ui";
 import { Kpi, LoadFail, Panel, SkelRows } from "./Dash";
 import { useWide } from "./useWide";
 import CategoryGlyph from "./CategoryGlyph";
@@ -22,7 +22,7 @@ import { goalsUrl, type GoalsData } from "./SavingGoals";
 const DAYS_SHOWN = 7;
 type Row = { id: number; date: string; category: string; memo: string; amount: number; need: number };
 type Inc = { id: number; date: string; memo: string; amount: number };
-type Sav = { id: number; date: string; kind: "saving" | "invest"; memo: string; amount: number; goal: number | null };
+type Sav = { id: number; date: string; kind: "saving" | "invest"; memo: string; amount: number; goals: number[] };
 type Filter = "all" | "waste" | Category;
 const BARS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)", "var(--fg-3)"]; // one per CATEGORIES entry
 const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
@@ -112,32 +112,38 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
   const [sAmount, setSAmount] = useState("");
   const [sMemo, setSMemo] = useState("");
   const [sEditId, setSEditId] = useState<number | null>(null);
-  const [sDraft, setSDraft] = useState({ date: "", kind: "saving" as Sav["kind"], amount: "", memo: "", goal: 0 });
+  const [sDraft, setSDraft] = useState({ date: "", kind: "saving" as Sav["kind"], amount: "", memo: "", goals: [] as number[] });
   const kindName = (k: Sav["kind"]) => t(k === "invest" ? "sav.invest" : "sav.saving");
   // savings can count toward a saving goal; new ones go to the goal a finished one was carried on to, unless another is picked
   const { data: goalData } = useApi<GoalsData>(goalsUrl(sel, startDay));
   const goalList = (goalData?.goals ?? []).filter((g) => !g.done);
-  const goalName = (id: number | null) => (goalData?.goals ?? []).find((g) => g.id === id)?.name;
-  const [sGoal, setSGoal] = useState<number | null>(null);
-  const pickedGoal = sGoal ?? (goalData?.defaultGoal || 0);
-  const goalSelect = (value: number | null, onChange: (v: number) => void) => goalList.length > 0 && (
-    <Select className="wide" value={value ?? 0} onChange={(e) => onChange(Number(e.target.value))} aria-label={t("sav.goal")}>
-      <option value={0}>{t("sav.noGoal")}</option>
-      {goalList.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-    </Select>
+  const goalNames = (ids: number[]) => ids.map((id) => (goalData?.goals ?? []).find((g) => g.id === id)?.name).filter(Boolean).join(" + ");
+  const [sGoals, setSGoals] = useState<number[] | null>(null);
+  const pickedGoals = sGoals ?? (goalData?.defaultGoal ? [goalData.defaultGoal] : []);
+  // one row can go toward several goals at once (a 100M goal and this year's 30M one grow together)
+  const goalPick = (value: number[], onChange: (v: number[]) => void) => goalList.length > 0 && (
+    <fieldset className="wide sav-goals">
+      <legend>{t("sav.goal")}<small>{t("sav.goalsHint")}</small></legend>
+      {goalList.map((g) => (
+        <label key={g.id}>
+          <Checkbox shape="square" checked={value.includes(g.id)} onChange={(e) => onChange(e.target.checked ? [...value, g.id] : value.filter((x) => x !== g.id))} />
+          <span>{g.name}</span>
+        </label>
+      ))}
+    </fieldset>
   );
   const addSav = async (e: React.FormEvent) => {
     e.preventDefault();
     const n = digits(sAmount);
     if (!Number.isInteger(n) || n <= 0) return;
-    await send("/api/savings", "POST", { date: sel, kind: sKind, memo: sMemo, amount: n, goal: pickedGoal || null });
-    setSAmount(""); setSMemo(""); setSOpen(false); setSGoal(null); reloadSav(); invalidate("/api/money");
+    await send("/api/savings", "POST", { date: sel, kind: sKind, memo: sMemo, amount: n, goals: pickedGoals });
+    setSAmount(""); setSMemo(""); setSOpen(false); setSGoals(null); reloadSav(); invalidate("/api/money");
   };
   const saveSav = async (e: React.FormEvent) => {
     e.preventDefault();
     const n = digits(sDraft.amount);
     if (sEditId === null || !sDraft.date || !Number.isInteger(n) || n <= 0) return;
-    await send("/api/savings", "PATCH", { id: sEditId, date: sDraft.date, kind: sDraft.kind, memo: sDraft.memo, amount: n, ...(goalList.length || sDraft.goal ? { goal: sDraft.goal || null } : {}) });
+    await send("/api/savings", "PATCH", { id: sEditId, date: sDraft.date, kind: sDraft.kind, memo: sDraft.memo, amount: n, ...(goalList.length || sDraft.goals.length ? { goals: sDraft.goals } : {}) });
     setSEditId(null); reloadSav(); invalidate("/api/money");
   };
   const delSav = async (r: Sav) => { if (!(await sure(r.date, r.memo || kindName(r.kind), r.amount))) return; await send(`/api/savings?id=${r.id}`, "DELETE"); reloadSav(); invalidate("/api/money"); };
@@ -361,7 +367,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
               <option value="invest">{t("sav.invest")}</option>
             </Select>
             <Field placeholder={t("exp.amount")} inputMode="numeric" value={sAmount} onChange={(e) => setSAmount(e.target.value)} autoFocus />
-            {goalSelect(pickedGoal, (v) => setSGoal(v))}
+            {goalPick(pickedGoals, (v) => setSGoals(v))}
             <Field className="wide" placeholder={t("exp.memo")} value={sMemo} onChange={(e) => setSMemo(e.target.value)} />
             <Button type="submit" variant="primary">{t("common.add")}</Button>
           </form>
@@ -375,7 +381,7 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
               <option value="invest">{t("sav.invest")}</option>
             </Select>
             <Field placeholder={t("exp.amount")} inputMode="numeric" value={sDraft.amount} onChange={(e) => setSDraft({ ...sDraft, amount: e.target.value })} autoFocus />
-            {goalSelect(sDraft.goal, (v) => setSDraft({ ...sDraft, goal: v }))}
+            {goalPick(sDraft.goals, (v) => setSDraft({ ...sDraft, goals: v }))}
             <Field className="wide" placeholder={t("exp.memo")} value={sDraft.memo} onChange={(e) => setSDraft({ ...sDraft, memo: e.target.value })} />
             <div className="edit-actions">
               <Button onClick={() => setSEditId(null)}>{t("common.cancel")}</Button>
@@ -384,9 +390,9 @@ export default function ExpenseView({ sel, setSel, startDay, overrides, onOverri
           </form>
         ) : (
           <div className="mx-row" key={r.id}>
-            <div><b>{r.memo || kindName(r.kind)}</b><small>{[fmt.monthDay(r.date), kindName(r.kind), goalName(r.goal)].filter(Boolean).join(", ")}</small></div>
+            <div><b>{r.memo || kindName(r.kind)}</b><small>{[fmt.monthDay(r.date), kindName(r.kind), goalNames(r.goals)].filter(Boolean).join(", ")}</small></div>
             <b className="num sav">{fmt.money(r.amount)}</b>
-            {rowActs(() => { setSEditId(r.id); setSDraft({ date: r.date, kind: r.kind, amount: String(r.amount), memo: r.memo, goal: r.goal ?? 0 }); }, () => delSav(r))}
+            {rowActs(() => { setSEditId(r.id); setSDraft({ date: r.date, kind: r.kind, amount: String(r.amount), memo: r.memo, goals: r.goals ?? [] }); }, () => delSav(r))}
           </div>
         ))}
     </>

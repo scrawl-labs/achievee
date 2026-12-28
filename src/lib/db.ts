@@ -89,6 +89,10 @@ async function sql() {
       base_saving INTEGER NOT NULL DEFAULT 0, base_invest INTEGER NOT NULL DEFAULT 0, invest_value INTEGER, done INTEGER NOT NULL DEFAULT 0,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
     s`ALTER TABLE saving ADD COLUMN IF NOT EXISTS goal_id INTEGER`,
+    // one row can count toward several goals at once (a 100M goal and this year's 30M one grow together). Kept sorted;
+    // goal_id stays as goal_ids[1], so the copy from the old single column below only ever touches rows from before.
+    s`ALTER TABLE saving ADD COLUMN IF NOT EXISTS goal_ids INTEGER[] NOT NULL DEFAULT '{}'`,
+    s`UPDATE saving SET goal_ids = ARRAY[goal_id] WHERE goal_id IS NOT NULL AND cardinality(goal_ids) = 0`,
     s`ALTER TABLE settings ADD COLUMN IF NOT EXISTS saving_goal INTEGER NOT NULL DEFAULT 0`,
   ]).catch((e) => { _ready = undefined; throw e; });
   await _ready;
@@ -235,7 +239,7 @@ import type { IntakeRow, IntakeKind } from "./intake";
 import { TODO_HARD_LIMIT, type TodoCountRow, type TodoCreate, type TodoPatch, type TodoRow } from "./todos";
 import { isOutcome, NATIVE_EVENT_HARD_LIMIT, type EventKind, type NativeEventCreate, type NativeEventPatch, type NativeEventRow } from "./nativeEvents";
 import { GOAL_HARD_LIMIT, type GoalCreate, type GoalPatch, type GoalRow, type GoalScope } from "./goals";
-export type SavingRow = { id: number; date: string; kind: "saving" | "invest"; memo: string; amount: number; goal: number | null };
+export type SavingRow = { id: number; date: string; kind: "saving" | "invest"; memo: string; amount: number; goals: number[] };
 
 /** Money set aside: kept apart from expenses so investing a fixed amount is not counted as spending. */
 export const savings = {
@@ -246,43 +250,60 @@ export const savings = {
   },
   async range(user: string, from: string, to: string): Promise<SavingRow[]> {
     const s = await sql();
-    const rows = (await s`SELECT id, date, kind, memo, amount, goal_id FROM saving
-      WHERE "user"=${user} AND date >= ${from} AND date < ${to} ORDER BY date DESC, id DESC`) as (Omit<SavingRow, "goal"> & { goal_id: number | null })[];
-    return rows.map(({ goal_id, ...r }) => ({ ...r, memo: decrypt(r.memo), goal: goal_id ?? null }));
+    const rows = (await s`SELECT id, date, kind, memo, amount, goal_ids FROM saving
+      WHERE "user"=${user} AND date >= ${from} AND date < ${to} ORDER BY date DESC, id DESC`) as (Omit<SavingRow, "goals"> & { goal_ids: number[] | null })[];
+    return rows.map(({ goal_ids, ...r }) => ({ ...r, memo: decrypt(r.memo), goals: (goal_ids ?? []).map(Number) }));
   },
-  /** A goal id only counts when it is one of the user's own goals; anything else files the row under no goal. */
-  async ownGoal(user: string, goal: number | null): Promise<number | null> {
-    if (goal === null) return null;
+  /** Only the user's own goals count, sorted; any other id is dropped. */
+  async ownGoals(user: string, goals: readonly number[]): Promise<number[]> {
+    if (goals.length === 0) return [];
     const s = await sql();
-    const rows = (await s`SELECT id FROM money_goal WHERE "user"=${user} AND id=${goal}`) as { id: number }[];
-    return rows.length ? goal : null;
+    const rows = (await s`SELECT id FROM money_goal WHERE "user"=${user} AND id = ANY(${[...goals]}::int[])`) as { id: number }[];
+    const mine = new Set(rows.map((r) => Number(r.id)));
+    return [...new Set(goals)].filter((g) => mine.has(g)).sort((a, b) => a - b);
   },
-  async add(user: string, date: string, kind: string, memo: string, amount: number, goal: number | null = null) {
-    const s = await sql(), g = await this.ownGoal(user, goal);
-    await s`INSERT INTO saving ("user", date, kind, memo, amount, goal_id) VALUES (${user}, ${date}, ${kind}, ${encrypt(memo)}, ${amount}, ${g})`;
+  async add(user: string, date: string, kind: string, memo: string, amount: number, goals: readonly number[] = []) {
+    const s = await sql(), g = await this.ownGoals(user, goals);
+    await s`INSERT INTO saving ("user", date, kind, memo, amount, goal_id, goal_ids) VALUES (${user}, ${date}, ${kind}, ${encrypt(memo)}, ${amount}, ${g[0] ?? null}, ${g}::int[])`;
   },
-  async update(user: string, id: number, f: { date: string; kind: string; memo: string; amount: number; goal?: number | null }) {
+  async update(user: string, id: number, f: { date: string; kind: string; memo: string; amount: number; goals?: readonly number[] }) {
     const s = await sql();
-    if (f.goal === undefined) {
+    if (f.goals === undefined) {
       await s`UPDATE saving SET date=${f.date}, kind=${f.kind}, memo=${encrypt(f.memo)}, amount=${f.amount} WHERE "user"=${user} AND id=${id}`;
       return;
     }
-    const g = await this.ownGoal(user, f.goal);
-    await s`UPDATE saving SET date=${f.date}, kind=${f.kind}, memo=${encrypt(f.memo)}, amount=${f.amount}, goal_id=${g} WHERE "user"=${user} AND id=${id}`;
+    const g = await this.ownGoals(user, f.goals);
+    await s`UPDATE saving SET date=${f.date}, kind=${f.kind}, memo=${encrypt(f.memo)}, amount=${f.amount}, goal_id=${g[0] ?? null}, goal_ids=${g}::int[] WHERE "user"=${user} AND id=${id}`;
   },
   /**
    * Per goal (null = no goal): all-time savings and investing put in, plus what went in during [recentFrom, curFrom) and [curFrom, curTo).
-   * Amounts only, no memo.
+   * A row filed under several goals counts in full toward each. Amounts only, no memo.
    */
   async goalSums(user: string, recentFrom: string, curFrom: string, curTo: string): Promise<GoalSumRow[]> {
     const s = await sql();
-    const rows = (await s`SELECT goal_id,
+    const rows = (await s`SELECT g AS goal_id,
         COALESCE(SUM(amount) FILTER (WHERE kind = 'saving'), 0)::float8 AS saving,
         COALESCE(SUM(amount) FILTER (WHERE kind = 'invest'), 0)::float8 AS invest,
         COALESCE(SUM(amount) FILTER (WHERE date >= ${recentFrom} AND date < ${curFrom}), 0)::float8 AS recent,
         COALESCE(SUM(amount) FILTER (WHERE date >= ${curFrom} AND date < ${curTo}), 0)::float8 AS current
-      FROM saving WHERE "user"=${user} GROUP BY goal_id`) as { goal_id: number | null; saving: number; invest: number; recent: number; current: number }[];
-    return rows.map((r) => ({ goal: r.goal_id ?? null, saving: Number(r.saving), invest: Number(r.invest), recent: Number(r.recent), current: Number(r.current) }));
+      FROM saving LEFT JOIN LATERAL unnest(goal_ids) AS g ON true WHERE "user"=${user} GROUP BY g`) as { goal_id: number | null; saving: number; invest: number; recent: number; current: number }[];
+    return rows.map((r) => ({ goal: r.goal_id === null ? null : Number(r.goal_id), saving: Number(r.saving), invest: Number(r.invest), recent: Number(r.recent), current: Number(r.current) }));
+  },
+  /**
+   * Money filed under goals, by the set of goals it went to: this period's amount per set, and how much was counted more
+   * than once all told (a row under two goals counts toward both), so totals across goals can take it off again.
+   */
+  async goalSets(user: string, curFrom: string, curTo: string): Promise<GoalSets> {
+    const s = await sql();
+    const rows = (await s`SELECT goal_ids,
+        COALESCE(SUM(amount) FILTER (WHERE date >= ${curFrom} AND date < ${curTo}), 0)::float8 AS current,
+        COALESCE(SUM(amount * (cardinality(goal_ids) - 1)) FILTER (WHERE kind = 'saving'), 0)::float8 AS dup_saving,
+        COALESCE(SUM(amount * (cardinality(goal_ids) - 1)) FILTER (WHERE kind = 'invest'), 0)::float8 AS dup_invest
+      FROM saving WHERE "user"=${user} AND cardinality(goal_ids) > 0 GROUP BY goal_ids`) as { goal_ids: number[]; current: number; dup_saving: number; dup_invest: number }[];
+    return {
+      sets: rows.filter((r) => Number(r.current) > 0).map((r) => ({ goals: r.goal_ids.map(Number), current: Number(r.current) })),
+      shared: { saving: rows.reduce((n, r) => n + Number(r.dup_saving), 0), invest: rows.reduce((n, r) => n + Number(r.dup_invest), 0) },
+    };
   },
   async remove(user: string, id: number) {
     const s = await sql();
@@ -821,6 +842,7 @@ export const moneyNotes = {
 };
 
 export type GoalSumRow = { goal: number | null; saving: number; invest: number; recent: number; current: number };
+export type GoalSets = { sets: { goals: number[]; current: number }[]; shared: { saving: number; invest: number } };
 type MoneyGoalDb = { id: number; name: string; tier: string; target: number; due: string; base_saving: number; base_invest: number; invest_value: number | null; done: number };
 
 export const moneyGoals = {
@@ -857,11 +879,11 @@ export const moneyGoals = {
     const s = await sql();
     await s`UPDATE money_goal SET done=${done ? 1 : 0} WHERE "user"=${user} AND id=${id}`;
   },
-  /** Removing a goal keeps its savings rows; they just belong to no goal any more. */
+  /** Removing a goal keeps its savings rows; they just stop counting toward it (and still count toward any other goal). */
   async remove(user: string, id: number) {
     const s = await sql();
     await s.transaction([
-      s`UPDATE saving SET goal_id=NULL WHERE "user"=${user} AND goal_id=${id}`,
+      s`UPDATE saving SET goal_ids = array_remove(goal_ids, ${id}::int), goal_id = (array_remove(goal_ids, ${id}::int))[1] WHERE "user"=${user} AND ${id}::int = ANY(goal_ids)`,
       s`UPDATE settings SET saving_goal=0 WHERE "user"=${user} AND saving_goal=${id}`,
       s`DELETE FROM money_goal WHERE "user"=${user} AND id=${id}`,
     ]);

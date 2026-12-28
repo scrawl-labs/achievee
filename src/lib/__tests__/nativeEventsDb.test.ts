@@ -8,7 +8,7 @@ vi.mock("@neondatabase/serverless", () => ({
   neon: () => Object.assign(
     (strings: TemplateStringsArray, ...params: unknown[]) => {
       const text = strings.join("?");
-      if (/^\s*(CREATE|ALTER)\b/.test(text)) return Promise.resolve([]); // schema bootstrap is not part of what is asserted
+      if (/^\s*(CREATE|ALTER)\b|^\s*UPDATE saving SET goal_ids = ARRAY\[goal_id\]/.test(text)) return Promise.resolve([]); // schema bootstrap is not part of what is asserted
       calls.push({ text, params });
       return Promise.resolve(queue.v.shift() ?? []);
     },
