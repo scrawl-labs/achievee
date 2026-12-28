@@ -15,6 +15,16 @@ import { useDur } from "./useDur";
 
 type Slot = { date: string; startMin: number; endMin: number };
 
+const healed = new Set<string>();
+function healOnce(date: string) {
+  if (healed.has(date)) return;
+  healed.add(date);
+  void fetch("/api/plan-todos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date }) })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j: { added?: number } | null) => { if (j?.added) { invalidate("/api/todos"); invalidate("/api/month"); } })
+    .catch(() => healed.delete(date));
+}
+
 /**
  * A to-do with a time is a plan: a plan block on its day with the same title (drawn on the grid, dropped from the
  * to-do, or put in from next week's plan). This links the two for a day's to-do list: the block's time under the to-do,
@@ -34,6 +44,9 @@ export function useTaskPlans(date: string) {
   const [open, setOpen] = useState<string | null>(null);               // block whose "try again" is open
 
   const blocks = useMemo(() => (events ?? []).filter((e) => e.date === date && isPlan(e)).sort((a, b) => a.startMin - b.startMin), [events, date]);
+  // blocks made before each one kept a to-do: the server adds the missing ones, once per day a session
+  const hasBlocks = blocks.length > 0;
+  useEffect(() => { if (hasBlocks) healOnce(date); }, [hasBlocks, date]);
   const outcomeOf = (e: DayEvent) => (e.id in told ? told[e.id] || undefined : e.outcome);
 
   const tell = async (e: DayEvent, outcome: Outcome | "", extraMin?: number) => {
@@ -72,16 +85,11 @@ export function useTaskPlans(date: string) {
     toggleRetry: (e: DayEvent) => setOpen((o) => (o === e.id ? null : e.id)),
     skip: (e: DayEvent) => { setOpen(null); void tell(e, "skipped"); },
     /** Moves the block (and its to-do, to the new day) to `at`. It gets asked about again after its new time. */
-    retry: async (e: DayEvent, at: Slot, todoId: number | null) => {
+    retry: async (e: DayEvent, at: Slot) => {
       const id = nativeIdOf(e);
       if (id === null) return false;
       setOpen(null);
-      const ok = await own.update({ id, date: at.date, endDate: at.date, startMin: at.startMin, endMin: at.endMin });
-      if (ok && todoId !== null && at.date !== e.date) {
-        await fetch("/api/todos", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: todoId, date: at.date }) }).catch(() => null);
-        invalidate("/api/todos"); invalidate("/api/month");
-      }
-      return ok;
+      return own.update({ id, date: at.date, endDate: at.date, startMin: at.startMin, endMin: at.endMin });
     },
     now: date === today ? now : null,
     today,
@@ -91,7 +99,7 @@ export type TaskPlans = ReturnType<typeof useTaskPlans>;
 export type TaskPlan = NonNullable<ReturnType<TaskPlans["of"]>>;
 
 /** The line under a to-do that has a time: when, how it is going, and the small questions that go with it. */
-export function TaskPlanLine({ p, plans, done, todoId }: { p: TaskPlan; plans: TaskPlans; done: boolean; todoId: number | null }) {
+export function TaskPlanLine({ p, plans, done }: { p: TaskPlan; plans: TaskPlans; done: boolean }) {
   const { t, fmt } = useI18n();
   const dur = useDur();
   const { e } = p;
@@ -120,7 +128,7 @@ export function TaskPlanLine({ p, plans, done, todoId }: { p: TaskPlan; plans: T
         <div className="tp-ask tp-re">
           <p className="tp-next">{next ? <>{t("tp.next")} <b className="num">{day(next.date)} {hhmm(next.startMin)} – {hhmm(next.endMin)}</b></> : t("tp.noSlot")}</p>
           <div className="tp-opts">
-            {next && <button type="button" className="go" onClick={() => void plans.retry(e, next, todoId)}>{t("tp.retry")}</button>}
+            {next && <button type="button" className="go" onClick={() => void plans.retry(e, next)}>{t("tp.retry")}</button>}
             <button type="button" onClick={() => plans.skip(e)}>{t("tp.skip")}</button>
           </div>
         </div>

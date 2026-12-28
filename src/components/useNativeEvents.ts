@@ -14,12 +14,12 @@ export function useNativeEvents() {
     const send = async (method: string, url: string, body?: unknown): Promise<boolean> => {
       try {
         const r = await fetch(url, { method, headers: json, body: body === undefined ? undefined : JSON.stringify(body) });
-        if (r.ok) { invalidate("/api/events"); invalidate("/api/month"); }
+        if (r.ok) { invalidate("/api/events"); invalidate("/api/month"); invalidate("/api/todos"); } // a plan block brings its to-do along
         return r.ok;
       } catch { return false; }
     };
     return {
-      create: (e: NativeEventCreate) => send("POST", "/api/native-events", e),
+      create: (e: NativeEventCreate & { todo?: number }) => send("POST", "/api/native-events", e),
       update: (p: NativeEventPatch) => send("PATCH", "/api/native-events", p),
       remove: (id: number) => send("DELETE", `/api/native-events?id=${id}`),
       /** Every own event with this exact title gets this kind (the plan / appointment split, for events made before it). */

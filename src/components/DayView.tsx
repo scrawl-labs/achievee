@@ -102,7 +102,7 @@ function DayTasks({ date, tasks, plans, onToggle, onAdd, drag, fold = false }: {
           return (
             <div key={tk.key} className={`dt-plan${p.live && !tk.done && plans.now !== null ? " plan-now" : ""}`}>
               <TaskChip task={tk} badge onToggle={onToggle} drag={drag} />
-              <TaskPlanLine p={p} plans={plans} done={tk.done} todoId={tk.source === "own" ? tk.id : null} />
+              <TaskPlanLine p={p} plans={plans} done={tk.done} />
             </div>
           );
         })}
@@ -122,7 +122,7 @@ export default function DayView({ date, newKind, onPickDay, onCalendars }: { dat
   const wide = useWide();
   const { events, error } = useEvents(date, addDays(date, 1));
   const weekly = useWeekly();
-  const { byDate, toggle, add, addOnce } = useTasksRange(date, date);
+  const { byDate, toggle, add } = useTasksRange(date, date);
   const own = useNativeEvents();
   const plans = useTaskPlans(date);
   // ticking a to-do (side list or the phone's chips) ticks its plan block too
@@ -132,7 +132,7 @@ export default function DayView({ date, newKind, onPickDay, onCalendars }: { dat
     if (tk) plans.checked(tk.text, done);
   };
   // the page title names the day, so only the phone's week strip sits above the grid
-  return <TimeGrid days={[date]} events={events} error={error} tasks={byDate} onToggleTask={tick} onAddTask={add} onPlanDrawn={addOnce} weekly={weekly} badge
+  return <TimeGrid days={[date]} events={events} error={error} tasks={byDate} onToggleTask={tick} onAddTask={add} weekly={weekly} badge
     header={wide ? undefined : (drag) => (
       <>
         {onPickDay && <WeekStrip date={date} onPick={onPickDay} />}

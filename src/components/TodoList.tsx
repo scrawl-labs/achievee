@@ -45,7 +45,7 @@ export default function TodoList({ date, google, label }: { date: string; google
                 <GoalItem key={e.key} goal={e} toggleKey="todo.toggle" editKey="todo.edit"
                   onToggle={(d) => { void patch(e.id, { done: d }); plans.checked(e.text, d); }} onText={(text) => patch(e.id, { text })} onRemove={() => remove(e.id)}
                   className={p?.live && !e.done && plans.now !== null ? "plan-now" : undefined}
-                  below={p && <TaskPlanLine p={p} plans={plans} done={e.done} todoId={e.id} />} />
+                  below={p && <TaskPlanLine p={p} plans={plans} done={e.done} />} />
               );
             })()
           ) : <GoogleTaskRow key={e.key} title={e.text} done={e.done} />)}

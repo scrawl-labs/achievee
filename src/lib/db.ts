@@ -735,6 +735,12 @@ export const nativeEvents = {
     const rows = (await s`DELETE FROM native_event WHERE id=${id} AND "user"=${user} RETURNING id`) as { id: number }[];
     return rows.length > 0;
   },
+  async one(user: string, id: number): Promise<NativeEventRow | null> {
+    const s = await sql();
+    const rows = (await s`SELECT id, date, end_date, all_day, start_min, end_min, title, kind, outcome, extra_min FROM native_event
+      WHERE id=${id} AND "user"=${user}`) as NativeDb[];
+    return rows[0] ? toNative(rows[0]) : null;
+  },
   /** Sets the kind of every event with exactly this title (decrypted and compared here); returns how many changed. */
   async setKindByTitle(user: string, title: string, kind: EventKind): Promise<number> {
     const s = await sql();

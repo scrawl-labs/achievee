@@ -5,7 +5,8 @@ import { useI18n } from "./I18n";
 /** Lets the grid turn a task into an event by dragging it onto a time slot. `suppressClick` tells a click that ends a drag from a real toggle. */
 export type TaskDrag = { onPointerDown: (ev: React.PointerEvent, task: DragItem) => void; suppressClick: () => boolean };
 /** What can be dragged onto the grid: a title, and how long the event should be (an hour when not given). */
-export type DragItem = { text: string; minutes?: number };
+/** `todo`: the own to-do it is, which then moves to the day it is dropped on. */
+export type DragItem = { text: string; minutes?: number; todo?: number };
 
 /**
  * A task in the schedule views (all-day row, agenda): a check circle + title, struck through and dimmed when done.
@@ -16,7 +17,7 @@ export type DragItem = { text: string; minutes?: number };
 export default function TaskChip({ task, badge = false, onToggle, drag }: { task: TaskEntry; badge?: boolean; onToggle?: (id: number, done: boolean) => void; drag?: TaskDrag }) {
   const { t } = useI18n();
   const cls = `tkc${task.done ? " done" : ""}${drag ? " draggable" : ""}`;
-  const grab = drag ? { onPointerDown: (ev: React.PointerEvent) => drag.onPointerDown(ev, task) } : {};
+  const grab = drag ? { onPointerDown: (ev: React.PointerEvent) => drag.onPointerDown(ev, { text: task.text, todo: task.source === "own" ? task.id : undefined }) } : {};
   const body = (
     <>
       <span className="check" aria-hidden="true" />
