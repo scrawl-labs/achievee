@@ -2772,9 +2772,6 @@ button.chipday { cursor: pointer; }
 .pl-txt b { display: block; font-size: 14.5px; font-weight: 650; overflow-wrap: anywhere; }
 .pl-txt small { display: block; margin-top: 1px; font-size: 12px; color: var(--fg-3); }
 .pl-item.one .pl-txt small { color: var(--fg-2); }
-.pl-est { flex: none; max-width: 92px; padding: 4px 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--fg); text-align: right; text-align-last: right; appearance: none; cursor: pointer; }
-.pl-est.none { font-weight: 600; color: var(--fg-3); }
-.pl-est option { color: initial; }
 .pl-pick { flex: none; padding: 5px 10px; border: 1px solid color-mix(in oklab, var(--accent) 55%, transparent); border-radius: 8px; background: none; color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .ev.own.plan.key { background: var(--accent); border-left-color: var(--accent); color: var(--accent-fg); }
 .ev.own.plan.key span { color: color-mix(in oklab, var(--accent-fg) 75%, transparent); }
@@ -2804,7 +2801,6 @@ button.chipday { cursor: pointer; }
   .pl-grip { width: 28px; height: 32px; margin: -6px 0; touch-action: none; background-position: center; background-size: 3px 4.6px; background-repeat: repeat; background-clip: content-box; padding: 9px 11px; box-sizing: border-box; }
   .pl-txt b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pl-txt small { font-size: 11.5px; }
-  .pl-est { font-size: 12px; }
   .pl-add { flex: none; margin: 0; padding: 0 var(--s2); white-space: nowrap; font-size: 13px; }
   .pl-tray .goal-input, .pl-tray .ac-field { flex: none; width: 70vw; margin: 0; }
   .sched-head .sched-bar .sched-plan { padding: 0 var(--s2); font-size: 13px; }
@@ -2925,27 +2921,48 @@ button.chipday { cursor: pointer; }
   .daytasks.fold { padding: 4px 16px 8px; }
   .daytasks.fold .tkc { font-size: 15px; padding: 11px 2px; }
 }
-.pl-tip { margin: 10px 0 0; padding: 10px 12px; border-left: 2px solid var(--accent); font-size: 13px; line-height: 1.55; color: var(--fg-2); }
+.pl-tip { white-space: pre-line; margin: 10px 0 0; padding: 10px 12px; border-left: 2px solid var(--accent); font-size: 13px; line-height: 1.55; color: var(--fg-2); }
 /* plan list: roomier rows, the total-hours pick under the title */
 @media (min-width: 861px) { .pl-item { padding: 14px 14px 14px 12px; gap: 12px; } }
 @media (max-width: 860px) {
   .pl-sum .pl-tip { flex-basis: 100%; margin: 6px 0 0; padding: 2px 0 2px 10px; font-size: 12.5px; }
   .pl-g > div > .pl-item:has(.pl-sub) { width: 76vw; max-width: none; }
   .pl-sub { margin-top: 4px; }
-  .pl-sub .pl-est { max-width: 100%; }
-  .pl-sub .pl-est { height: 26px; font-size: 12px !important; }
   .pl-sub small { white-space: nowrap; }
   .pl-plus { height: 30px; padding: 0 10px; font-size: 12.5px; }
 }
 .pl-sub { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; margin-top: 3px; }
 .pl-sub small { margin-top: 0; }
 .pl-sub { align-items: center; row-gap: 4px; margin-top: 6px; }
-/* a real dropdown look: a box and a ▾, so it reads as something to pick */
-.pl-sub .pl-est { position: relative; display: inline-flex; align-items: center; flex: none; max-width: 100%; height: 28px; padding: 0 26px 0 10px; border: 1px solid var(--line-strong, color-mix(in oklab, var(--fg) 22%, transparent)); border-radius: 8px; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%23999' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 8px center/12px no-repeat; font-size: 12.5px; font-weight: 650; color: var(--fg); text-align: left; text-align-last: left; }
-.pl-sub .pl-est.none { font-weight: 600; color: var(--fg-2); }
-.pl-sub .pl-est:hover, .pl-sub .pl-est:focus-within { border-color: var(--fg-3); }
-.pl-sub .pl-est > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl-sub .pl-est select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+/* expected time: a quiet link until set; the choices open in a small box */
+.pl-estp, .pl-menuw { position: relative; display: inline-flex; }
+.pl-estb { padding: 2px 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--fg); cursor: pointer; }
+.pl-estb.none { font-weight: 600; color: var(--fg-2); text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); text-underline-offset: 3px; }
+.pl-estb:hover { color: var(--fg); }
+.pl-pop, .pl-menu { position: absolute; z-index: 40; display: flex; flex-direction: column; border-radius: 14px; background: var(--surface); box-shadow: 0 16px 40px rgb(0 0 0 / .35), inset 0 0 0 1px var(--line); cursor: default; }
+.pl-pop { top: calc(100% + 8px); left: -6px; width: 292px; padding: 14px; gap: 10px; }
+.pl-pop .pl-pop-t, .pl-menu .pl-pop-t { display: none; }
+.pl-pop-h { font-size: 13px; font-weight: 700; color: var(--fg-2); }
+.pl-pop-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pl-pop-g button { text-align: center; height: 36px; border: 0; border-radius: 9px; background: var(--surface-2); color: var(--fg); font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; }
+.pl-pop-g button:hover { background: color-mix(in oklab, var(--fg) 12%, var(--surface-2)); }
+.pl-pop-g button.on { background: var(--accent); color: var(--on-accent, #2a0716); font-weight: 800; }
+.pl-pop-x { align-self: flex-start; padding: 2px 0; border: 0; background: none; font: inherit; font-size: 12.5px; color: var(--fg-3); cursor: pointer; }
+.pl-more { flex: none; display: grid; place-items: center; width: 30px; height: 34px; margin-right: -6px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--fg-3); cursor: pointer; }
+.pl-more:hover, .pl-more[aria-expanded="true"] { color: var(--fg); background: color-mix(in oklab, var(--fg) 8%, transparent); }
+.pl-menu { top: calc(100% + 4px); right: -6px; width: 190px; padding: 6px; }
+.pl-menu > button { height: 40px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--fg); font: inherit; font-size: 14px; font-weight: 550; text-align: left; cursor: pointer; }
+.pl-menu > button:hover { background: var(--surface-2); }
+.pl-menu > button.danger { color: var(--danger, #e5484d); }
+.pl-txt .goal-input, .pl-txt .ac-field { margin: 0; }
+@media (max-width: 860px) {
+  /* phones: the tray scrolls sideways (and would clip a popup), so these come up as sheets */
+  .pl-pop, .pl-menu { position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 81; width: auto; padding: 18px 20px calc(18px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; box-shadow: 0 -12px 40px rgb(0 0 0 / .4); }
+  .pl-pop .pl-pop-t, .pl-menu .pl-pop-t { display: block; font-size: 17px; font-weight: 800; white-space: normal; }
+  .pl-menu .pl-pop-t { padding: 0 12px 6px; }
+  .pl-pop-g button { height: 46px; font-size: 15px; }
+  .pl-menu > button { height: 50px; font-size: 16px; }
+}
 .pl-place { padding: 16px; }
 .pl-place-h { margin-bottom: 12px; }
 .pl-slots { gap: 8px; }
