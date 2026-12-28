@@ -66,6 +66,28 @@ export function nextFreeSlot(events: readonly (Timed & { date: string })[], len:
   return null;
 }
 
+/**
+ * A few free times to offer for one thing (`n`, earliest first), each on a different day while there are days left,
+ * between `fromDate` at `fromMin` and `lastDate`. Later picks then fill the same days around the earlier ones.
+ */
+export function slotChoices(events: readonly (Timed & { date: string })[], len: number, fromDate: string, fromMin: number, lastDate: string, n = 3) {
+  const span = (from: string) => Math.max(0, Math.round((Date.parse(lastDate) - Date.parse(from)) / 864e5) + 1);
+  const out: { date: string; startMin: number; endMin: number }[] = [];
+  let d = fromDate, m = fromMin;
+  while (out.length < n && span(d) > 0) {
+    const s = nextFreeSlot(events, len, d, m, span(d));
+    if (!s) break;
+    out.push(s);
+    d = addDays(s.date, 1); m = 0;
+  }
+  while (out.length < n) {
+    const s = nextFreeSlot([...events, ...out.map((x) => ({ ...x, allDay: false }))], len, fromDate, fromMin, span(fromDate));
+    if (!s) break;
+    out.push(s);
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.startMin - b.startMin);
+}
+
 /** How long plan blocks really took, from the blocks told done or done late: their planned minutes and those plus the extra. */
 export type Pace = { n: number; planned: number; actual: number };
 /** Fewer told blocks than this and the pace says nothing yet. */

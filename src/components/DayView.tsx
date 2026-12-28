@@ -16,7 +16,7 @@ import { useWide } from "./useWide";
 import Icon from "./Icon";
 import TaskChip, { type TaskDrag } from "./TaskChip";
 import EventComposer from "./EventComposer";
-import TodayPlan from "./TodayPlan";
+import { TaskPlanLine, useTaskPlans, type TaskPlans } from "./TaskPlan";
 
 const NO_TASKS: TaskEntry[] = [];
 
@@ -71,8 +71,8 @@ function MiniMonth({ date, onPick }: { date: string; onPick: (d: string) => void
 }
 
 /** The day's to-dos as a list beside the grid; each can still be dragged onto a time slot. */
-function DayTasks({ date, tasks, onToggle, onAdd, drag }: {
-  date: string; tasks: TaskEntry[]; onToggle: (id: number, done: boolean) => void; onAdd: (date: string, text: string) => Promise<boolean>; drag?: TaskDrag;
+function DayTasks({ date, tasks, plans, onToggle, onAdd, drag }: {
+  date: string; tasks: TaskEntry[]; plans: TaskPlans; onToggle: (id: number, done: boolean) => void; onAdd: (date: string, text: string) => Promise<boolean>; drag?: TaskDrag;
 }) {
   const { t, fmt } = useI18n();
   const [adding, setAdding] = useState(false);
@@ -89,7 +89,16 @@ function DayTasks({ date, tasks, onToggle, onAdd, drag }: {
         )}
       </div>
       <div className="daytasks-list">
-        {tasks.map((tk) => <TaskChip key={tk.key} task={tk} badge onToggle={onToggle} drag={drag} />)}
+        {tasks.map((tk) => {
+          const p = tk.source === "own" ? plans.of(tk.text) : null;
+          if (!p) return <TaskChip key={tk.key} task={tk} badge onToggle={onToggle} drag={drag} />;
+          return (
+            <div key={tk.key} className={`dt-plan${p.live && !tk.done && plans.now !== null ? " plan-now" : ""}`}>
+              <TaskChip task={tk} badge onToggle={onToggle} drag={drag} />
+              <TaskPlanLine p={p} plans={plans} done={tk.done} todoId={tk.source === "own" ? tk.id : null} />
+            </div>
+          );
+        })}
       </div>
     </section>
   );
@@ -105,15 +114,21 @@ export default function DayView({ date, newKind, onPickDay, onCalendars }: { dat
   const weekly = useWeekly();
   const { byDate, toggle, add, addOnce } = useTasksRange(date, date);
   const own = useNativeEvents();
+  const plans = useTaskPlans(date);
+  // ticking a to-do (side list or the phone's chips) ticks its plan block too
+  const tick = (id: number, done: boolean) => {
+    toggle(id, done);
+    const tk = (byDate[date] ?? NO_TASKS).find((x) => x.source === "own" && x.id === id);
+    if (tk) plans.checked(tk.text, done);
+  };
   // the page title names the day, so only the phone's week strip sits above the grid
-  return <TimeGrid days={[date]} events={events} error={error} tasks={byDate} onToggleTask={toggle} onAddTask={add} onPlanDrawn={addOnce} weekly={weekly} badge
-    header={wide ? undefined : <>{onPickDay && <WeekStrip date={date} onPick={onPickDay} />}{date === todayStr() && <TodayPlan />}</>}
+  return <TimeGrid days={[date]} events={events} error={error} tasks={byDate} onToggleTask={tick} onAddTask={add} onPlanDrawn={addOnce} weekly={weekly} badge
+    header={wide || !onPickDay ? undefined : <WeekStrip date={date} onPick={onPickDay} />}
     taskRow={wide ? "none" : "chips"}
     aside={wide ? (drag) => (
       <>
-        {date === todayStr() && <TodayPlan />}
         {onPickDay && <MiniMonth date={date} onPick={onPickDay} />}
-        <DayTasks date={date} tasks={byDate[date] ?? NO_TASKS} onToggle={toggle} onAdd={add} drag={drag} />
+        <DayTasks date={date} tasks={byDate[date] ?? NO_TASKS} plans={plans} onToggle={tick} onAdd={add} drag={drag} />
         <GoogleSide onCalendars={onCalendars} />
       </>
     ) : undefined}
