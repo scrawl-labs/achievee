@@ -9,7 +9,7 @@ vi.mock("@/lib/db", () => ({
     range: vi.fn(async (user: string, scope: string, from: string, to: string) =>
       store.rows.filter((r) => r.user === user && r.scope === scope && r.period_start >= from && r.period_start <= to)),
     add: vi.fn(async (user: string, g: { scope: GoalRow["scope"]; period_start: string; text: string }) => {
-      const row = { ...g, id: store.next++, user, done: false, position: 0, one: false, minutes: 0 };
+      const row = { ...g, id: store.next++, user, done: false, position: 0, one: false, minutes: 0, kind: "do" as const };
       store.rows = [...store.rows, row];
       return row;
     }),
@@ -35,7 +35,7 @@ const json = (method: string, body: string, url = "http://x/api/goals") => new R
 const goal = { scope: "day", period_start: "2026-10-14", text: "run" };
 
 beforeEach(() => {
-  store.rows = [{ id: 100, user: "other", scope: "day", period_start: "2026-10-14", text: "secret", done: false, position: 0, one: false, minutes: 0 }];
+  store.rows = [{ id: 100, user: "other", scope: "day", period_start: "2026-10-14", text: "secret", done: false, position: 0, one: false, minutes: 0, kind: "do" }];
   store.next = 1;
   getUser.mockReset().mockResolvedValue({ id: "me", accessToken: "t" });
   vi.clearAllMocks();
