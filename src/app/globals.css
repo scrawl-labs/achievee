@@ -2925,7 +2925,7 @@ button.chipday { cursor: pointer; }
   .daytasks.fold { padding: 4px 16px 8px; }
   .daytasks.fold .tkc { font-size: 15px; padding: 11px 2px; }
 }
-.pl-tip { margin: 10px 0 0; padding: 10px 12px; border-left: 2px solid var(--accent); font-size: 13px; line-height: 1.55; color: var(--fg-2); }
+.pl-tip { white-space: pre-line; margin: 10px 0 0; padding: 10px 12px; border-left: 2px solid var(--accent); font-size: 13px; line-height: 1.55; color: var(--fg-2); }
 /* plan list: roomier rows, the total-hours pick under the title */
 @media (min-width: 861px) { .pl-item { padding: 14px 14px 14px 12px; gap: 12px; } }
 @media (max-width: 860px) {
