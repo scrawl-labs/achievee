@@ -5,8 +5,7 @@ import { todayStr } from "@/lib/clientTime";
 import type { GoalRow } from "@/lib/goals";
 import type { DayEvent } from "@/lib/types";
 import { groupWeekly, weekFill } from "@/lib/weekly";
-import { ESTIMATES, freeMinutes, isPlan, nextBlock, paceFactor, plannedMinutes, slotChoices, withRoom, DEFAULT_BLOCK, type Pace } from "@/lib/weekPlan";
-import { useApi } from "./useApi";
+import { ESTIMATES, freeMinutes, isPlan, nextBlock, plannedMinutes, slotChoices, DEFAULT_BLOCK } from "@/lib/weekPlan";
 import { useEvents } from "./useEvents";
 import { useGoals } from "./useGoals";
 import { useTasksRange } from "./useTasksRange";
@@ -37,10 +36,6 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
   const goals = useGoals("week", start);
   const before = useTasksRange(addDays(start, -7), addDays(start, -1));
   const week = useTasksRange(start, addDays(start, 6));
-  // how long things really took lately: goals and to-dos land with that much room
-  const { data: pace } = useApi<Pace>(`/api/native-events?pace&from=${addDays(todayStr(), -28)}`);
-  const room = paceFactor(pace);
-  const need = (minutes: number) => withRoom(minutes, room);
   const weekly = useWeekly();
   const { fmt } = useI18n();
 
@@ -78,7 +73,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
   }, [before.byDate]);
 
   const oneDone = one ? plannedMinutes(all, one.text) : 0;
-  const oneNeed = one ? need(one.minutes) : 0;
+  const oneNeed = one ? one.minutes : 0;
   const oneLine = !one ? null
     : one.minutes > 0 && oneDone >= oneNeed ? t("plan.oneAll", { d: dur(oneNeed) })
     : one.minutes > 0 ? t("plan.oneSome", { d: dur(oneNeed), p: dur(oneDone) })
@@ -90,6 +85,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
       <span>{t("plan.plannedL")} <b className="num">{dur(planned)}</b></span>
       <span title={t("plan.windowNote")}>{t("plan.freeL")} <b className="num">{dur(free)}</b></span>
       {oneLine && <span className="pl-sum-one">{oneLine}</span>}
+      {!wide && <p className="pl-tip">{t("plan.roomTip")}</p>}
     </div>
   );
 
@@ -115,7 +111,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
   const today = todayStr();
   const from = today > start ? today : start;
   const place = (key: string, title: string, len: number) => placing === key && (
-    <PlaceSlots title={title} len={len} room={room} slots={slotChoices(all, len, from, from === today ? nowMinutes(new Date()) : 0, addDays(start, 6))}
+    <PlaceSlots title={title} len={len} slots={slotChoices(all, len, from, from === today ? nowMinutes(new Date()) : 0, addDays(start, 6))}
       onCancel={() => setPlacing(null)}
       onPut={async (s, every) => {
         if (!(await own.create({ date: s.date, startMin: s.startMin, endMin: s.endMin, title, kind: "plan" }))) return false;
@@ -127,7 +123,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
   );
   const plus = (key: string, label: string) => (
     <button type="button" className="pl-plus" aria-expanded={placing === key} aria-label={t("plan.putAria", { t: label })} onClick={() => setPlacing(placing === key ? null : key)}>
-      <Icon name="plus" size={16} />
+      {t("plan.putBtn")}
     </button>
   );
   const putWeekly = async (g: (typeof groups)[number]) => {
@@ -138,8 +134,8 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
 
   const goalStatus = (g: GoalRow) => {
     const p = plannedMinutes(all, g.text);
-    const n = need(g.minutes);
-    return g.minutes > 0 ? (p >= n ? t("plan.allSet") : t(n > g.minutes ? "plan.leftRoom" : "plan.leftTime", { d: dur(n - p) })) : p > 0 ? t("plan.done", { d: dur(p) }) : "";
+    const n = g.minutes;
+    return g.minutes > 0 ? (p >= n ? t("plan.allSet") : t("plan.leftTime", { d: dur(n - p) })) : p > 0 ? t("plan.done", { d: dur(p) }) : "";
   };
   const item = (drag: TaskDrag | undefined, it: DragItem, body: React.ReactNode, cls = "") => (
     <div className={`pl-item${drag ? " draggable" : ""}${cls}`}
@@ -154,24 +150,30 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
     </div>
   );
   const goalItem = (drag: TaskDrag | undefined, g: GoalRow, isOne: boolean) => {
-    const status = goalStatus(g) || (isOne ? "" : t("plan.kGoal"));
-    const len = g.minutes > 0 ? nextBlock(need(g.minutes), plannedMinutes(all, g.text)) : need(DEFAULT_BLOCK);
-    const full = g.minutes > 0 && plannedMinutes(all, g.text) >= need(g.minutes);
+    const status = goalStatus(g);
+    const len = g.minutes > 0 ? nextBlock(g.minutes, plannedMinutes(all, g.text)) : DEFAULT_BLOCK;
+    const full = g.minutes > 0 && plannedMinutes(all, g.text) >= g.minutes;
     return (
       <div key={g.id}>
         {item(drag, { text: g.text, minutes: len }, (
           <>
-            <span className="pl-txt"><b>{g.text}</b>{status && <small>{status}</small>}</span>
-            {choosing && !isOne
-              ? <button type="button" className="pl-pick" onClick={() => { void goals.patch(g.id, { one: true }); setPicking(false); }}>{t("plan.pick")}</button>
-              : (
-                <select className={g.minutes > 0 ? "pl-est num" : "pl-est none"} aria-label={t("plan.estAria", { text: g.text })} value={g.minutes}
+            {/* the title gets the row's width; how long it takes in all sits on the line under it */}
+            <span className="pl-txt"><b>{g.text}</b>
+              <span className="pl-sub">
+                {/* the box shows the choice at the list's size; the select over it stays 16px on phones (no iOS zoom) */}
+                <span className={g.minutes > 0 ? "pl-est num" : "pl-est none"}>
+                <span aria-hidden="true">{g.minutes > 0 ? t("plan.estTotal", { d: dur(g.minutes) }) : t("plan.est")}</span>
+                <select aria-label={t("plan.estAria", { text: g.text })} value={g.minutes}
                   onChange={(e) => void goals.patch(g.id, { minutes: Number(e.target.value) })}>
                   <option value={0}>{t("plan.est")}</option>
-                  {ESTIMATES.map((m) => <option key={m} value={m}>{dur(m)}</option>)}
-                  {g.minutes > 0 && !ESTIMATES.includes(g.minutes as (typeof ESTIMATES)[number]) && <option value={g.minutes}>{dur(g.minutes)}</option>}
+                  {ESTIMATES.map((m) => <option key={m} value={m}>{t("plan.estTotal", { d: dur(m) })}</option>)}
+                  {g.minutes > 0 && !ESTIMATES.includes(g.minutes as (typeof ESTIMATES)[number]) && <option value={g.minutes}>{t("plan.estTotal", { d: dur(g.minutes) })}</option>}
                 </select>
-              )}
+                </span>
+                {status && <small>{status}</small>}
+              </span>
+            </span>
+            {choosing && !isOne && <button type="button" className="pl-pick" onClick={() => { void goals.patch(g.id, { one: true }); setPicking(false); }}>{t("plan.pick")}</button>}
             {!(choosing && !isOne) && !full && plus(`g${g.id}`, g.text)}
           </>
         ), `${isOne ? " one" : ""}${full ? " set" : ""}`)}
@@ -182,7 +184,8 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
 
   const tray = (drag: TaskDrag | undefined) => (
     <section className="pl-tray" aria-label={t("plan.tray")}>
-      <div className="pl-tray-h"><h3>{t("plan.tray")}</h3><p>{room === null ? t("plan.traySub") : room > 1 ? t("plan.paceOver", { r: room }) : t("plan.paceOk")}</p></div>
+      <div className="pl-tray-h"><h3>{t("plan.tray")}</h3></div>
+      {wide && <p className="pl-tip">{t("plan.roomTip")}</p>}
 
       {one && (
         <div className="pl-g">
@@ -206,19 +209,19 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
               <span className="pl-txt"><b>{g.title}</b><small className="num">{t("plan.kWeekly", { d: `${g.dows.map((d) => fmt.weekdayShort(d)).join(", ")} ${hhmm(g.startMin)}` })}</small></span>
               <button type="button" className="pl-x" aria-label={t("plan.weeklyStop", { t: g.title })} onClick={() => void weekly.remove(g.rows.map((r) => r.id))}><Icon name="close" size={14} /></button>
               {set ? <span className="pl-in">{t("plan.isIn")}</span>
-                : <button type="button" className="pl-plus" aria-label={t("plan.putAria", { t: g.title })} onClick={() => void putWeekly(g)}><Icon name="plus" size={16} /></button>}
+                : <button type="button" className="pl-plus" aria-label={t("plan.putAria", { t: g.title })} onClick={() => void putWeekly(g)}>{t("plan.put")}</button>}
             </>
           ), set ? " set" : "")}</div>;
         })}
         {leftover.map((x) => {
           const p = plannedMinutes(all, x.text);
           const key = `l${x.key}`;
-          return <div key={x.key}>{item(drag, { text: x.text, minutes: need(DEFAULT_BLOCK) }, (
+          return <div key={x.key}>{item(drag, { text: x.text, minutes: DEFAULT_BLOCK }, (
             <>
               <span className="pl-txt"><b>{x.text}</b><small>{p > 0 ? t("plan.done", { d: dur(p) }) : t("plan.kLeft")}</small></span>
               {p > 0 ? <span className="pl-in">{t("plan.isIn")}</span> : plus(key, x.text)}
             </>
-          ), p > 0 ? " set" : "")}{place(key, x.text, need(DEFAULT_BLOCK))}</div>;
+          ), p > 0 ? " set" : "")}{place(key, x.text, DEFAULT_BLOCK)}</div>;
         })}
         {fillNote && <p className="pl-note" role="status">{fillNote}</p>}
         {goals.settled && weekly.ready && open.length === 0 && groups.length === 0 && leftover.length === 0 && draft === null && <p className="pl-empty">{t("plan.empty")}</p>}
@@ -251,8 +254,8 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
 }
 
 /** The free times offered for one thing, a "every week" switch, and putting it in. */
-function PlaceSlots({ title, len, room, slots, onPut, onCancel }: {
-  title: string; len: number; room: number | null; slots: { date: string; startMin: number; endMin: number }[];
+function PlaceSlots({ title, len, slots, onPut, onCancel }: {
+  title: string; len: number; slots: { date: string; startMin: number; endMin: number }[];
   onPut: (s: { date: string; startMin: number; endMin: number }, every: boolean) => Promise<boolean>; onCancel: () => void;
 }) {
   const { t, fmt } = useI18n();
@@ -266,7 +269,7 @@ function PlaceSlots({ title, len, room, slots, onPut, onCancel }: {
     <div className="pl-scrim" aria-hidden="true" onClick={onCancel} />
     <div className="pl-place" role="group" aria-label={t("plan.putAria", { t: title })}>
       <b className="pl-place-t">{title}</b>
-      <p className="pl-place-h">{room !== null && room > 1 ? t("plan.slotRoom", { d: dur(len) }) : t("plan.slotLen", { d: dur(len) })}</p>
+      <p className="pl-place-h">{t("plan.slotLen", { d: dur(len) })}</p>
       {slots.length === 0 ? <p className="pl-empty">{t("plan.noSlot")}</p> : (
         <div className="pl-slots" role="radiogroup">
           {slots.map((x, i) => (

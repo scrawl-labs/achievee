@@ -243,7 +243,6 @@ import type { BodyRow, BodyValues } from "./body";
 import type { IntakeRow, IntakeKind } from "./intake";
 import { TODO_HARD_LIMIT, type TodoCountRow, type TodoCreate, type TodoPatch, type TodoRow } from "./todos";
 import { isOutcome, NATIVE_EVENT_HARD_LIMIT, type EventKind, type NativeEventCreate, type NativeEventPatch, type NativeEventRow } from "./nativeEvents";
-import type { Pace } from "./weekPlan";
 import { WEEKLY_MAX, type WeeklyCreate, type WeeklyRow } from "./weekly";
 import { GOAL_HARD_LIMIT, type GoalCreate, type GoalPatch, type GoalRow, type GoalScope } from "./goals";
 export type SavingRow = { id: number; date: string; kind: "saving" | "invest"; memo: string; amount: number; goals: number[] };
@@ -667,15 +666,6 @@ export const weeklyPlans = {
 };
 
 export const nativeEvents = {
-  /** Plan blocks from `from` on that were told done or done late: how many, their planned minutes, and those plus the extra. */
-  async pace(user: string, from: string): Promise<Pace> {
-    const s = await sql();
-    const rows = (await s`SELECT COUNT(*)::int AS n, COALESCE(SUM(end_min - start_min), 0)::int AS planned,
-        COALESCE(SUM(end_min - start_min + CASE WHEN outcome = 'over' THEN extra_min ELSE 0 END), 0)::int AS actual
-      FROM native_event WHERE "user"=${user} AND kind = 'plan' AND NOT all_day AND outcome IN ('done', 'over') AND date >= ${from}`) as Pace[];
-    const r = rows[0];
-    return { n: Number(r?.n ?? 0), planned: Number(r?.planned ?? 0), actual: Number(r?.actual ?? 0) };
-  },
   /** Events touching [from, to): `to` exclusive, like /api/events. A several-day event counts from any of its days. */
   async range(user: string, from: string, to: string): Promise<NativeEventRow[]> {
     const s = await sql();

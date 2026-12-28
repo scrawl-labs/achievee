@@ -70,15 +70,21 @@ function MiniMonth({ date, onPick }: { date: string; onPick: (d: string) => void
   );
 }
 
-/** The day's to-dos as a list beside the grid; each can still be dragged onto a time slot. */
-function DayTasks({ date, tasks, plans, onToggle, onAdd, drag }: {
-  date: string; tasks: TaskEntry[]; plans: TaskPlans; onToggle: (id: number, done: boolean) => void; onAdd: (date: string, text: string) => Promise<boolean>; drag?: TaskDrag;
+/**
+ * The day's to-dos as a list (beside the grid, or above it on phones); each can still be dragged onto a time slot.
+ * `fold` (phones) tucks the finished ones behind one line so the grid stays in view.
+ */
+function DayTasks({ date, tasks, plans, onToggle, onAdd, drag, fold = false }: {
+  date: string; tasks: TaskEntry[]; plans: TaskPlans; onToggle: (id: number, done: boolean) => void; onAdd: (date: string, text: string) => Promise<boolean>; drag?: TaskDrag; fold?: boolean;
 }) {
   const { t, fmt } = useI18n();
   const [adding, setAdding] = useState(false);
+  const [showDone, setShowDone] = useState(false);
   const done = tasks.filter((x) => x.done).length;
+  const hide = (tk: TaskEntry) => fold && !showDone && tk.done;
+  const hidden = tasks.filter(hide).length;
   return (
-    <section className="daytasks">
+    <section className={`daytasks${fold ? " fold" : ""}`}>
       <div className="mini-head daytasks-add">
         <b>{t("td.ph")}{tasks.length > 0 && <small className="num">{done}/{tasks.length}</small>}</b>
         <button type="button" className="tk-add" aria-expanded={adding} aria-label={t("td.add")} onClick={() => setAdding(!adding)}><Icon name="plus" size={14} /><span>{t("common.add")}</span></button>
@@ -90,6 +96,7 @@ function DayTasks({ date, tasks, plans, onToggle, onAdd, drag }: {
       </div>
       <div className="daytasks-list">
         {tasks.map((tk) => {
+          if (hide(tk)) return null;
           const p = tk.source === "own" ? plans.of(tk.text) : null;
           if (!p) return <TaskChip key={tk.key} task={tk} badge onToggle={onToggle} drag={drag} />;
           return (
@@ -99,13 +106,16 @@ function DayTasks({ date, tasks, plans, onToggle, onAdd, drag }: {
             </div>
           );
         })}
+        {fold && (hidden > 0 || showDone) && done > 0 && (
+          <button type="button" className="dt-more" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>{showDone ? t("td.hideDone") : t("td.showDone", { n: hidden })}</button>
+        )}
       </div>
     </section>
   );
 }
 
 /**
- * One day (the page title names it). Phones: the week strip, the to-dos as one row of chips, then the grid.
+ * One day (the page title names it). Phones: the week strip, the to-do list (finished ones folded), then the grid.
  * Wide screens: the grid, and a side panel with a small month and the to-do list.
  */
 export default function DayView({ date, newKind, onPickDay, onCalendars }: { date: string; newKind?: EventKind; onPickDay?: (d: string) => void; onCalendars?: () => void }) {
@@ -123,8 +133,13 @@ export default function DayView({ date, newKind, onPickDay, onCalendars }: { dat
   };
   // the page title names the day, so only the phone's week strip sits above the grid
   return <TimeGrid days={[date]} events={events} error={error} tasks={byDate} onToggleTask={tick} onAddTask={add} onPlanDrawn={addOnce} weekly={weekly} badge
-    header={wide || !onPickDay ? undefined : <WeekStrip date={date} onPick={onPickDay} />}
-    taskRow={wide ? "none" : "chips"}
+    header={wide ? undefined : (drag) => (
+      <>
+        {onPickDay && <WeekStrip date={date} onPick={onPickDay} />}
+        <DayTasks date={date} tasks={byDate[date] ?? NO_TASKS} plans={plans} onToggle={tick} onAdd={add} drag={drag} fold />
+      </>
+    )}
+    taskRow="none"
     aside={wide ? (drag) => (
       <>
         {onPickDay && <MiniMonth date={date} onPick={onPickDay} />}

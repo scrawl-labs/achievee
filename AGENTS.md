@@ -17,3 +17,9 @@ Deploy only when the owner asks. Every deploy goes through a pull request, so ea
 3. Wait for the Vercel status on the merged commit to report success, then bring the work branch up to date with `main`.
 
 Never push straight to `main`, and never force-push.
+
+## Commit messages and pull request titles
+
+Write commit messages and pull request titles in English, starting with a conventional prefix:
+`feat:` (something new), `fix:` (a bug fix), `chore:` (upkeep), and likewise `refactor:`, `docs:`, `test:`, `style:` when they fit.
+For example: `feat: tap "+" to put a thing into the week`.
