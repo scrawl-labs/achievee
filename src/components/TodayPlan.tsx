@@ -60,8 +60,9 @@ export default function TodayPlan() {
           const told2 = st.outcome === "done" ? t("tp.done") : st.outcome === "over" ? t("tp.overBy", { d: dur(st.extraMin ?? 0) }) : st.outcome === "missed" ? t("tp.missed") : null;
           return (
             <li key={e.id} className={`tp-row${live ? " now" : ""}${st.outcome === "done" || st.outcome === "over" ? " done" : ""}${st.outcome === "missed" ? " missed" : ""}`}>
-              <span className="tp-t num">{live ? t("tp.now") : hhmm(e.startMin)}</span>
+              <span className="tp-t num">{hhmm(e.startMin)}</span>
               <div className="tp-body">
+                {live && <span className="tp-now">{t("tp.now")}</span>}
                 <b>{e.title || t("common.untitled")}</b>
                 <small>
                   {live ? `${hhmm(e.startMin)} – ${hhmm(e.endMin)}` : due && asking?.id !== e.id ? t("tp.past") : `${hhmm(e.startMin)} – ${hhmm(e.endMin)}`}
