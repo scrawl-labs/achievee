@@ -11,16 +11,15 @@ import { useNativeEvents } from "./useNativeEvents";
 import { hhmm, nowMinutes } from "./TimeGrid";
 import { useI18n } from "./I18n";
 import { useDur } from "./useDur";
-import Icon from "./Icon";
 
 const EXTRAS = [15, 30, 60, 120];
 
 /**
- * Today's plan blocks on Home, in time order: the one going on now (with the time left), the next ones, and those whose
- * time is up, which ask once how it went (done / took longer, and how much / didn't get to it). Nothing shows on a day
- * with no plan blocks. What is told here is what later teaches how long things really take.
+ * Beside today's schedule: the plan block going on now (with the time left) and those whose time is up, which ask once
+ * how it went (done / took longer, and how much / didn't get to it). The grid already shows every block, so the rest stay
+ * out; nothing shows when there is nothing to say. What is told here is what later teaches how long things really take.
  */
-export default function TodayPlan({ onOpen }: { onOpen: (date: string) => void }) {
+export default function TodayPlan() {
   const { t } = useI18n();
   const dur = useDur();
   const today = todayStr();
@@ -32,9 +31,10 @@ export default function TodayPlan({ onOpen }: { onOpen: (date: string) => void }
   const [asking, setAsking] = useState<{ id: string; over: boolean } | null>(null);
   const [told, setTold] = useState<Record<string, { outcome?: Outcome; extraMin?: number }>>({}); // shown at once, before the refetch lands
 
-  const blocks = useMemo(() => (events ?? []).filter((e) => e.date === today && isPlan(e)).sort((a, b) => a.startMin - b.startMin), [events, today]);
+  const all = useMemo(() => (events ?? []).filter((e) => e.date === today && isPlan(e)).sort((a, b) => a.startMin - b.startMin), [events, today]);
+  // going on now, waiting for an answer, or answered just now here (so the answer stays in view)
+  const blocks = all.filter((e) => e.id in told || asking?.id === e.id || (!e.outcome && e.startMin <= now));
   if (blocks.length === 0) return null;
-  const total = blocks.reduce((n, e) => n + e.endMin - e.startMin, 0);
 
   const tell = async (e: DayEvent, outcome: Outcome | "", extraMin?: number) => {
     const id = nativeIdOf(e);
@@ -47,8 +47,7 @@ export default function TodayPlan({ onOpen }: { onOpen: (date: string) => void }
   return (
     <section className="tp" aria-labelledby="tp-title">
       <div className="tp-head">
-        <h4 id="tp-title">{t("tp.title")}<small className="num">{t("tp.sum", { n: blocks.length, d: dur(total) })}</small></h4>
-        <button type="button" className="tp-open" onClick={() => onOpen(today)}>{t("tp.open")}<Icon name="right" size={12} /></button>
+        <h4 id="tp-title">{t("tp.title")}</h4>
       </div>
       <ul>
         {blocks.map((e) => {
@@ -65,7 +64,7 @@ export default function TodayPlan({ onOpen }: { onOpen: (date: string) => void }
               <div className="tp-body">
                 <b>{e.title || t("common.untitled")}</b>
                 <small>
-                  {live ? `${hhmm(e.startMin)} – ${hhmm(e.endMin)}` : dur(len)}
+                  {live ? `${hhmm(e.startMin)} – ${hhmm(e.endMin)}` : due && asking?.id !== e.id ? t("tp.past") : `${hhmm(e.startMin)} – ${hhmm(e.endMin)}`}
                   {isOne && <>, <em>{t("tp.oneTag")}</em></>}
                 </small>
                 {live && (
@@ -79,7 +78,6 @@ export default function TodayPlan({ onOpen }: { onOpen: (date: string) => void }
                 )}
                 {ask && (
                   <div className="tp-ask">
-                    {due && <p className="tp-due">{t("tp.past")}</p>}
                     <p>{ask.over ? t("tp.howMuch") : t("tp.ask")}</p>
                     <div className="tp-opts">
                       {ask.over

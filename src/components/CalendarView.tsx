@@ -16,7 +16,6 @@ import type { WorkoutRow } from "@/lib/workout";
 import { type IntakeRow, dayTotal, liters } from "@/lib/intake";
 import type { Key } from "@/lib/i18n";
 import Upcoming from "./Upcoming";
-import TodayPlan from "./TodayPlan";
 import { LetterCard } from "./LetterEntry";
 import type { GMode } from "./ScheduleView";
 
@@ -88,7 +87,6 @@ export default function CalendarView({ ym, month, stats, sel, setSel, onDiary, o
 
       {/* the chosen day's side: what is coming, the day's to-dos, this week's goals, then the day's log in a small card */}
       <aside className="hm-side">
-        <TodayPlan onOpen={(d) => onSchedule(d, "DAY")} />
         <Upcoming onOpen={onSchedule} />
         <div className="hm-sec">
           <TodoList key={`todo${sel}`} date={sel} google={day?.tasks ?? []} label={isToday ? t("todo.today") : t("home.todosOf", { d: fmt.monthDay(sel) })} />
