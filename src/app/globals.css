@@ -2749,7 +2749,7 @@ button.chipday { cursor: pointer; }
 .sched-plan { flex: none; height: 36px; padding: 0 var(--s3); border: 0; border-radius: 10px; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--accent); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .sched-plan[aria-pressed="true"] { background: color-mix(in oklab, var(--accent) 14%, transparent); }
 .sched-plan:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.tl-main.aside-first > .tl-aside { order: -1; width: 340px; padding: var(--s2) var(--s6) var(--s6); gap: 0; }
+.tl-main.aside-first > .tl-aside { order: -1; width: 400px; padding: var(--s2) var(--s6) var(--s6); gap: 0; }
 .pl-sum { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 24px; row-gap: 4px; padding: var(--s2) var(--s6) var(--s4); }
 .pl-sum h2 { font-size: 20px; font-weight: 800; letter-spacing: -.02em; margin: 0 4px 0 0; }
 .pl-sum span { font-size: 14px; color: var(--fg-2); }
@@ -2889,7 +2889,7 @@ button.chipday { cursor: pointer; }
 .dt-plan.plan-now { border-radius: 10px; background: color-mix(in oklab, var(--accent) 14%, var(--surface)); }
 
 /* ---- plan view: tap "+" to put a thing in at an offered free time */
-.pl-plus { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin-right: -4px; padding: 0; border: 0; border-radius: 9px; background: var(--surface-3, color-mix(in oklab, var(--fg) 10%, var(--surface-2))); color: var(--fg); cursor: pointer; }
+.pl-plus { flex: none; display: grid; place-items: center; height: 32px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; border: 0; border-radius: 9px; background: var(--surface-3, color-mix(in oklab, var(--fg) 10%, var(--surface-2))); color: var(--fg); cursor: pointer; }
 .pl-plus[aria-expanded="true"] { background: var(--fg); color: var(--bg); }
 .pl-item.one .pl-plus { background: var(--accent); color: var(--on-accent, #2a0716); }
 .pl-in { flex: none; font-size: 12.5px; font-weight: 600; color: var(--fg-3); }
@@ -2925,3 +2925,32 @@ button.chipday { cursor: pointer; }
   .daytasks.fold { padding: 4px 16px 8px; }
   .daytasks.fold .tkc { font-size: 15px; padding: 11px 2px; }
 }
+.pl-tip { margin: 10px 0 0; padding: 10px 12px; border-left: 2px solid var(--accent); font-size: 13px; line-height: 1.55; color: var(--fg-2); }
+/* plan list: roomier rows, the total-hours pick under the title */
+@media (min-width: 861px) { .pl-item { padding: 14px 14px 14px 12px; gap: 12px; } }
+@media (max-width: 860px) {
+  .pl-sum .pl-tip { flex-basis: 100%; margin: 6px 0 0; padding: 2px 0 2px 10px; font-size: 12.5px; }
+  .pl-g > div > .pl-item:has(.pl-sub) { width: 76vw; max-width: none; }
+  .pl-sub { margin-top: 4px; }
+  .pl-sub .pl-est { max-width: 100%; }
+  .pl-sub .pl-est { height: 26px; font-size: 12px !important; }
+  .pl-sub small { white-space: nowrap; }
+  .pl-plus { height: 30px; padding: 0 10px; font-size: 12.5px; }
+}
+.pl-sub { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; margin-top: 3px; }
+.pl-sub small { margin-top: 0; }
+.pl-sub { align-items: center; row-gap: 4px; margin-top: 6px; }
+/* a real dropdown look: a box and a ▾, so it reads as something to pick */
+.pl-sub .pl-est { position: relative; display: inline-flex; align-items: center; flex: none; max-width: 100%; height: 28px; padding: 0 26px 0 10px; border: 1px solid var(--line-strong, color-mix(in oklab, var(--fg) 22%, transparent)); border-radius: 8px; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%23999' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 8px center/12px no-repeat; font-size: 12.5px; font-weight: 650; color: var(--fg); text-align: left; text-align-last: left; }
+.pl-sub .pl-est.none { font-weight: 600; color: var(--fg-2); }
+.pl-sub .pl-est:hover, .pl-sub .pl-est:focus-within { border-color: var(--fg-3); }
+.pl-sub .pl-est > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-sub .pl-est select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pl-place { padding: 16px; }
+.pl-place-h { margin-bottom: 12px; }
+.pl-slots { gap: 8px; }
+.pl-slots button { min-height: 48px; padding: 0 14px; gap: 12px; }
+.pl-slots button span { white-space: nowrap; }
+.pl-slots small { white-space: nowrap; }
+.pl-every { margin-top: 14px; }
+.pl-place-b { margin-top: 16px; }

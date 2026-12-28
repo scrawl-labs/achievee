@@ -88,20 +88,3 @@ export function slotChoices(events: readonly (Timed & { date: string })[], len: 
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.startMin - b.startMin);
 }
 
-/** How long plan blocks really took, from the blocks told done or done late: their planned minutes and those plus the extra. */
-export type Pace = { n: number; planned: number; actual: number };
-/** Fewer told blocks than this and the pace says nothing yet. */
-export const PACE_MIN = 3;
-
-/**
- * The room to add when planning: actual / planned, rounded to a tenth, between 1 and 2. Null until there are PACE_MIN
- * blocks to go by; 1 when things take about as long as planned (under 1.1).
- */
-export function paceFactor(p: Pace | null | undefined): number | null {
-  if (!p || p.n < PACE_MIN || p.planned <= 0) return null;
-  const r = p.actual / p.planned;
-  return r < 1.1 ? 1 : Math.min(2, Math.round(r * 10) / 10);
-}
-
-/** `minutes` with the room added, rounded up to the quarter hour. */
-export const withRoom = (minutes: number, factor: number | null) => (factor && factor > 1 ? Math.ceil((minutes * factor) / 15) * 15 : minutes);

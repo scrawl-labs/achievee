@@ -13,14 +13,13 @@ import { hhmm, nowMinutes } from "./TimeGrid";
 import { useI18n } from "./I18n";
 import { useDur } from "./useDur";
 
-const EXTRAS = [30, 60, 120];
 type Slot = { date: string; startMin: number; endMin: number };
 
 /**
  * A to-do with a time is a plan: a plan block on its day with the same title (drawn on the grid, dropped from the
  * to-do, or put in from next week's plan). This links the two for a day's to-do list: the block's time under the to-do,
  * the one going on now, and one whose time went by unticked, which can be tried again at the next free time or let go
- * for this week. Ticking the to-do tells the block it was done (and asks once whether it took longer).
+ * for this week. Ticking the to-do tells the block it was done.
  */
 export function useTaskPlans(date: string) {
   const today = todayStr();
@@ -32,7 +31,6 @@ export function useTaskPlans(date: string) {
   const [now, setNow] = useState(() => nowMinutes(new Date()));
   useEffect(() => { const id = setInterval(() => setNow(nowMinutes(new Date())), 30_000); return () => clearInterval(id); }, []);
   const [told, setTold] = useState<Record<string, Outcome | "">>({}); // shown at once, before the refetch lands
-  const [asking, setAsking] = useState<string | null>(null);           // block just ticked: did it take longer?
   const [open, setOpen] = useState<string | null>(null);               // block whose "try again" is open
 
   const blocks = useMemo(() => (events ?? []).filter((e) => e.date === date && isPlan(e)).sort((a, b) => a.startMin - b.startMin), [events, date]);
@@ -59,7 +57,7 @@ export function useTaskPlans(date: string) {
         live: !st && e.startMin <= end && end < e.endMin,
         past: end >= e.endMin,
         one: !!one && sameTitle(one.text, e.title),
-        asking: asking === e.id, open: open === e.id,
+        open: open === e.id,
         // the next free time from now, kept clear of every other block (done once it is asked for)
         next: (): Slot | null => (recent ? nextFreeSlot((events ?? []).filter((x) => x.id !== e.id), e.endMin - e.startMin, today, now) : null),
       };
@@ -70,9 +68,7 @@ export function useTaskPlans(date: string) {
       if (!e) return;
       setOpen(null);
       void tell(e, done ? "done" : "");
-      setAsking(done ? e.id : null);
     },
-    tookLonger: (e: DayEvent, m: number | null) => { setAsking(null); if (m) void tell(e, "over", m); },
     toggleRetry: (e: DayEvent) => setOpen((o) => (o === e.id ? null : e.id)),
     skip: (e: DayEvent) => { setOpen(null); void tell(e, "skipped"); },
     /** Moves the block (and its to-do, to the new day) to `at`. It gets asked about again after its new time. */
@@ -126,15 +122,6 @@ export function TaskPlanLine({ p, plans, done, todoId }: { p: TaskPlan; plans: T
           <div className="tp-opts">
             {next && <button type="button" className="go" onClick={() => void plans.retry(e, next, todoId)}>{t("tp.retry")}</button>}
             <button type="button" onClick={() => plans.skip(e)}>{t("tp.skip")}</button>
-          </div>
-        </div>
-      )}
-      {p.asking && done && (
-        <div className="tp-ask">
-          <p>{t("tp.fit", { d: dur(len) })}</p>
-          <div className="tp-opts">
-            <button type="button" onClick={() => plans.tookLonger(e, null)}>{t("tp.fitYes")}</button>
-            {EXTRAS.map((m) => <button key={m} type="button" onClick={() => plans.tookLonger(e, m)}>+{dur(m)}</button>)}
           </div>
         </div>
       )}

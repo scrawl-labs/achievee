@@ -72,7 +72,7 @@ function MiniMonth({ date, onPick }: { date: string; onPick: (d: string) => void
 
 /**
  * The day's to-dos as a list (beside the grid, or above it on phones); each can still be dragged onto a time slot.
- * `fold` (phones) tucks the finished ones behind one line so the grid stays in view; one just ticked stays while it asks.
+ * `fold` (phones) tucks the finished ones behind one line so the grid stays in view.
  */
 function DayTasks({ date, tasks, plans, onToggle, onAdd, drag, fold = false }: {
   date: string; tasks: TaskEntry[]; plans: TaskPlans; onToggle: (id: number, done: boolean) => void; onAdd: (date: string, text: string) => Promise<boolean>; drag?: TaskDrag; fold?: boolean;
@@ -81,7 +81,7 @@ function DayTasks({ date, tasks, plans, onToggle, onAdd, drag, fold = false }: {
   const [adding, setAdding] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const done = tasks.filter((x) => x.done).length;
-  const hide = (tk: TaskEntry) => fold && !showDone && tk.done && !(tk.source === "own" && plans.of(tk.text)?.asking);
+  const hide = (tk: TaskEntry) => fold && !showDone && tk.done;
   const hidden = tasks.filter(hide).length;
   return (
     <section className={`daytasks${fold ? " fold" : ""}`}>
