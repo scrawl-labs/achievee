@@ -34,6 +34,16 @@ describe("goals db layer", () => {
   it("add returns null when the limit blocks the insert", async () => {
     expect(await goals.add("me", { scope: "day", period_start: "2026-10-14", text: "x" })).toBeNull();
   });
+  it("a new one thing clears the week's old one, for this user only", async () => {
+    await goals.update("me", { id: 5, one: true });
+    const clear = calls[calls.length - 2];
+    expect(clear.text).toMatch(/SET one=false WHERE "user"=\? AND one AND id<>\?/);
+    expect(clear.params).toEqual(["me", 5, 5, "me"]);
+    expect(last().params).toEqual(expect.arrayContaining([true, 5, "me"]));
+    calls.length = 0;
+    await goals.update("me", { id: 5, minutes: 120 });
+    expect(calls).toHaveLength(1); // no clearing when the one thing is not being set
+  });
   it("update and remove always filter by id AND user", async () => {
     await goals.update("me", { id: 5, done: true });
     expect(last().text).toMatch(/WHERE id=\? AND "user"=\?/);

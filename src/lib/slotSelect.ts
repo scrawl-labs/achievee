@@ -24,6 +24,13 @@ export function selectionRange(a: number, b: number): { start: number; end: numb
 /** Where a task dropped at `offsetY` px from the top of a day column lands: a default one-hour event starting in that 15-minute cell. */
 export const slotAtPoint = (offsetY: number, hourPx: number) => { const c = cellOfY(offsetY, hourPx); return selectionRange(c, c); };
 
+/** Like slotAtPoint, for something that should last `minutes` (snapped to 15, at least one slot), kept inside the day. */
+export function slotOfLength(offsetY: number, hourPx: number, minutes: number): { start: number; end: number } {
+  const len = Math.min(DAY_MIN, Math.max(SLOT, Math.round(minutes / SLOT) * SLOT));
+  const end = Math.min(DAY_MIN, cellOfY(offsetY, hourPx) + len);
+  return { start: end - len, end };
+}
+
 const snap = (minutes: number) => Math.round(minutes / SLOT) * SLOT;
 
 /** An event dragged vertically by `deltaMin`: same length, start snapped to 15 minutes, kept inside the day. */

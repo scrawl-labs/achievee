@@ -6,16 +6,18 @@ import DayView from "./DayView";
 import WeekView from "./WeekView";
 import MonthEventView from "./MonthEventView";
 import AgendaView from "./AgendaView";
+import PlanView from "./PlanView";
 import type { Key } from "@/lib/i18n";
 import { useI18n } from "./I18n";
 import { useWide } from "./useWide";
 import { startGoogleConnect, useGoogleStatus } from "./useGoogleStatus";
 
 export const GMODES: readonly (readonly [string, Key])[] = [["DAY", "g.day"], ["WEEK", "g.week"], ["MONTH", "g.month"], ["AGENDA", "g.agenda"]];
-export type GMode = "DAY" | "WEEK" | "MONTH" | "AGENDA";
+/** PLAN: planning a week (opened by "plan next week", not one of the view tabs). */
+export type GMode = "DAY" | "WEEK" | "MONTH" | "AGENDA" | "PLAN";
 
 /** The schedule toolbar, drawn in the page header: day / week / month / list on the left, the Google actions on the right (just the logo on phones). */
-export function ScheduleBar({ mode, setMode, onCalendars }: { mode: GMode; setMode: (m: GMode) => void; onCalendars?: () => void }) {
+export function ScheduleBar({ mode, setMode, onCalendars, onPlan }: { mode: GMode; setMode: (m: GMode) => void; onCalendars?: () => void; onPlan?: () => void }) {
   const { t } = useI18n();
   const { status } = useGoogleStatus();
   const wide = useWide();
@@ -23,6 +25,7 @@ export function ScheduleBar({ mode, setMode, onCalendars }: { mode: GMode; setMo
   return (
     <div className="sched-bar">
       <Tabs variant="segment" label={t("nav.google")} value={mode} onChange={setMode} items={GMODES.map(([k, label]) => ({ value: k as GMode, label: t(label) }))} />
+      {onPlan && <button type="button" className="sched-plan" aria-pressed={mode === "PLAN"} onClick={onPlan}><span className="sched-plan-l">{t("plan.open")}</span><span className="sched-plan-s">{t("plan.openShort")}</span></button>}
       {!inSide && <div className="sched-actions">
         {status === "connected" && onCalendars && <Button variant="ghost" size="sm" onClick={onCalendars}>{t("g.pickCals")}</Button>}
         <ButtonLink variant="ghost" size="sm" className="gcal" href="https://calendar.google.com/calendar/u/0/r" target="_blank" rel="noreferrer" aria-label={t("g.open")} title={t("g.open")}>
@@ -49,6 +52,7 @@ export default function ScheduleView({ sel, setSel, mode, setMode, newKind, onCa
       {mode === "WEEK" && <WeekView date={sel} onPickDay={pick} newKind={newKind} />}
       {mode === "MONTH" && <MonthEventView date={sel} onPickDay={pick} />}
       {mode === "AGENDA" && <AgendaView date={sel} onPickDay={pick} />}
+      {mode === "PLAN" && <PlanView date={sel} onPickDay={pick} />}
     </>
   );
 }

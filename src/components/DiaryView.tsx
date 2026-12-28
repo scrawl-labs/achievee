@@ -20,7 +20,7 @@ import { todayStr } from "@/lib/clientTime";
 type Row = { date: string; mood: string | null; body: string; emotions?: string[] };
 const moodOf = (v: string | null) => (Number(v) > 0 ? Number(v) : null);
 
-type Props = { ym: string; sel: string; setSel: (d: string) => void };
+type Props = { ym: string; sel: string; setSel: (d: string) => void; onPlan?: () => void };
 
 /** Recent entries listed beside the editor on wide screens. */
 const RECENT = 4;
@@ -195,7 +195,7 @@ export default function DiaryView(props: Props) {
           <Button variant="primary" onClick={() => { props.setSel(today); setMode("week"); }}>{t("wk.write")}</Button>
         </div>
       )}
-      {mode === "day" ? <DayDiary {...props} onAll={() => setMode("stats")} /> : mode === "week" ? <WeeklyReview sel={props.sel} setSel={props.setSel} /> : mode === "stats" ? <EmotionStats ym={props.ym} onDict={() => setMode("dict")} /> : <EmotionDictionary onWrite={writeWith} />}
+      {mode === "day" ? <DayDiary {...props} onAll={() => setMode("stats")} /> : mode === "week" ? <WeeklyReview sel={props.sel} setSel={props.setSel} onPlan={props.onPlan} /> : mode === "stats" ? <EmotionStats ym={props.ym} onDict={() => setMode("dict")} /> : <EmotionDictionary onWrite={writeWith} />}
     </>
   );
 }

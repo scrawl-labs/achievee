@@ -98,7 +98,7 @@ function Main() {
   }, [month, ym]);
 
   const shift = (n: number) => {
-    if (tab === "google" && (gmode === "DAY" || gmode === "WEEK")) {
+    if (tab === "google" && (gmode === "DAY" || gmode === "WEEK" || gmode === "PLAN")) {
       setSel(addDays(sel, n * (gmode === "DAY" ? 1 : 7)));
       return;
     }
@@ -114,7 +114,7 @@ function Main() {
     : tab === "expense" && (startDay > 1 || Object.keys(overrides).length > 0) ? range(per.from, addDays(per.to, -1))
     // the schedule's arrows step a day or a week there, so the title names that day or week, not the month
     : tab === "google" && gmode === "DAY" ? fmt.full(sel)
-    : tab === "google" && gmode === "WEEK" ? range(mondayOf(sel), addDays(mondayOf(sel), 6))
+    : tab === "google" && (gmode === "WEEK" || gmode === "PLAN") ? range(mondayOf(sel), addDays(mondayOf(sel), 6))
     : fmt.monthYear(ym);
 
   useEffect(() => { if (tab !== "settings") gret.dismiss(); }, [tab, gret.dismiss]); // the message is shown once, then it is gone
@@ -131,6 +131,12 @@ function Main() {
     go("google", date);
   };
   useEffect(() => { if (tab !== "google") setNewKind("plan"); }, [tab]);
+  // "plan next week": the schedule's plan mode on the coming week (from the schedule's header or the weekly review)
+  const openPlan = () => {
+    setGmode("PLAN");
+    go("google", addDays(mondayOf(todayStr()), 7));
+    window.scrollTo({ top: 0 });
+  };
 
   const deleteData = async () => {
     if (!(await askConfirm({ title: t("set.deleteTitle"), detail: t("set.deleteDetail"), ack: t("set.deleteAck") }))) return;
@@ -167,7 +173,7 @@ function Main() {
       <main className={`page t-${tab}${tab === "google" ? " sched-page" : ""}`}>
         <header className={`pagehead${tab === "google" ? " sched-head" : ""}`}>
           <h1>{title}</h1>
-          {tab === "google" && <ScheduleBar mode={gmode} setMode={setGmode} onCalendars={openCalendars} />}
+          {tab === "google" && <ScheduleBar mode={gmode} setMode={setGmode} onCalendars={openCalendars} onPlan={openPlan} />}
           <div className="row gap-2">
             <CommandBar go={go} />
             {tab !== "settings" && (
@@ -183,7 +189,7 @@ function Main() {
         {error && <p className="error">{t("common.loadFail")}</p>}
         {tab === "calendar" && <CalendarView ym={ym} month={month} stats={stats} sel={sel} setSel={setSel} onDiary={() => setTab("diary")} onSchedule={openSchedule} onOpen={setTab} />}
         {tab === "stats" && <StatsView stats={stats} month={month} sel={sel} startDay={startDay} goal={workoutGoal} />}
-        {tab === "diary" && <DiaryView ym={ym} sel={sel} setSel={setSel} />}
+        {tab === "diary" && <DiaryView ym={ym} sel={sel} setSel={setSel} onPlan={openPlan} />}
         {tab === "google" && <ScheduleView sel={sel} setSel={setSel} mode={gmode} setMode={setGmode} newKind={newKind} onCalendars={openCalendars} />}
         {tab === "settings" && <SettingsView user={session?.user} currency={currency} onCurrency={changeCurrency} startDay={startDay} onStartDay={changeStartDay} workoutGoal={workoutGoal} onWorkoutGoal={changeGoal} intakeGoals={intakeGoals} onIntakeGoal={changeIntakeGoal} googleReturn={gret.result} calFocus={calFocus} onSignOut={() => { clearPersistedCache(); signOut(); }} onDelete={deleteData} />}
         {tab === "workout" && <WorkoutView sel={sel} setSel={setSel} goal={workoutGoal} onGoal={changeGoal} intakeGoals={intakeGoals} onIntakeGoal={changeIntakeGoal} />}

@@ -5,12 +5,12 @@ import { dow } from "@/lib/dates";
 import { browserTz, todayStr } from "@/lib/clientTime";
 import { allDayMove, nativeIdOf, type EventKind, type NativeEventCreate, type NativeMove } from "@/lib/nativeEvents";
 import { eventSource } from "@/lib/calendarSources";
-import { cellOfY, columnAt, moveRange, resizeEnd, selectionRange, slotAtPoint } from "@/lib/slotSelect";
+import { cellOfY, columnAt, moveRange, resizeEnd, selectionRange, slotOfLength, DEFAULT_MINUTES } from "@/lib/slotSelect";
 import type { TaskEntry } from "@/lib/taskList";
 import { useI18n } from "./I18n";
 import AllDayRow from "./AllDayRow";
 import EventComposer from "./EventComposer";
-import type { TaskDrag } from "./TaskChip";
+import type { DragItem, TaskDrag } from "./TaskChip";
 
 const HINT_KEY = "ach.gridHint";
 
@@ -58,12 +58,18 @@ const SAME = (a: Pick, b: Pick) => a.date === b.date && a.start === b.start && a
  * With `onCreate`, dragging over empty time (or clicking it, for an hour) makes an own event; own events open a small editor,
  * Google events stay read-only links. Tasks in the strip can be dragged onto a time slot to make an event from their title, and `onAddTask` adds a to-do from the strip. Own events can also be dragged to another time or day and stretched from their bottom edge (`onMove`).
  */
-export default function TimeGrid({ days, events, error, onPickDay, header, aside, taskRow = "stack", tasks = NO_TASKS, onToggleTask, badge = false, onCreate, onRename, onRemove, newKind = "plan", onMove, onAddTask }: {
+export default function TimeGrid({ days, events, error, onPickDay, header, aside, asideFirst = false, dayNote, emphasize, taskRow = "stack", tasks = NO_TASKS, onToggleTask, badge = false, onCreate, onRename, onRemove, newKind = "plan", onMove, onAddTask }: {
   days: string[]; events: DayEvent[] | null; error?: boolean; onPickDay?: (d: string) => void;
-  /** Drawn at the top of the box, above everything (the day view's week strip). */
-  header?: React.ReactNode;
+  /** Drawn at the top of the box, above everything (the day view's week strip); as a function it gets the drag handle, like `aside`. */
+  header?: React.ReactNode | ((drag: TaskDrag | undefined) => React.ReactNode);
   /** A panel right of the grid (the wide day view's month and to-dos); it gets the drag handle so its to-dos can be dropped on the grid. */
   aside?: (drag: TaskDrag | undefined) => React.ReactNode;
+  /** Put `aside` left of the grid (the week plan's list of things to plan). */
+  asideFirst?: boolean;
+  /** A line under each day's name in the week head (the week plan's free and planned time). */
+  dayNote?: (date: string) => React.ReactNode;
+  /** Own plan blocks drawn stronger (the week plan's "one thing"). */
+  emphasize?: (e: DayEvent) => boolean;
   /** Where the day's to-dos go: stacked in the all-day strip, as one scrolling row of chips (phones), or not here at all (they are in `aside`). */
   taskRow?: "stack" | "chips" | "none";
   tasks?: Record<string, TaskEntry[]>; onToggleTask?: (id: number, done: boolean) => void; badge?: boolean;
@@ -179,11 +185,11 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
     const ok = (await onMove?.(g.id, { date: g.cur.date, startMin: g.cur.start, endMin: g.cur.end })) ?? false;
     if (!ok) setShadow(null);
   };
-  const slotUnder = (x: number, y: number): Pick | null => {
+  const slotUnder = (x: number, y: number, minutes: number): Pick | null => {
     const col = document.elementsFromPoint(x, y).find((el) => el instanceof HTMLElement && el.classList.contains("tl-col") && el.dataset.date) as HTMLElement | undefined;
-    return col ? { date: col.dataset.date!, ...slotAtPoint(y - col.getBoundingClientRect().top, H) } : null;
+    return col ? { date: col.dataset.date!, ...slotOfLength(y - col.getBoundingClientRect().top, H, minutes) } : null;
   };
-  const startTaskDrag = (ev: React.PointerEvent, task: { text: string }) => {
+  const startTaskDrag = (ev: React.PointerEvent, task: DragItem) => {
     if (!onCreate || ev.button !== 0) return;
     const text = (task.text || "").trim().slice(0, 200);
     if (!text) return;
@@ -194,7 +200,7 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
       moved = true;
       const sc = scroller.current?.getBoundingClientRect();
       if (sc && scroller.current) { if (e.clientY < sc.top + 36) scroller.current.scrollTop -= 12; else if (e.clientY > sc.bottom - 36) scroller.current.scrollTop += 12; }
-      slot = slotUnder(e.clientX, e.clientY);
+      slot = slotUnder(e.clientX, e.clientY, task.minutes ?? DEFAULT_MINUTES);
       setTaskDrag({ text, x: e.clientX, y: e.clientY, slot });
     };
     const finish = (create: boolean) => {
@@ -214,14 +220,14 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
 
   return (
     <div className="tlbox">
-      {header}
+      {typeof header === "function" ? header(onCreate ? taskDragApi : undefined) : header}
       {onCreate && hint && (
         <div className="tl-tip" role="note">
           <span>{t("ev.hint")}{(anyAllDay || onAddTask) && ` ${t("td.hint")}`}</span>
           <button type="button" onClick={hideHint}>{t("ev.hintOk")}</button>
         </div>
       )}
-      <div className="tl-main">
+      <div className={asideFirst ? "tl-main aside-first" : "tl-main"}>
       <div className="tlscroll"><div className={multi ? "tlw multi" : "tlw"}>
         {multi && (
           <div className="tl-head">
@@ -231,6 +237,7 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
                 <button key={d} className={d === today ? "today" : ""} onClick={() => onPickDay?.(d)}>
                   <small className={dow(d) === 0 ? "sun" : dow(d) === 6 ? "sat" : ""}>{fmt.weekdayShort(dow(d))}</small>
                   <b>{Number(d.slice(8))}</b>
+                  {dayNote?.(d)}
                 </button>
               ))}
             </div>
@@ -267,7 +274,7 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
                     );
                     return own !== null ? (
                       <div key={e.id} className="evwrap">
-                        <button type="button" className={`ev native own${e.kind === "plan" ? " plan" : ""}${gesture?.id === own && gesture.moved ? " moving" : ""}`} title={title} style={style}
+                        <button type="button" className={`ev native own${e.kind === "plan" ? " plan" : ""}${e.kind === "plan" && emphasize?.(e) ? " key" : ""}${gesture?.id === own && gesture.moved ? " moving" : ""}`} title={title} style={style}
                           onPointerDown={(ev) => beginGesture(ev, own, e, "move")} onPointerMove={moveGesture} onPointerUp={endGesture} onPointerCancel={() => setGesture(null)}
                           onClick={(ev) => { if (ev.detail === 0) { setPick(null); setEditing(editing === own ? null : own); } }}>
                           {body}
