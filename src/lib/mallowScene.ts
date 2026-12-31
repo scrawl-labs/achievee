@@ -19,7 +19,7 @@ export const MALLOW_VIEWS: Record<MallowView, ViewMeta> = {
 const PLACE_VIEWS: Partial<Record<MallowPlace, Record<MallowView, ViewMeta>>> = {
   subway: {
     wide: { w: 1920, h: 1080, face: [415, 317, 775, 570], head: [727, 344], jar: [492, 645] },
-    tall: { w: 1080, h: 1920, face: [134, 368, 497, 619], head: [447, 391], jar: [218, 693] },
+    tall: { w: 1080, h: 1920, face: [282, 379, 643, 628], head: [591, 402], jar: [380, 702] },
   },
 };
 
