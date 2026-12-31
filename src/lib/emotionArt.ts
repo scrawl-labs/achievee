@@ -7,7 +7,7 @@ export type ArtText = Partial<Record<EmoLang, string>>;
  * One hand-drawn emotion word in the dictionary (two a week).
  * - `id`: a word id from emotions.ts
  * - `date`: the day it appears (YYYY-MM-DD); entries can be added ahead and show up on their own
- * - `src`: the drawing under /public, black lines on a transparent background (dark mode turns the lines light)
+ * - `src`: the drawing under /public, coloured, on a transparent background (dark mode puts it on a white sheet)
  */
 export type EmotionArt = {
   id: string;
