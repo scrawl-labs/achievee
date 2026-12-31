@@ -2686,9 +2686,11 @@ button.chipday { cursor: pointer; }
 
 /* ===== Emotion dictionary: hand-drawn words (two a week) ===== */
 .art-img { display: block; width: 100%; height: auto; }
-/* the drawings are black lines on transparent: in dark mode the lines turn light */
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .art-img { filter: invert(1) brightness(.92); } }
-:root[data-theme="dark"] .art-img { filter: invert(1) brightness(.92); }
+/* drawings are coloured on white paper: in dark mode they sit on a white sheet so black lines and fills stay visible */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --art-paper: #fff; --art-pad: 6%; } }
+:root[data-theme="dark"] { --art-paper: #fff; --art-pad: 6%; }
+.art-card > .art-img, .art-body figure .art-img { background: var(--art-paper, none); border-radius: 16px; padding: var(--art-pad, 0); box-sizing: border-box; }
+.emodict-fam dl > div.drawn .art-mini { background: var(--art-paper, none); }
 .art-new { display: flex; flex-direction: column; gap: 14px; margin-bottom: var(--s3); }
 .art-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .art-head h3 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.02em; color: var(--fg); }
@@ -2706,11 +2708,11 @@ button.chipday { cursor: pointer; }
 .art-past { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .art-past > span { flex: none; font-size: 12px; font-weight: 600; color: var(--fg-3); }
 .art-thumbs { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
-.art-thumb { flex: none; width: 72px; height: 54px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 10px; background: none; cursor: pointer; display: flex; align-items: center; }
+.art-thumb { flex: none; width: 72px; height: 54px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--art-paper, none); cursor: pointer; display: flex; align-items: center; }
 /* a drawn word in the list: the whole row opens it, with a small picture at the end */
 .emodict-fam dl > div.drawn { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 72px; column-gap: 14px; align-items: center; }
 .emodict-fam dl > div.drawn dt, .emodict-fam dl > div.drawn dd { grid-column: 1; }
-.emodict-fam dl > div.drawn .art-mini { grid-column: 2; grid-row: 1 / span 2; padding: 4px 6px; border: 1px solid var(--line); border-radius: 10px; } /* the frame sits on a wrapper: the dark-mode filter on the image would turn its border light */
+.emodict-fam dl > div.drawn .art-mini { grid-column: 2; grid-row: 1 / span 2; padding: 4px 6px; border: 1px solid var(--line); border-radius: 10px; }
 .emodict-open { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
 .emodict-open::after { content: ""; position: absolute; inset: 0; }
 .emodict-fam dl > div { position: relative; }
