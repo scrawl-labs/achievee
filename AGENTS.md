@@ -23,3 +23,7 @@ Never push straight to `main`, and never force-push.
 Write commit messages and pull request titles in English, starting with a conventional prefix:
 `feat:` (something new), `fix:` (a bug fix), `chore:` (upkeep), and likewise `refactor:`, `docs:`, `test:`, `style:` when they fit.
 For example: `feat: tap "+" to put a thing into the week`.
+
+## Instagram card news
+
+Posts for the @achievee.app Instagram account (one emotion drawing per post) are made with the `card-news` skill in `.claude/skills/card-news/`. Read its `SKILL.md` before making one: it holds the confirmed slide layout, the renderer, and the owner's taste rules.

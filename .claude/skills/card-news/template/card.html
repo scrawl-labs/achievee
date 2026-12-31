@@ -1,0 +1,54 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:P;src:url(../../../../node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2)}
+*{box-sizing:border-box;margin:0}
+body{background:#fff;font-family:P}
+#card{position:relative;overflow:hidden;background:#fff;color:#2a2a2a}
+
+/* cover and question: laid out at 1080 x 1350 */
+.wide{width:1080px;height:1350px}
+.cover .art{position:absolute;left:150px;top:50%;transform:translateY(-50%);height:900px}
+.cover .word{position:absolute;left:630px;right:80px;top:470px;transform:translateY(-50%);font-size:76px;line-height:1.42;font-weight:700;letter-spacing:-.03em;white-space:nowrap}
+.question{display:flex;flex-direction:column;justify-content:center;padding:0 120px;word-break:keep-all}
+.question h1{font-size:72px;line-height:1.4;font-weight:700;letter-spacing:-.03em;margin-top:-260px}
+.question .art{position:absolute;right:130px;bottom:90px;height:430px}
+
+/* memo: laid out at the phone's 923 x 1154 and scaled up to 1080 x 1350 by make.js */
+.memo{width:923px;height:1154px;color:#3d3d3d;word-break:break-all}
+.memo .bar{position:absolute;left:0;top:60px;width:923px}
+.memo .date{position:absolute;left:0;right:0;top:201px;text-align:center;color:#8a8a8a;font-weight:500;font-size:34px;letter-spacing:.012em;white-space:nowrap}
+.memo .title{position:absolute;left:61px;width:795px;top:256px;font-weight:700;font-size:66.5px;letter-spacing:-.01em;line-height:88px}
+.memo .body{position:absolute;left:61px;width:795px;font-weight:400;font-size:40.5px;letter-spacing:-.01em;line-height:61px}
+.memo .body p{min-height:61px}
+.memo .body p+p{margin-top:61px}
+</style></head><body>
+<section id="card"></section>
+<script>
+const s = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const card = document.getElementById('card');
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const img = (src) => { const e = el('img', 'art'); e.src = src; return e; };
+
+if (s.type === 'cover') {
+  card.className = 'wide cover';
+  card.append(img(s.art), el('h1', 'word', s.word));
+} else if (s.type === 'question') {
+  card.className = 'wide question';
+  const h = el('h1'); s.lines.forEach((l, i) => { if (i) h.append(document.createElement('br')); h.append(l); });
+  card.append(h, img(s.art));
+} else if (s.type === 'memo') {
+  card.className = 'memo';
+  const bar = el('img', 'bar'); bar.src = 'chrome-buttons.png';
+  const t = el('div', 'title', s.title), b = el('div', 'body');
+  s.body.forEach(x => b.append(el('p', null, x)));
+  card.append(bar, el('div', 'date', s.date), t, b);
+}
+
+// resolves to true when a memo's text runs past the bottom margin
+window.ready = document.fonts.ready.then(() => {
+  if (s.type !== 'memo') return false;
+  const t = card.querySelector('.title'), b = card.querySelector('.body');
+  b.style.top = (t.offsetTop + t.offsetHeight + 72) + 'px';
+  return b.offsetTop + b.offsetHeight > 1110;
+});
+</script>
+</body></html>
