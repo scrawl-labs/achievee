@@ -653,8 +653,9 @@ if VIEW == "wide":   # Mallow left of centre; the replies sit on the right
     look = target + Vector((0.42, 0, 0.12))
 else:                # phone: Mallow in the upper half
     cam.lens = 35
-    cam_o.location = target + Vector((0.6, -2.05, 0.3))
-    look = target + Vector((0.26, 0, -0.3))
+    # phones are narrower than 9:16 and the picture is cropped at both sides, so keep Mallow near the middle
+    cam_o.location = target + Vector((0.4, -2.1, 0.3))
+    look = target + Vector((0.1, 0, -0.3))
 look_at(cam_o, look)
 cam.dof.use_dof = True
 cam.dof.aperture_fstop = 4.0
