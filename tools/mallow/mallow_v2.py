@@ -193,9 +193,18 @@ ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = 0.7, (
 fnt.links.new(mott.outputs["Fac"], ramp.inputs[0])
 fnt.links.new(ramp.outputs[0], fb.inputs["Base Color"])
 fibres(fnt, fb, 900, 0.35)
+speck = fnt.nodes.new("ShaderNodeTexNoise"); speck.inputs["Scale"].default_value = 420; speck.inputs["Detail"].default_value = 2
+spr = fnt.nodes.new("ShaderNodeValToRGB")
+spr.color_ramp.elements[0].position, spr.color_ramp.elements[0].color = 0.45, (0.86, 0.84, 0.8, 1)
+spr.color_ramp.elements[1].position, spr.color_ramp.elements[1].color = 0.62, (1, 1, 1, 1)
+fnt.links.new(speck.outputs["Fac"], spr.inputs[0])
+spm = fnt.nodes.new("ShaderNodeMix"); spm.data_type = "RGBA"; spm.blend_type = "MULTIPLY"; spm.inputs[0].default_value = 1.0
+fnt.links.new(ramp.outputs[0], spm.inputs[6]); fnt.links.new(spr.outputs[0], spm.inputs[7])
+fnt.links.new(spm.outputs[2], fb.inputs["Base Color"])
 fz = fnt.nodes.new("ShaderNodeTexNoise"); fz.inputs["Scale"].default_value = 140; fz.inputs["Detail"].default_value = 8; fz.inputs["Roughness"].default_value = 0.7
 fzb = fnt.nodes.new("ShaderNodeBump"); fzb.inputs["Strength"].default_value = 0.25; fzb.inputs["Distance"].default_value = 0.006
 fnt.links.new(fz.outputs["Fac"], fzb.inputs["Height"]); fnt.links.new(fnt.nodes["Bump"].outputs[0], fzb.inputs["Normal"]); fnt.links.new(fzb.outputs[0], fb.inputs["Normal"])
+body.data.materials.append(felt)
 body.data.materials.append(felt)
 
 dg = bpy.context.evaluated_depsgraph_get()
@@ -290,26 +299,35 @@ FACES = {
 FACES[FACE]()
 
 # a sewn-on label on his side: the kind of small detail a real plush has
-label_m, _ = principled("label", **{"Base Color": (*srgb("#f9f6ef"), 1), "Roughness": 0.8, "Sheen Weight": 0.5})
+label_m, lbsdf = principled("label", **{"Roughness": 0.8, "Sheen Weight": 0.5})
+_lt = label_m.node_tree
+_lc = _lt.nodes.new("ShaderNodeTexCoord"); _ls = _lt.nodes.new("ShaderNodeSeparateXYZ"); _lt.links.new(_lc.outputs["Generated"], _ls.inputs[0])
+_lr = _lt.nodes.new("ShaderNodeValToRGB"); _lr.color_ramp.interpolation = "CONSTANT"
+_lr.color_ramp.elements[0].color = (*srgb("#f7f3ea"), 1)
+_e = _lr.color_ramp.elements.new(0.62); _e.color = (*srgb("#f29ab4"), 1)
+_e2 = _lr.color_ramp.elements.new(0.74); _e2.color = (*srgb("#f7f3ea"), 1)
+_lt.links.new(_ls.outputs["Z"], _lr.inputs[0]); _lt.links.new(_lr.outputs[0], lbsdf.inputs["Base Color"])
 lp, ln = None, None
-hit, lp, ln, _ = body_eval.ray_cast(Vector((3.0, -0.2, 0.55)), Vector((-1, 0, 0)))
+hit, lp, ln, _ = body_eval.ray_cast(Vector((3.0, -0.22, 0.62)), Vector((-1, 0, 0)))
 if hit:
     bpy.ops.mesh.primitive_cube_add(size=1, location=lp + ln * 0.004)
     lab = bpy.context.active_object
-    lab.scale = (0.11, 0.006, 0.17)
-    lab.rotation_euler = ln.to_track_quat("-Y", "Z").to_euler()
+    lb_ = lab.modifiers.new("round", "BEVEL"); lb_.width, lb_.segments = 0.004, 2
+    lab.scale = (0.012, 0.13, 0.15)
+    lab.rotation_euler = (0, 0, math.radians(-25))
+    lab.location = lp + ln * 0.055
     lab.data.materials.append(label_m)
     face_objs.append(lab)
 
-seam_m, _ = principled("seam", **{"Base Color": (*srgb("#cfc4b3"), 1), "Roughness": 0.95, "Sheen Weight": 0.6})
+seam_m, _ = principled("seam", **{"Base Color": (*srgb("#b9ad9b"), 1), "Roughness": 0.95, "Sheen Weight": 0.6})
 for sx in (-1, 1):
     pts3 = []
     for zz in np.linspace(0.3, 1.95, 26):
-        hit, loc, nor, _ = body_eval.ray_cast(Vector((sx * 3.0, 0.05, zz)), Vector((-sx, 0, 0)))
+        hit, loc, nor, _ = body_eval.ray_cast(Vector((sx * 3.0, -0.22, zz)), Vector((-sx, 0, 0)))
         if hit:
             pts3.append(loc - nor * 0.002)
     cu = bpy.data.curves.new(f"seam{sx}", "CURVE")
-    cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", 0.006, 2
+    cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", 0.009, 2
     spl = cu.splines.new("NURBS")
     spl.points.add(len(pts3) - 1)
     for i, q in enumerate(pts3):
@@ -332,6 +350,7 @@ for s in (-1, 1):
         el.co = a.lerp(b, k) + Vector((0, 0, -0.07 * math.sin(k * math.pi)))
         el.radius = 0.21 - 0.03 * k
 arms = link(bpy.data.objects.new("arms", mb))
+arms.data.materials.append(felt)
 arms.data.materials.append(felt)
 
 # the jar of feelings: clear glass, a cork, and folded paper notes inside
@@ -360,6 +379,45 @@ for i in range(9):
     n = box(f"note{i}", loc, (0.12, 0.07, 0.014), pm, 0.004, 2,
             rot=(rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), rng.uniform(0, math.pi)))
     note_objs.append(n)
+
+# arms to a mesh so they can carry fuzz too
+for ob in bpy.context.selected_objects:
+    ob.select_set(False)
+bpy.context.view_layer.objects.active = arms
+arms.select_set(True)
+bpy.ops.object.convert(target="MESH")
+arms = bpy.context.active_object
+arms.select_set(False)
+
+
+def add_fuzz(ob, count, face_free=False):
+    """Felt fuzz: many short, fine fibres standing off the surface (particle hair), none over the face."""
+    if face_free:
+        vg = ob.vertex_groups.new(name="fuzz")
+        for v in ob.data.vertices:
+            x, z, front = v.co.x, v.co.z, -v.co.y
+            on_face = abs(x) < 0.5 and 1.18 < z < 1.78 and front > 0.3
+            vg.add([v.index], 0.0 if on_face else 1.0, "REPLACE")
+    mod = ob.modifiers.new("fuzz", "PARTICLE_SYSTEM")
+    ps = ob.particle_systems[-1]
+    st = ps.settings
+    st.type, st.count, st.hair_length = "HAIR", count, 0.016
+    st.use_advanced_hair = True
+    st.factor_random = 0.6
+    st.child_type = "INTERPOLATED"
+    st.child_percent = st.rendered_child_count = 6
+    st.child_length = 0.9
+    st.child_length_threshold = 0.4
+    st.roughness_2 = 0.02
+    st.roughness_endpoint = 0.01
+    st.root_radius, st.tip_radius, st.radius_scale = 1.0, 0.0, 0.0012
+    st.material = 1
+    if face_free:
+        ps.vertex_group_density = "fuzz"
+
+
+add_fuzz(body, 45000, face_free=True)
+add_fuzz(arms, 6000)
 
 # gather Mallow under one empty, then pose and shrink him into the place
 rig = link(bpy.data.objects.new("mallow rig", None))
@@ -454,7 +512,15 @@ def place_subway():
         x = -22 + i * 1.3 + rng.uniform(-0.4, 0.4)
         h = rng.uniform(3, 10)
         w = rng.uniform(0.9, 1.7)
-        box("building", (x, rng.uniform(10, 18), h / 2 - 1), (w, w, h), bld_m)
+        by = rng.uniform(10, 18)
+        tone = ["#a7a9bb", "#b8aab0", "#9ea7b5", "#c0b4ad"][i % 4]
+        bm_ = principled(f"bld{i}", **{"Base Color": (*srgb(tone), 1), "Roughness": 0.9})[0]
+        box("building", (x, by, h / 2 - 1), (w, w, h), bm_)
+        win_m = principled(f"bwin{i}", **{"Base Color": (*srgb("#7f8496"), 1), "Roughness": 0.3})[0]
+        for r_ in range(int(h * 1.6)):
+            for c_ in range(3):
+                if rng.uniform() < 0.85:
+                    box("bwin", (x - w * 0.3 + c_ * w * 0.3, by - w / 2 - 0.01, -0.4 + r_ * 0.6), (w * 0.18, 0.01, 0.28), win_m)
     haze = bpy.data.materials.new("haze")
     haze.use_nodes = True
     hn = haze.node_tree
@@ -467,7 +533,7 @@ def place_subway():
     # a canvas tote bag on the seat beside him
     tote_m, tb_ = principled("canvas", **{"Base Color": (*srgb("#d9cbb0"), 1), "Roughness": 0.95, "Sheen Weight": 0.4})
     fibres(tote_m.node_tree, tb_, 700, 0.5)
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(1.0, WY - 0.32, 0.7), rotation=(0, math.radians(-9), math.radians(6)))
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(1.0, WY - 0.3, 0.7), rotation=(math.radians(-8), math.radians(-9), math.radians(6)))
     tote = bpy.context.active_object
     tote.scale = (0.3, 0.09, 0.32)
     bpy.ops.object.transform_apply(scale=True)
@@ -476,9 +542,9 @@ def place_subway():
     tote.modifiers.new("sub", "SUBSURF").levels = 3
     tote.modifiers["sub"].render_levels = 3
     tx = bpy.data.textures.new("wrinkles", "CLOUDS")
-    tx.noise_scale = 0.06
+    tx.noise_scale = 0.12
     dp = tote.modifiers.new("wrinkle", "DISPLACE")
-    dp.texture, dp.strength = tx, 0.012
+    dp.texture, dp.strength = tx, 0.022
     for pl in tote.data.polygons:
         pl.use_smooth = True
     tote.data.materials.append(tote_m)
@@ -492,6 +558,19 @@ def place_subway():
             sp.points[i].co = (*q, 1)
         sp.use_endpoint_u, sp.order_u = True, 4
         link(bpy.data.objects.new("handle", cu)).data.materials.append(tote_m)
+    def onion(nt, b):
+        tc = nt.nodes.new("ShaderNodeTexCoord"); sp_ = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Generated"], sp_.inputs[0])
+        r = nt.nodes.new("ShaderNodeValToRGB")
+        r.color_ramp.elements[0].position, r.color_ramp.elements[0].color = 0.35, (*srgb("#f3f0e2"), 1)
+        r.color_ramp.elements[1].position, r.color_ramp.elements[1].color = 0.55, (*srgb("#4f8a3c"), 1)
+        nt.links.new(sp_.outputs["Z"], r.inputs[0]); nt.links.new(r.outputs[0], b.inputs["Base Color"])
+        b.inputs["Roughness"].default_value = 0.45
+        b.inputs["Subsurface Weight"].default_value = 0.3
+    on_m = bpy.data.materials.new("green onion"); on_m.use_nodes = True
+    onion(on_m.node_tree, on_m.node_tree.nodes["Principled BSDF"])
+    for k, (dx, tilt) in enumerate(((-0.05, -14), (0.0, -9), (0.04, -19))):
+        o_ = cyl("green onion", (1.0 + dx + 0.06, WY - 0.3, 0.86), 0.016 - k * 0.002, 0.62, on_m, 16, rot=(math.radians(-6), math.radians(tilt), 0))
+        o_.location.z += 0.12
     # Mallow: 72 cm, sitting against the backrest, head leaning a little toward the window
     rig.scale = (0.36, 0.36, 0.36)
     rig.location = (0.25, WY - 0.33, 0.54)
