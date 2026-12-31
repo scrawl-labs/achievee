@@ -1,6 +1,8 @@
 """
 Mallow, second look: a small felt plush with a stitched face, acting in each place instead of standing in front of it.
-Usage: PLACE=subway python mallow_v2.py OUT.png VIEW(wide|tall) FACE SPP [W H]
+Usage: PLACE=subway [MODE=base|patch] python mallow_v2.py OUT.png VIEW(wide|tall) FACE SPP [W H]
+MODE=base (default) renders the whole picture and writes OUT.json (face box, head and jar in pixels);
+MODE=patch renders only the face box, to drop onto the base for each expression. render_v2.sh does a whole place.
 
 What changed from mallow_places.py, and why (the first look read as a generic AI render):
 - Mallow is a handmade plush about 70 cm tall, in a real-sized place, not a 2 m clay blob filling the frame.
@@ -20,6 +22,7 @@ from mathutils import Euler, Matrix, Vector
 OUT, VIEW, FACE, SPP = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
 W, H = (int(sys.argv[5]), int(sys.argv[6])) if len(sys.argv) > 6 else ((1920, 1080) if VIEW == "wide" else (1080, 1920))
 PLACE = os.environ.get("PLACE", "subway")
+MODE = os.environ.get("MODE", "base")
 rng = np.random.default_rng(11)
 import time
 T0 = time.time()
@@ -685,6 +688,39 @@ for look_name in ("AgX - Base Contrast", "AgX - Medium Low Contrast"):
         break
     except TypeError:
         continue
+# ---------------------------------------------------------------- where the face, head and jar land in the picture
+from bpy_extras.object_utils import world_to_camera_view
+bpy.context.view_layer.update()
+RM = rig.matrix_world
+
+
+def to_px(local):
+    c = world_to_camera_view(scene, cam_o, RM @ Vector(local))
+    return c.x * W, (1 - c.y) * H
+
+
+def face_rect():
+    """Pixel box around everything an expression can change (eyes, brows, mouth), with a margin."""
+    pts = [on_skin(x, z)[0] for x in (-0.4, -0.2, 0, 0.2, 0.4) for z in (1.22, 1.3, 1.5, 1.72)]
+    xs, ys = zip(*(to_px(q) for q in pts))
+    m = 0.015 * max(W, H)
+    return [max(0, min(xs) - m), max(0, min(ys) - m), min(W, max(xs) + m), min(H, max(ys) + m)]
+
+
+meta = {"w": W, "h": H, "face": [round(v) for v in face_rect()],
+        "head": [round(v) for v in to_px(on_skin(0.3, 1.8)[0])],
+        "jar": [round(v) for v in to_px(JAR + Vector((0, 0, 0.17)))]}
+if MODE == "patch":
+    x0, y0, x1, y1 = meta["face"]
+    scene.render.use_border = True
+    scene.render.use_crop_to_border = True
+    scene.render.border_min_x, scene.render.border_max_x = x0 / W, x1 / W
+    scene.render.border_min_y, scene.render.border_max_y = 1 - y1 / H, 1 - y0 / H
+else:
+    import json
+    with open(OUT.rsplit(".", 1)[0] + ".json", "w") as f:
+        json.dump(meta, f)
+print("meta", meta, flush=True)
 stage("render start")
 bpy.ops.render.render(write_still=True)
 stage("render end")

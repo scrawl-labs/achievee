@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { MALLOW_FACES, MALLOW_VIEWS, type MallowFace, type MallowPlace, type MallowView, mallowSrc } from "@/lib/mallowScene";
+import { MALLOW_FACES, type MallowFace, type MallowPlace, type MallowView, mallowSrc, mallowView } from "@/lib/mallowScene";
 
 export type Face = "idle" | "happy" | "sad" | "think" | "joy";
 type Props = { place: MallowPlace; face: Face; talking: boolean; beat: number; onReady?: () => void };
@@ -58,7 +58,7 @@ const FEELING_COLOURS = ["#ffc46b", "#ff9e8a", "#8fe3c0", "#c3a6ff", "#8fc8ff", 
 export default function MallowPhoto({ place, face, talking, beat, onReady }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const { box, view } = useView(host);
-  const v = MALLOW_VIEWS[view];
+  const v = mallowView(place, view);
   const frame = useFaceFrame(face, talking);
 
   // cover the screen with the picture, centred, keeping its shape
