@@ -565,47 +565,67 @@ def place_subway():
     vol.inputs["Color"].default_value = (*srgb("#f7dccf"), 1)
     hn.links.new(vol.outputs[0], hn.nodes.new("ShaderNodeOutputMaterial").inputs["Volume"])
     hz = box("haze", (0, 14, 4), (60, 10, 12), haze)
-    # a canvas tote bag on the seat beside him
+    # a canvas tote bag on the seat beside him, built in its own space (open at the top, handles sewn to the rim,
+    # green onions standing inside it) and then set down leaning on the backrest as one piece
+    import bmesh
     tote_m, tb_ = principled("canvas", **{"Base Color": (*srgb("#d9cbb0"), 1), "Roughness": 0.95, "Sheen Weight": 0.4})
     fibres(tote_m.node_tree, tb_, 700, 0.5)
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(1.0, WY - 0.3, 0.7), rotation=(math.radians(-8), math.radians(-9), math.radians(6)))
-    tote = bpy.context.active_object
-    tote.scale = (0.3, 0.09, 0.32)
-    bpy.ops.object.transform_apply(scale=True)
-    tb2 = tote.modifiers.new("round", "BEVEL")
-    tb2.width, tb2.segments, tb2.limit_method = 0.025, 3, "NONE"
-    tote.modifiers.new("sub", "SUBSURF").levels = 3
-    tote.modifiers["sub"].render_levels = 3
+    BW, BD, BH = 0.3, 0.09, 0.32
+    tm = bpy.data.meshes.new("tote")
+    bm_ = bmesh.new()
+    bmesh.ops.create_cube(bm_, size=1.0)
+    bmesh.ops.scale(bm_, vec=(BW, BD, BH), verts=bm_.verts)
+    bmesh.ops.delete(bm_, geom=[f for f in bm_.faces if f.normal.z > 0.9], context="FACES_ONLY")  # open mouth
+    bmesh.ops.subdivide_edges(bm_, edges=bm_.edges[:], cuts=6, use_grid_fill=True)
+    bm_.to_mesh(tm)
+    bm_.free()
+    tote = link(bpy.data.objects.new("tote", tm))
+    tote.modifiers.new("wall", "SOLIDIFY").thickness = 0.004
+    sb = tote.modifiers.new("sub", "SUBSURF")
+    sb.levels = sb.render_levels = 2
     tx = bpy.data.textures.new("wrinkles", "CLOUDS")
-    tx.noise_scale = 0.12
+    tx.noise_scale = 0.09
     dp = tote.modifiers.new("wrinkle", "DISPLACE")
-    dp.texture, dp.strength = tx, 0.022
+    dp.texture, dp.strength, dp.texture_coords = tx, 0.014, "LOCAL"
     for pl in tote.data.polygons:
         pl.use_smooth = True
     tote.data.materials.append(tote_m)
-    for hx in (-0.06, 0.06):  # two cotton handles drooping over the top
+    parts = [tote]
+    for side in (-1, 1):  # front and back handle: each end sewn just inside the rim, the loop standing up
+        hy = side * (BD / 2 + 0.004)
         cu = bpy.data.curves.new("handle", "CURVE")
-        cu.dimensions, cu.bevel_depth = "3D", 0.008
+        cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", 0.007, 2
         sp = cu.splines.new("NURBS")
-        hp = [(1.0 + hx - 0.06, WY - 0.33 + hx * 0.3, 0.84), (1.0 + hx - 0.04, WY - 0.36 + hx * 0.3, 0.95), (1.0 + hx + 0.06, WY - 0.38 + hx * 0.3, 0.97), (1.0 + hx + 0.09, WY - 0.33 + hx * 0.3, 0.84)]
+        hp = [(-0.075, hy, BH / 2 - 0.035), (-0.08, hy, BH / 2 + 0.04), (-0.06, hy + side * 0.01, BH / 2 + 0.13),
+              (0.06, hy + side * 0.01, BH / 2 + 0.13), (0.08, hy, BH / 2 + 0.04), (0.075, hy, BH / 2 - 0.035)]
         sp.points.add(len(hp) - 1)
         for i, q in enumerate(hp):
             sp.points[i].co = (*q, 1)
         sp.use_endpoint_u, sp.order_u = True, 4
-        link(bpy.data.objects.new("handle", cu)).data.materials.append(tote_m)
+        ho = link(bpy.data.objects.new("handle", cu))
+        ho.data.materials.append(tote_m)
+        parts.append(ho)
     def onion(nt, b):
         tc = nt.nodes.new("ShaderNodeTexCoord"); sp_ = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Generated"], sp_.inputs[0])
         r = nt.nodes.new("ShaderNodeValToRGB")
-        r.color_ramp.elements[0].position, r.color_ramp.elements[0].color = 0.35, (*srgb("#f3f0e2"), 1)
-        r.color_ramp.elements[1].position, r.color_ramp.elements[1].color = 0.55, (*srgb("#4f8a3c"), 1)
+        r.color_ramp.elements[0].position, r.color_ramp.elements[0].color = 0.42, (*srgb("#f3f0e2"), 1)
+        r.color_ramp.elements[1].position, r.color_ramp.elements[1].color = 0.6, (*srgb("#4f8a3c"), 1)
         nt.links.new(sp_.outputs["Z"], r.inputs[0]); nt.links.new(r.outputs[0], b.inputs["Base Color"])
         b.inputs["Roughness"].default_value = 0.45
         b.inputs["Subsurface Weight"].default_value = 0.3
     on_m = bpy.data.materials.new("green onion"); on_m.use_nodes = True
     onion(on_m.node_tree, on_m.node_tree.nodes["Principled BSDF"])
-    for k, (dx, tilt) in enumerate(((-0.05, -14), (0.0, -9), (0.04, -19))):
-        # from inside the bag, out of its mouth, leaning back on the backrest
-        o_ = cyl("green onion", (1.0 + dx + 0.03, WY - 0.27, 0.98), 0.016 - k * 0.002, 0.46, on_m, 16, rot=(math.radians(12), math.radians(tilt * 0.8), 0))
+    for k, (ox, oy, tilt) in enumerate(((-0.085, 0.012, 13), (-0.015, -0.012, 1), (0.06, 0.01, -12))):
+        ln_ = 0.52 - k * 0.04
+        # bottom end deep in the bag (z = -0.1), leaning back a little toward the backrest
+        o_ = cyl("green onion", (ox, oy, -0.1 + ln_ / 2), 0.015 - k * 0.0015, ln_, on_m, 16, rot=(math.radians(-6), math.radians(tilt), 0))
+        o_.location = Vector((ox, oy, -0.1)) + o_.matrix_world.to_3x3() @ Vector((0, 0, ln_ / 2))
+        parts.append(o_)
+    tote_rig = link(bpy.data.objects.new("tote rig", None))
+    for o_ in parts:
+        o_.parent = tote_rig
+    tote_rig.location = (1.0, WY - 0.3, 0.54 + BH / 2 + 0.005)
+    tote_rig.rotation_euler = Euler((math.radians(-9), math.radians(-7), math.radians(6)))
     # Mallow: 72 cm, sitting against the backrest, head leaning a little toward the window
     rig.scale = (0.36, 0.36, 0.36)
     rig.location = (0.25, WY - 0.33, 0.54)
