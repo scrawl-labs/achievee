@@ -21,6 +21,13 @@ OUT, VIEW, FACE, SPP = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
 W, H = (int(sys.argv[5]), int(sys.argv[6])) if len(sys.argv) > 6 else ((1920, 1080) if VIEW == "wide" else (1080, 1920))
 PLACE = os.environ.get("PLACE", "subway")
 rng = np.random.default_rng(11)
+import time
+T0 = time.time()
+
+
+def stage(name):
+    print(f"[{time.time() - T0:6.1f}s] {name}", flush=True)
+
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -181,7 +188,7 @@ sub = body.modifiers.new("smooth", "SUBSURF")
 sub.levels, sub.render_levels = 1, 2
 
 # felt: warm off-white, soft sheen at grazing angles, a faint mottling, fine fibres
-felt, fb = principled("felt", **{"Roughness": 0.92, "Sheen Weight": 1.0, "Sheen Roughness": 0.45, "Subsurface Weight": 0.12,
+felt, fb = principled("felt", **{"Roughness": 0.92, "Sheen Weight": 1.0, "Sheen Roughness": 0.3, "Subsurface Weight": 0.12,
                                   "Subsurface Scale": 0.03, "Specular IOR Level": 0.2})
 fnt = felt.node_tree
 mott = fnt.nodes.new("ShaderNodeTexNoise")
@@ -200,13 +207,26 @@ spr.color_ramp.elements[1].position, spr.color_ramp.elements[1].color = 0.62, (1
 fnt.links.new(speck.outputs["Fac"], spr.inputs[0])
 spm = fnt.nodes.new("ShaderNodeMix"); spm.data_type = "RGBA"; spm.blend_type = "MULTIPLY"; spm.inputs[0].default_value = 1.0
 fnt.links.new(ramp.outputs[0], spm.inputs[6]); fnt.links.new(spr.outputs[0], spm.inputs[7])
-fnt.links.new(spm.outputs[2], fb.inputs["Base Color"])
+# fuzzy rim: felt catches light at grazing angles, so the edges read paler and soft
+lw = fnt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.35
+rim = fnt.nodes.new("ShaderNodeMix"); rim.data_type = "RGBA"
+rim.inputs[7].default_value = (*srgb("#fbf8f2"), 1)
+fnt.links.new(lw.outputs["Facing"], rim.inputs[0])
+fnt.links.new(spm.outputs[2], rim.inputs[6])
+fnt.links.new(rim.outputs[2], fb.inputs["Base Color"])
+# lumpy felt: a soft mid-scale unevenness under the fine fibres
+lump = fnt.nodes.new("ShaderNodeTexNoise"); lump.inputs["Scale"].default_value = 38; lump.inputs["Detail"].default_value = 3
+lb = fnt.nodes.new("ShaderNodeBump"); lb.inputs["Strength"].default_value = 0.18; lb.inputs["Distance"].default_value = 0.01
+fnt.links.new(lump.outputs["Fac"], lb.inputs["Height"])
+fnt.links.new(lb.outputs[0], fnt.nodes["Bump"].inputs["Normal"])
 fz = fnt.nodes.new("ShaderNodeTexNoise"); fz.inputs["Scale"].default_value = 140; fz.inputs["Detail"].default_value = 8; fz.inputs["Roughness"].default_value = 0.7
 fzb = fnt.nodes.new("ShaderNodeBump"); fzb.inputs["Strength"].default_value = 0.25; fzb.inputs["Distance"].default_value = 0.006
 fnt.links.new(fz.outputs["Fac"], fzb.inputs["Height"]); fnt.links.new(fnt.nodes["Bump"].outputs[0], fzb.inputs["Normal"]); fnt.links.new(fzb.outputs[0], fb.inputs["Normal"])
+fuzz_m, _ = principled("fuzz", **{"Base Color": (*srgb("#f1e9db"), 1), "Roughness": 0.85})  # plain: subsurface on hair is slow
 body.data.materials.append(felt)
-body.data.materials.append(felt)
+body.data.materials.append(fuzz_m)
 
+stage("body shape")
 dg = bpy.context.evaluated_depsgraph_get()
 body_eval = body.evaluated_get(dg)
 
@@ -337,6 +357,7 @@ for sx in (-1, 1):
     so_.data.materials.append(seam_m)
     face_objs.append(so_)
 
+stage("face and seams")
 # arms (metaballs) holding the jar on his lap
 JAR = Vector((0.0, -1.05, 0.72))
 mb = bpy.data.metaballs.new("arms")
@@ -351,7 +372,7 @@ for s in (-1, 1):
         el.radius = 0.21 - 0.03 * k
 arms = link(bpy.data.objects.new("arms", mb))
 arms.data.materials.append(felt)
-arms.data.materials.append(felt)
+arms.data.materials.append(fuzz_m)
 
 # the jar of feelings: clear glass, a cork, and folded paper notes inside
 glass_m, _ = principled("glass", **{"Base Color": (1, 1, 1, 1), "Roughness": 0.04, "Transmission Weight": 1.0, "IOR": 1.45})
@@ -380,6 +401,7 @@ for i in range(9):
             rot=(rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), rng.uniform(0, math.pi)))
     note_objs.append(n)
 
+stage("jar")
 # arms to a mesh so they can carry fuzz too
 for ob in bpy.context.selected_objects:
     ob.select_set(False)
@@ -405,20 +427,24 @@ def add_fuzz(ob, count, face_free=False):
     st.use_advanced_hair = True
     st.factor_random = 0.6
     st.child_type = "INTERPOLATED"
-    st.child_percent = st.rendered_child_count = 6
+    st.child_percent = st.rendered_child_count = 4
     st.child_length = 0.9
     st.child_length_threshold = 0.4
     st.roughness_2 = 0.02
     st.roughness_endpoint = 0.01
     st.root_radius, st.tip_radius, st.radius_scale = 1.0, 0.0, 0.0012
     st.material = 1
+    st.hair_step, st.render_step, st.display_step = 2, 2, 2  # fuzz is short: a few segments are plenty
     if face_free:
         ps.vertex_group_density = "fuzz"
 
 
-add_fuzz(body, 45000, face_free=True)
-add_fuzz(arms, 6000)
+if int(os.environ.get("FUZZ", 0)):
+    add_fuzz(body, int(os.environ.get("FUZZ", 0)), face_free=True)
+if int(os.environ.get("FUZZ", 0)):
+    add_fuzz(arms, 6000)
 
+stage("fuzz")
 # gather Mallow under one empty, then pose and shrink him into the place
 rig = link(bpy.data.objects.new("mallow rig", None))
 for o in [body, arms, jar, cork] + face_objs + note_objs:
@@ -508,6 +534,7 @@ def place_subway():
     so.rotation_euler = Euler((math.radians(79), 0, math.radians(-24)))  # low, from behind the camera, slightly left
     # outside the far windows: the city in the dusk, flat and hazy (no glowing dots)
     bld_m = principled("buildings", **{"Base Color": (*srgb("#a7a9bb"), 1), "Roughness": 0.9})[0]
+    win_quads = []
     for i in range(36):
         x = -22 + i * 1.3 + rng.uniform(-0.4, 0.4)
         h = rng.uniform(3, 10)
@@ -516,11 +543,19 @@ def place_subway():
         tone = ["#a7a9bb", "#b8aab0", "#9ea7b5", "#c0b4ad"][i % 4]
         bm_ = principled(f"bld{i}", **{"Base Color": (*srgb(tone), 1), "Roughness": 0.9})[0]
         box("building", (x, by, h / 2 - 1), (w, w, h), bm_)
-        win_m = principled(f"bwin{i}", **{"Base Color": (*srgb("#7f8496"), 1), "Roughness": 0.3})[0]
         for r_ in range(int(h * 1.6)):
             for c_ in range(3):
                 if rng.uniform() < 0.85:
-                    box("bwin", (x - w * 0.3 + c_ * w * 0.3, by - w / 2 - 0.01, -0.4 + r_ * 0.6), (w * 0.18, 0.01, 0.28), win_m)
+                    win_quads.append((x - w * 0.3 + c_ * w * 0.3, by - w / 2 - 0.01, -0.4 + r_ * 0.6, w * 0.09, 0.14))
+    verts, faces = [], []
+    for (cx, cy, cz, hw, hh) in win_quads:  # all the far windows as one flat mesh: quick to build
+        k = len(verts)
+        verts += [(cx - hw, cy, cz - hh), (cx + hw, cy, cz - hh), (cx + hw, cy, cz + hh), (cx - hw, cy, cz + hh)]
+        faces.append((k, k + 1, k + 2, k + 3))
+    wm = bpy.data.meshes.new("far windows")
+    wm.from_pydata(verts, [], faces)
+    wo = link(bpy.data.objects.new("far windows", wm))
+    wo.data.materials.append(principled("far window", **{"Base Color": (*srgb("#7f8496"), 1), "Roughness": 0.3})[0])
     haze = bpy.data.materials.new("haze")
     haze.use_nodes = True
     hn = haze.node_tree
@@ -569,8 +604,8 @@ def place_subway():
     on_m = bpy.data.materials.new("green onion"); on_m.use_nodes = True
     onion(on_m.node_tree, on_m.node_tree.nodes["Principled BSDF"])
     for k, (dx, tilt) in enumerate(((-0.05, -14), (0.0, -9), (0.04, -19))):
-        o_ = cyl("green onion", (1.0 + dx + 0.06, WY - 0.3, 0.86), 0.016 - k * 0.002, 0.62, on_m, 16, rot=(math.radians(-6), math.radians(tilt), 0))
-        o_.location.z += 0.12
+        # from inside the bag, out of its mouth, leaning back on the backrest
+        o_ = cyl("green onion", (1.0 + dx + 0.03, WY - 0.27, 0.98), 0.016 - k * 0.002, 0.46, on_m, 16, rot=(math.radians(12), math.radians(tilt * 0.8), 0))
     # Mallow: 72 cm, sitting against the backrest, head leaning a little toward the window
     rig.scale = (0.36, 0.36, 0.36)
     rig.location = (0.25, WY - 0.33, 0.54)
@@ -583,6 +618,7 @@ def place_default():
 
 
 info = {"subway": place_subway}.get(PLACE, place_default)()
+stage("place")
 
 # ================================================================ camera: a person's eye level, off to the side
 cam = bpy.data.cameras.new("cam")
@@ -594,8 +630,8 @@ if VIEW == "wide":   # Mallow left of centre; the replies sit on the right
     look = target + Vector((0.42, 0, 0.12))
 else:                # phone: Mallow in the upper half
     cam.lens = 35
-    cam_o.location = target + Vector((0.45, -1.9, 0.3))
-    look = target + Vector((0.08, 0, -0.32))
+    cam_o.location = target + Vector((0.6, -2.05, 0.3))
+    look = target + Vector((0.26, 0, -0.3))
 look_at(cam_o, look)
 cam.dof.use_dof = True
 cam.dof.aperture_fstop = 4.0
@@ -611,6 +647,8 @@ scene.cycles.max_bounces = 8
 scene.cycles.volume_bounces = 1
 scene.cycles.caustics_reflective = scene.cycles.caustics_refractive = False
 scene.cycles.volume_step_rate = 4.0
+scene.cycles_curves.shape = "RIBBONS"
+scene.cycles_curves.subdivisions = 1
 scene.render.resolution_x, scene.render.resolution_y = W, H
 scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = "PNG"
@@ -627,5 +665,7 @@ for look_name in ("AgX - Base Contrast", "AgX - Medium Low Contrast"):
         break
     except TypeError:
         continue
+stage("render start")
 bpy.ops.render.render(write_still=True)
+stage("render end")
 print("done", OUT)
