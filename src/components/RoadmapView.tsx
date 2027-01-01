@@ -180,18 +180,19 @@ export default function RoadmapView({ onOpen }: { onOpen: (t: Tab) => void }) {
                 return (
                   <g key={n.id} {...props}>
                     <rect x={x - 6} y={cy - 6} width={12} height={12} rx={2} transform={`rotate(45 ${x} ${cy})`} fill={c} className="rm-dia" />
-                    <text x={flip ? x - 14 : x + 14} y={cy + 5} textAnchor={flip ? "end" : "start"}>{n.title}</text>
+                    <text className="out" x={flip ? x - 14 : x + 14} y={cy + 5} textAnchor={flip ? "end" : "start"}>{n.title}</text>
                   </g>
                 );
               }
               const x1 = X(n.start), x2 = Math.max(X(n.end), x1 + 6), bw = x2 - x1, inBar = inside(n), flip = !inBar && x2 + 8 + w > W;
               return (
                 <g key={n.id} {...props}>
+                  <rect x={x1} y={cy - BAR_H / 2} width={bw} height={BAR_H} rx={8} className="rm-bar-base" />
                   <rect x={x1} y={cy - BAR_H / 2} width={bw} height={BAR_H} rx={8} fill={c} fillOpacity={0.16} className="rm-bar-bg" />
                   {n.share !== null && n.share > 0 && <rect x={x1} y={cy - BAR_H / 2} width={Math.max(8, bw * n.share)} height={BAR_H} rx={8} fill={c} fillOpacity={0.36} />}
                   {n.start >= win.from && <rect x={x1} y={cy - BAR_H / 2} width={3} height={BAR_H} rx={1.5} fill={c} />}
                   {n.end > win.to && <rect x={x2 - 60} y={cy - BAR_H / 2} width={60} height={BAR_H} fill="url(#rm-fade)" />}
-                  <text x={inBar ? Math.max(x1, 0) + 12 : flip ? x1 - 8 : x2 + 8} y={cy + FS * 0.34} textAnchor={flip ? "end" : "start"}>{n.title}{pct}</text>
+                  <text className={inBar ? undefined : "out"} x={inBar ? Math.max(x1, 0) + 12 : flip ? x1 - 8 : x2 + 8} y={cy + FS * 0.34} textAnchor={flip ? "end" : "start"}>{n.title}{pct}</text>
                 </g>
               );
             })}
