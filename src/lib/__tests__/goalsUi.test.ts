@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GOAL_HARD_LIMIT, GOAL_TEXT_MAX, type GoalRow } from "@/lib/goals";
 import { GOAL_SOFT_HINT_AFTER, goalsUrl, normalizeGoalText, periodStartOf, removeGoal, showSoftHint, updateGoal } from "@/lib/goalsUi";
 
-const row = (id: number, over: Partial<GoalRow> = {}): GoalRow => ({ id, scope: "day", period_start: "2026-10-14", text: `g${id}`, done: false, position: id, one: false, minutes: 0, kind: "do", ...over });
+const row = (id: number, over: Partial<GoalRow> = {}): GoalRow => ({ id, scope: "day", period_start: "2026-10-14", text: `g${id}`, done: false, position: id, one: false, minutes: 0, kind: "do", road: 0, ...over });
 
 describe("periodStartOf", () => {
   it("day goals use the date itself", () => expect(periodStartOf("day", "2026-10-14")).toBe("2026-10-14"));

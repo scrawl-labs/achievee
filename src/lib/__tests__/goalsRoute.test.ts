@@ -5,11 +5,12 @@ const { getUser, store } = vi.hoisted(() => ({ getUser: vi.fn(), store: { rows: 
 vi.mock("@/lib/auth", () => ({ getUser }));
 // In-memory stand-in for the db module that scopes every operation by user, like the real WHERE clauses.
 vi.mock("@/lib/db", () => ({
+  roadmap: { ownNodes: vi.fn(async () => new Set([5, -2])) },
   goals: {
     range: vi.fn(async (user: string, scope: string, from: string, to: string) =>
       store.rows.filter((r) => r.user === user && r.scope === scope && r.period_start >= from && r.period_start <= to)),
     add: vi.fn(async (user: string, g: { scope: GoalRow["scope"]; period_start: string; text: string }) => {
-      const row = { ...g, id: store.next++, user, done: false, position: 0, one: false, minutes: 0, kind: "do" as const };
+      const row = { ...g, id: store.next++, user, done: false, position: 0, one: false, minutes: 0, kind: "do" as const, road: 0 };
       store.rows = [...store.rows, row];
       return row;
     }),
@@ -35,7 +36,7 @@ const json = (method: string, body: string, url = "http://x/api/goals") => new R
 const goal = { scope: "day", period_start: "2026-10-14", text: "run" };
 
 beforeEach(() => {
-  store.rows = [{ id: 100, user: "other", scope: "day", period_start: "2026-10-14", text: "secret", done: false, position: 0, one: false, minutes: 0, kind: "do" }];
+  store.rows = [{ id: 100, user: "other", scope: "day", period_start: "2026-10-14", text: "secret", done: false, position: 0, one: false, minutes: 0, kind: "do", road: 0 }];
   store.next = 1;
   getUser.mockReset().mockResolvedValue({ id: "me", accessToken: "t" });
   vi.clearAllMocks();
@@ -97,5 +98,16 @@ describe("happy path and ownership", () => {
     vi.mocked(goals.add).mockResolvedValueOnce(null);
     const res = await POST(json("POST", JSON.stringify(goal)));
     expect(res.status).toBe(400);
+  });
+});
+
+describe("road link", () => {
+  it("takes the user's own roadmap or saving goal, 0 to clear, and refuses anything else", async () => {
+    const made = await (await POST(json("POST", JSON.stringify({ scope: "week", period_start: "2026-10-12", text: "영어 20분" })))).json();
+    expect((await PATCH(json("PATCH", JSON.stringify({ id: made.id, road: 5 })))).status).toBe(200);
+    expect((await PATCH(json("PATCH", JSON.stringify({ id: made.id, road: -2 })))).status).toBe(200);
+    expect((await PATCH(json("PATCH", JSON.stringify({ id: made.id, road: 0 })))).status).toBe(200);
+    expect((await PATCH(json("PATCH", JSON.stringify({ id: made.id, road: 9 })))).status).toBe(400);
+    expect((await PATCH(json("PATCH", JSON.stringify({ id: made.id, road: 1.5 })))).status).toBe(400);
   });
 });

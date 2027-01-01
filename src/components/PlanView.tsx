@@ -17,6 +17,7 @@ import { useDur } from "./useDur";
 import TimeGrid, { hhmm, nowMinutes } from "./TimeGrid";
 import { useWeekly } from "./useWeekly";
 import GoalInput from "./GoalInput";
+import RoadLink, { useRoadChoices } from "./RoadLink";
 import KeepDots from "./KeepDots";
 import Icon from "./Icon";
 import type { DragItem, TaskDrag } from "./TaskChip";
@@ -54,6 +55,13 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
   const doing = goals.rows.filter((g) => !g.done && g.kind !== "keep");
   const keeping = goals.rows.filter((g) => g.kind === "keep");
   const [editing, setEditing] = useState<number | null>(null);
+  const [linking, setLinking] = useState<GoalRow | null>(null);
+  const road = useRoadChoices();
+  // the roadmap goal a week's goal serves: named in its menu, so the link shows without another line on the row
+  const roadItem = (g: GoalRow) => {
+    const name = g.road ? road.titleOf(g.road) : null;
+    return { label: name ? t("rm.linked", { t: name }) : t("rm.link"), run: () => setLinking(g) };
+  };
   const [draft, setDraft] = useState<string | null>(null);
   const addBtn = useRef<HTMLButtonElement>(null);
   const addGoal = async (text: string) => { setDraft(null); if (!(await goals.add(text))) setDraft(text); };
@@ -167,6 +175,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
             <RowMenu title={g.text} items={[
               { label: t("plan.rename"), run: () => setEditing(g.id) },
               { label: t("plan.toKeep"), run: () => void goals.patch(g.id, { kind: "keep" }) },
+              roadItem(g),
               ...(wk ? [{ label: t("plan.stopWeekly"), run: () => void weekly.remove(wk.rows.map((r) => r.id)) }] : []),
               { label: t("common.delete"), danger: true, run: () => void goals.remove(g.id) },
             ]} />
@@ -189,6 +198,7 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
           <RowMenu title={g.text} items={[
             { label: t("plan.rename"), run: () => setEditing(g.id) },
             { label: t("plan.toDo"), run: () => void goals.patch(g.id, { kind: "do" }) },
+            roadItem(g),
             { label: t("common.delete"), danger: true, run: () => void goals.remove(g.id) },
           ]} />
         </div>
@@ -259,11 +269,14 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
   );
 
   return (
+    <>
       <TimeGrid days={days} events={events} error={error} onPickDay={onPickDay} taskRow="none"
         header={wide ? summary : (drag) => <>{summary}{tray(drag)}</>}
         aside={wide ? tray : undefined} asideFirst
         onCreate={own.create} onRename={own.rename} newKind="plan" weekly={weekly} onRemove={own.remove}
         onMove={(id, to) => own.update({ id, ...to })} />
+      {linking && <RoadLink goal={linking} onClose={() => setLinking(null)} onPick={(r) => void goals.patch(linking.id, { road: r })} />}
+    </>
   );
 }
 

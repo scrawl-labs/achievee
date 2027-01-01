@@ -4,6 +4,7 @@ import { NO_BUDGET, type Budget } from "./budget";
 import { decrypt, encrypt, EncryptionConfigError, fingerprint } from "./crypto";
 import { parseHiddenCalendars } from "./calendarSources";
 import { knownIds } from "./emotions";
+import type { Area, Precision, RoadInput, RoadItem } from "./roadmap";
 
 // Diary + expenses live in Postgres (Neon via Vercel Marketplace; sets DATABASE_URL). Rows are keyed by the Google account id.
 let _sql: ReturnType<typeof neon> | undefined;
@@ -103,6 +104,15 @@ async function sql() {
     s`ALTER TABLE saving ADD COLUMN IF NOT EXISTS goal_ids INTEGER[] NOT NULL DEFAULT '{}'`,
     s`UPDATE saving SET goal_ids = ARRAY[goal_id] WHERE goal_id IS NOT NULL AND cardinality(goal_ids) = 0`,
     s`ALTER TABLE settings ADD COLUMN IF NOT EXISTS saving_goal INTEGER NOT NULL DEFAULT 0`,
+    // the roadmap: goals on a timeline, ten years out down to this quarter. The title is encrypted. "after" holds the goals
+    // this one comes after: a roadmap goal's id, or a saving goal's id made negative.
+    s`CREATE TABLE IF NOT EXISTS roadmap (
+      id SERIAL PRIMARY KEY, "user" TEXT NOT NULL, title TEXT NOT NULL, area TEXT NOT NULL, start TEXT NOT NULL, "end" TEXT NOT NULL DEFAULT '',
+      prec TEXT NOT NULL DEFAULT 'month', after INTEGER[] NOT NULL DEFAULT '{}', done BOOLEAN NOT NULL DEFAULT false,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+    s`CREATE INDEX IF NOT EXISTS roadmap_user ON roadmap ("user")`,
+    // the roadmap goal a week's goal serves (0 = none; negative = a saving goal)
+    s`ALTER TABLE goal ADD COLUMN IF NOT EXISTS road INTEGER NOT NULL DEFAULT 0`,
   ]).catch((e) => { _ready = undefined; throw e; });
   await _ready;
   return s;
@@ -163,7 +173,7 @@ export async function deleteUserData(user: string) {
   const s = await sql();
   await s.transaction([
     s`DELETE FROM diary WHERE "user"=${user}`, s`DELETE FROM expense WHERE "user"=${user}`,
-    s`DELETE FROM income WHERE "user"=${user}`, s`DELETE FROM saving WHERE "user"=${user}`, s`DELETE FROM workout WHERE "user"=${user}`, s`DELETE FROM body WHERE "user"=${user}`, s`DELETE FROM intake WHERE "user"=${user}`, s`DELETE FROM settings WHERE "user"=${user}`, s`DELETE FROM weekly_review WHERE "user"=${user}`, s`DELETE FROM goal WHERE "user"=${user}`, s`DELETE FROM goal_check WHERE "user"=${user}`, s`DELETE FROM todo WHERE "user"=${user}`, s`DELETE FROM native_event WHERE "user"=${user}`, s`DELETE FROM weekly_plan WHERE "user"=${user}`, s`DELETE FROM integration WHERE "user"=${user}`, s`DELETE FROM push_sub WHERE "user"=${user}`, s`DELETE FROM monthly_letter WHERE "user"=${user}`, s`DELETE FROM money_note WHERE "user"=${user}`, s`DELETE FROM money_goal WHERE "user"=${user}`,
+    s`DELETE FROM income WHERE "user"=${user}`, s`DELETE FROM saving WHERE "user"=${user}`, s`DELETE FROM workout WHERE "user"=${user}`, s`DELETE FROM body WHERE "user"=${user}`, s`DELETE FROM intake WHERE "user"=${user}`, s`DELETE FROM settings WHERE "user"=${user}`, s`DELETE FROM weekly_review WHERE "user"=${user}`, s`DELETE FROM goal WHERE "user"=${user}`, s`DELETE FROM goal_check WHERE "user"=${user}`, s`DELETE FROM todo WHERE "user"=${user}`, s`DELETE FROM native_event WHERE "user"=${user}`, s`DELETE FROM weekly_plan WHERE "user"=${user}`, s`DELETE FROM integration WHERE "user"=${user}`, s`DELETE FROM push_sub WHERE "user"=${user}`, s`DELETE FROM monthly_letter WHERE "user"=${user}`, s`DELETE FROM money_note WHERE "user"=${user}`, s`DELETE FROM money_goal WHERE "user"=${user}`, s`DELETE FROM roadmap WHERE "user"=${user}`,
     s`DELETE FROM accounts WHERE user_id=${user}`, s`DELETE FROM users WHERE id=${user}`,
   ]);
 }
@@ -547,7 +557,7 @@ export const goals = {
   /** [from, to] inclusive. */
   async range(user: string, scope: GoalScope, from: string, to: string): Promise<GoalRow[]> {
     const s = await sql();
-    const rows = (await s`SELECT id, scope, period_start, text, done, position, one, minutes, kind FROM goal
+    const rows = (await s`SELECT id, scope, period_start, text, done, position, one, minutes, kind, road FROM goal
       WHERE "user"=${user} AND scope=${scope} AND period_start >= ${from} AND period_start <= ${to}
       ORDER BY period_start, position, id`) as GoalDb[];
     return rows.map(toGoal);
@@ -559,7 +569,7 @@ export const goals = {
       SELECT ${user}::text, ${g.scope}::text, ${g.period_start}::text, ${encrypt(g.text)}::text, COALESCE(MAX(position) + 1, 0)
       FROM goal WHERE "user"=${user} AND scope=${g.scope} AND period_start=${g.period_start}
       HAVING COUNT(*) < ${GOAL_HARD_LIMIT}::int
-      RETURNING id, scope, period_start, text, done, position, one, minutes, kind`) as GoalDb[];
+      RETURNING id, scope, period_start, text, done, position, one, minutes, kind, road`) as GoalDb[];
     return rows[0] ? toGoal(rows[0]) : null;
   },
   /** Partial update; null when the id does not exist for this user. */
@@ -571,9 +581,10 @@ export const goals = {
       AND (scope, period_start) = (SELECT scope, period_start FROM goal WHERE id=${p.id} AND "user"=${user})`;
     const rows = (await s`UPDATE goal SET text=COALESCE(${text}::text, text), done=COALESCE(${p.done ?? null}::boolean, done),
       position=COALESCE(${p.position ?? null}::int, position), one=COALESCE(${p.one ?? null}::boolean, one),
-      minutes=COALESCE(${p.minutes ?? null}::int, minutes), kind=COALESCE(${p.kind ?? null}::text, kind)
+      minutes=COALESCE(${p.minutes ?? null}::int, minutes), kind=COALESCE(${p.kind ?? null}::text, kind),
+      road=COALESCE(${p.road ?? null}::int, road)
       WHERE id=${p.id} AND "user"=${user}
-      RETURNING id, scope, period_start, text, done, position, one, minutes, kind`) as GoalDb[];
+      RETURNING id, scope, period_start, text, done, position, one, minutes, kind, road`) as GoalDb[];
     return rows[0] ? toGoal(rows[0]) : null;
   },
   async remove(user: string, id: number): Promise<boolean> {
@@ -942,6 +953,8 @@ export const moneyGoals = {
     await s.transaction([
       s`UPDATE saving SET goal_ids = array_remove(goal_ids, ${id}::int), goal_id = (array_remove(goal_ids, ${id}::int))[1] WHERE "user"=${user} AND ${id}::int = ANY(goal_ids)`,
       s`UPDATE settings SET saving_goal=0 WHERE "user"=${user} AND saving_goal=${id}`,
+      s`UPDATE roadmap SET after = array_remove(after, ${-id}::int) WHERE "user"=${user} AND ${-id}::int = ANY(after)`,
+      s`UPDATE goal SET road=0 WHERE "user"=${user} AND road=${-id}`,
       s`DELETE FROM money_goal WHERE "user"=${user} AND id=${id}`,
     ]);
   },
@@ -957,3 +970,75 @@ export const moneyGoals = {
   },
 };
 import type { GoalInput, GoalTier, MoneyGoalRow } from "./moneyGoals";
+
+type RoadDb = { id: number; title: string; area: string; start: string; end: string; prec: string; after: number[]; done: boolean };
+/** A saving goal as the roadmap shows it: from the day it was made to the end of its month, with how far the money is. */
+export type RoadSavingRow = { id: number; name: string; created: string; due: string; done: boolean; target: number; baseSaving: number; baseInvest: number; investValue: number | null; saving: number; invest: number };
+
+export const roadmap = {
+  async list(user: string): Promise<RoadItem[]> {
+    const s = await sql();
+    const rows = (await s`SELECT id, title, area, start, "end", prec, after, done FROM roadmap WHERE "user"=${user} ORDER BY start, id`) as RoadDb[];
+    return rows.map((r) => ({
+      id: r.id, title: decrypt(r.title), area: r.area as Area, start: r.start, end: r.end, prec: r.prec as Precision,
+      after: (r.after ?? []).map(Number), done: !!r.done,
+    }));
+  },
+  async count(user: string): Promise<number> {
+    const s = await sql();
+    const [r] = (await s`SELECT COUNT(*)::int AS n FROM roadmap WHERE "user"=${user}`) as { n: number }[];
+    return Number(r?.n ?? 0);
+  },
+  /** The ids `after` may point at: the user's own roadmap goals (positive) and saving goals (negative). */
+  async ownNodes(user: string): Promise<Set<number>> {
+    const s = await sql();
+    const [a, b] = await Promise.all([
+      s`SELECT id FROM roadmap WHERE "user"=${user}`, s`SELECT id FROM money_goal WHERE "user"=${user}`,
+    ]) as [{ id: number }[], { id: number }[]];
+    return new Set([...a.map((r) => Number(r.id)), ...b.map((r) => -Number(r.id))]);
+  },
+  async add(user: string, g: RoadInput): Promise<number> {
+    const s = await sql();
+    const [r] = (await s`INSERT INTO roadmap ("user", title, area, start, "end", prec, after)
+      VALUES (${user}, ${encrypt(g.title)}, ${g.area}, ${g.start}, ${g.end}, ${g.prec}, ${g.after}::int[]) RETURNING id`) as { id: number }[];
+    return r.id;
+  },
+  /** False when the goal isn't the user's. */
+  async update(user: string, id: number, g: RoadInput): Promise<boolean> {
+    const s = await sql();
+    const rows = (await s`UPDATE roadmap SET title=${encrypt(g.title)}, area=${g.area}, start=${g.start}, "end"=${g.end}, prec=${g.prec}, after=${g.after}::int[]
+      WHERE "user"=${user} AND id=${id} RETURNING id`) as { id: number }[];
+    return rows.length > 0;
+  },
+  async setDone(user: string, id: number, done: boolean): Promise<boolean> {
+    const s = await sql();
+    const rows = (await s`UPDATE roadmap SET done=${done} WHERE "user"=${user} AND id=${id} RETURNING id`) as { id: number }[];
+    return rows.length > 0;
+  },
+  /** Arrows to it go too, and this week's goals that served it stay but stop pointing at it. */
+  async remove(user: string, id: number) {
+    const s = await sql();
+    await s.transaction([
+      s`UPDATE roadmap SET after = array_remove(after, ${id}::int) WHERE "user"=${user} AND ${id}::int = ANY(after)`,
+      s`UPDATE goal SET road=0 WHERE "user"=${user} AND road=${id}`,
+      s`DELETE FROM roadmap WHERE "user"=${user} AND id=${id}`,
+    ]);
+  },
+  /** Saving goals with a date, and the money linked to each (amounts only). */
+  async savings(user: string): Promise<RoadSavingRow[]> {
+    const s = await sql();
+    const [goals, sums] = await Promise.all([
+      s`SELECT id, name, due, done, target, base_saving, base_invest, invest_value, to_char(created_at, 'YYYY-MM-DD') AS created FROM money_goal WHERE "user"=${user} AND due <> '' ORDER BY id`,
+      s`SELECT g AS goal_id, COALESCE(SUM(amount) FILTER (WHERE kind = 'saving'), 0)::float8 AS saving, COALESCE(SUM(amount) FILTER (WHERE kind = 'invest'), 0)::float8 AS invest
+        FROM saving, unnest(goal_ids) AS g WHERE "user"=${user} GROUP BY g`,
+    ]) as [(MoneyGoalDb & { created: string })[], { goal_id: number; saving: number; invest: number }[]];
+    return goals.map((g) => {
+      const m = sums.find((r) => Number(r.goal_id) === g.id);
+      return {
+        id: g.id, name: decrypt(g.name), created: g.created, due: g.due, done: !!g.done, target: g.target,
+        baseSaving: g.base_saving, baseInvest: g.base_invest, investValue: g.invest_value ?? null,
+        saving: Number(m?.saving ?? 0), invest: Number(m?.invest ?? 0),
+      };
+    });
+  },
+};

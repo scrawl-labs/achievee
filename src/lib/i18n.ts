@@ -1,6 +1,7 @@
 import { LAND, type LandKey } from "./i18n-landing";
 import { MONEY, type MoneyKey } from "./i18n-money";
 import { STATS, type StatsKey } from "./i18n-stats";
+import { ROAD, type RoadKey } from "./i18n-roadmap";
 import { ZH } from "./i18n-zh";
 
 export const LOCALES = ["en", "ko", "ja", "es", "zh"] as const;
@@ -79,7 +80,7 @@ const en = {
 } as const;
 
 type BaseKey = keyof typeof en;
-export type Key = BaseKey | LandKey | MoneyKey | StatsKey;
+export type Key = BaseKey | LandKey | MoneyKey | StatsKey | RoadKey;
 type BaseDict = Record<BaseKey, string>;
 type Dict = Record<Key, string>;
 
@@ -255,8 +256,8 @@ const es: BaseDict = {
 };
 
 export const DICT: Record<Locale, Dict> = {
-  en: { ...en, ...LAND.en, ...MONEY.en, ...STATS.en }, ko: { ...ko, ...LAND.ko, ...MONEY.ko, ...STATS.ko }, ja: { ...ja, ...LAND.ja, ...MONEY.ja, ...STATS.ja }, es: { ...es, ...LAND.es, ...MONEY.es, ...STATS.es },
-  zh: { ...(ZH as BaseDict), ...LAND.zh, ...MONEY.zh, ...STATS.zh },
+  en: { ...en, ...LAND.en, ...MONEY.en, ...STATS.en, ...ROAD.en }, ko: { ...ko, ...LAND.ko, ...MONEY.ko, ...STATS.ko, ...ROAD.ko }, ja: { ...ja, ...LAND.ja, ...MONEY.ja, ...STATS.ja, ...ROAD.ja }, es: { ...es, ...LAND.es, ...MONEY.es, ...STATS.es, ...ROAD.es },
+  zh: { ...(ZH as BaseDict), ...LAND.zh, ...MONEY.zh, ...STATS.zh, ...ROAD.zh },
 };
 
 export const CATEGORIES = ["food", "cafe", "transport", "shopping", "culture", "fixed", "other"] as const;

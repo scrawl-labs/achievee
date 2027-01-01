@@ -7,9 +7,9 @@ export type GoalScope = "day" | "week";
  * day by day with no time (a routine, looking after yourself), ticked on the days it was done (see goal checks).
  */
 export type GoalKind = "do" | "keep";
-export type GoalRow = { id: number; scope: GoalScope; period_start: string; text: string; done: boolean; position: number; one: boolean; minutes: number; kind: GoalKind };
+export type GoalRow = { id: number; scope: GoalScope; period_start: string; text: string; done: boolean; position: number; one: boolean; minutes: number; kind: GoalKind; road: number };
 export type GoalCreate = { scope: GoalScope; period_start: string; text: string };
-export type GoalPatch = { id: number; text?: string; done?: boolean; position?: number; one?: boolean; minutes?: number; kind?: GoalKind };
+export type GoalPatch = { id: number; text?: string; done?: boolean; position?: number; one?: boolean; minutes?: number; kind?: GoalKind; road?: number };
 export type GoalQuery = { scope: GoalScope; from: string; to: string };
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -81,6 +81,12 @@ export function parseGoalPatch(b: unknown): Parsed<GoalPatch> {
   if ("kind" in b && b.kind !== undefined) {
     if (b.kind !== "do" && b.kind !== "keep") return fail("bad kind");
     value = { ...value, kind: b.kind };
+  }
+  // the roadmap goal it serves: 0 clears it; negative is a saving goal (the route checks it is the user's own)
+  if ("road" in b && b.road !== undefined) {
+    const r = b.road;
+    if (typeof r !== "number" || !Number.isInteger(r) || Math.abs(r) > GOAL_ID_MAX) return fail("bad road");
+    value = { ...value, road: r };
   }
   return Object.keys(value).length > 1 ? { ok: true, value } : fail("nothing to update");
 }

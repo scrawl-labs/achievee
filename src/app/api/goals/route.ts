@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getUser } from "@/lib/auth";
-import { goals } from "@/lib/db";
+import { goals, roadmap } from "@/lib/db";
 import { bad, unauthorized } from "@/lib/api";
 import { parseGoalCreate, parseGoalId, parseGoalPatch, parseGoalQuery } from "@/lib/goals";
 
@@ -39,6 +39,7 @@ export async function PATCH(req: Request) {
   if (!j.ok) return bad("bad json");
   const patch = parseGoalPatch(j.body);
   if (!patch.ok) return bad(patch.error);
+  if (patch.value.road && !(await roadmap.ownNodes(u.id)).has(patch.value.road)) return bad("bad road");
   const row = await goals.update(u.id, patch.value);
   return row ? NextResponse.json(row) : notFound();
 }
