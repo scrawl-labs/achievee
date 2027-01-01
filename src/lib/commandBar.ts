@@ -5,14 +5,15 @@ import { TODO_TEXT_MAX } from "./todosUi";
 
 /** Pure logic behind the command bar (⌘K): parsing, filtering, navigation targets. No React, no I/O. */
 
-export type Tab = "calendar" | "stats" | "diary" | "expense" | "workout" | "google" | "settings";
-export type TabIcon = "home" | "calendar" | "chart" | "book" | "wallet" | "activity" | "external" | "plug" | "user";
+export type Tab = "calendar" | "stats" | "diary" | "expense" | "workout" | "google" | "roadmap" | "settings";
+export type TabIcon = "home" | "calendar" | "chart" | "book" | "wallet" | "activity" | "external" | "plug" | "user" | "route";
 
 /** Single source for the sidebar and the command list. */
 export const TABS: readonly { key: Tab; label: Key; icon: TabIcon }[] = [
   // the phone tab bar's order first (home, schedule, diary, spending), then the rest as in its "more" menu
   { key: "calendar", label: "nav.calendar", icon: "home" },
   { key: "google", label: "nav.google", icon: "calendar" },
+  { key: "roadmap", label: "nav.roadmap", icon: "route" },
   { key: "diary", label: "nav.diary", icon: "book" },
   { key: "expense", label: "nav.expense", icon: "wallet" },
   { key: "workout", label: "nav.workout", icon: "activity" },

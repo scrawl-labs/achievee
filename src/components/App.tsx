@@ -13,6 +13,7 @@ import MobileTabBar from "./MobileTabBar";
 import CalendarView from "./CalendarView";
 import StatsView from "./StatsView";
 import DiaryView from "./DiaryView";
+import RoadmapView from "./RoadmapView";
 import MoneyView from "./MoneyView";
 import SettingsView from "./SettingsView";
 import WorkoutView from "./WorkoutView";
@@ -110,7 +111,7 @@ function Main() {
   const per = periodOf(sel, startDay, overrides);
   // a range wraps only at its dash, never inside "10월 24일"
   const range = (from: string, to: string) => <><span className="nb">{fmt.monthDay(from)}</span> – <span className="nb">{fmt.monthDay(to)}</span></>;
-  const title = tab === "settings" ? t("nav.settings")
+  const title = tab === "settings" ? t("nav.settings") : tab === "roadmap" ? t("nav.roadmap")
     : tab === "expense" && (startDay > 1 || Object.keys(overrides).length > 0) ? range(per.from, addDays(per.to, -1))
     // the schedule's arrows step a day or a week there, so the title names that day or week, not the month
     : tab === "google" && gmode === "DAY" ? fmt.full(sel)
@@ -176,7 +177,7 @@ function Main() {
           {tab === "google" && <ScheduleBar mode={gmode} setMode={setGmode} onCalendars={openCalendars} onPlan={openPlan} />}
           <div className="row gap-2">
             <CommandBar go={go} />
-            {tab !== "settings" && (
+            {tab !== "settings" && tab !== "roadmap" && (
               <div className="datenav" role="group">
                 <IconButton label={t("common.prev")} icon={<Icon name="left" />} type="submit" onClick={() => shift(-1)} />
                 <Button type="submit" onClick={() => setSel(todayStr())}>{t("common.today")}</Button>
@@ -193,6 +194,7 @@ function Main() {
         {tab === "google" && <ScheduleView sel={sel} setSel={setSel} mode={gmode} setMode={setGmode} newKind={newKind} onCalendars={openCalendars} />}
         {tab === "settings" && <SettingsView user={session?.user} currency={currency} onCurrency={changeCurrency} startDay={startDay} onStartDay={changeStartDay} workoutGoal={workoutGoal} onWorkoutGoal={changeGoal} intakeGoals={intakeGoals} onIntakeGoal={changeIntakeGoal} googleReturn={gret.result} calFocus={calFocus} onSignOut={() => { clearPersistedCache(); signOut(); }} onDelete={deleteData} />}
         {tab === "workout" && <WorkoutView sel={sel} setSel={setSel} goal={workoutGoal} onGoal={changeGoal} intakeGoals={intakeGoals} onIntakeGoal={changeIntakeGoal} />}
+        {tab === "roadmap" && <RoadmapView onOpen={setTab} />}
         {tab === "expense" && <MoneyView sel={sel} setSel={setSel} startDay={startDay} overrides={overrides} onOverride={changeOverride} />}
         </div>
         <QuickAdd fab={tab !== "diary"} />

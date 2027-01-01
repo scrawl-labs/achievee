@@ -19,7 +19,7 @@ export function normalizeGoalText(raw: string): string | null {
   return t.length >= 1 && t.length <= GOAL_TEXT_MAX ? t : null;
 }
 
-export type GoalEdit = Partial<Pick<GoalRow, "text" | "done" | "one" | "minutes" | "kind">>;
+export type GoalEdit = Partial<Pick<GoalRow, "text" | "done" | "one" | "minutes" | "kind" | "road">>;
 /** A new "one thing" takes the place of the old one (the server does the same). */
 export const updateGoal = (rows: readonly GoalRow[], id: number, edit: GoalEdit): GoalRow[] =>
   rows.map((r) => (r.id === id ? { ...r, ...edit } : edit.one && r.one ? { ...r, one: false } : r));
