@@ -112,7 +112,7 @@ export default function RoadmapForm({ id, items, savings, all, onClose, onSaved,
               <button type="button" role="radio" aria-checked={!moment} onClick={() => setMoment(false)}>{t("rm.span")}</button>
               <button type="button" role="radio" aria-checked={moment} onClick={() => setMoment(true)}>{t("rm.moment")}</button>
             </div>
-            <div className="rm-pick" role="radiogroup" aria-label={t("rm.when")}>
+            <div className="rm-pick" role="radiogroup" aria-label={t("rm.prec")}>
               {PRECISIONS.map((p) => <button key={p} type="button" role="radio" aria-checked={prec === p} onClick={() => setPrec(p)}>{t(`rm.p.${p}`)}</button>)}
             </div>
           </div>
