@@ -52,7 +52,6 @@ export function LetterCard() {
   return (
     <>
       <button type="button" className="ml-card" onClick={() => setOpen(true)}>
-        <span className="ml-card-art"><img src="/mallow/mallow.webp" alt="" width={56} height={56} /></span>
         <span className="ml-card-txt"><b>{t("letter.card", { m: fmt.month(ym) })}</b><small>{t("letter.cardSub")}</small></span>
         <span className="ml-card-go">{t("letter.read")}</span>
       </button>
