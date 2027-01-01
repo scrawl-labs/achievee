@@ -27,3 +27,7 @@ For example: `feat: tap "+" to put a thing into the week`.
 ## Instagram card news
 
 Posts for the @achievee.app Instagram account (one emotion drawing per post) are made with the `card-news` skill in `.claude/skills/card-news/`. Read its `SKILL.md` before making one: it holds the confirmed slide layout, the renderer, and the owner's taste rules.
+
+## Design skills
+
+`.claude/skills/` also holds seven design skills from wondelai/skills (MIT): `ux-heuristics`, `design-everyday-things`, `web-typography`, `microinteractions`, `hooked-ux`, `lean-ux`, `design-sprint`. Load the one that fits before designing or reviewing a screen. Spacing sits on the 4px scale (`--s1`…`--s7`: 4, 8, 12, 16, 24, 32, 48); a label sits closer to its own control than to the section above it; text fields are 16px on phones.
