@@ -49,7 +49,7 @@ export default function MallowRead({ text, value, onChange }: { text: string; va
     return (
       <div className="mr">
         <button type="button" className="mr-ask" onClick={read} disabled={!enough} title={enough ? undefined : t("mr.short")}>
-          {face}<span>{t("mr.ask")}</span>
+          <span>{t("mr.ask")}</span>
         </button>
         {gameEl}
       </div>
