@@ -21,7 +21,6 @@ const OPTS: [string, Key][][] = [
 ];
 const PAGE = 6;
 const SOUND_KEY = "achievee:buddyVoice";
-export const BEAD_COLOURS = ["amber", "coral", "mint", "lilac", "sky"];
 const PLACE_KEY = "achievee:mallowPlace";
 const LINES: Record<MallowPlace, { hi: Key; result: Key; name: Key; load: Key }> = {
   meadow: { hi: "buddy.hi", result: "buddy.result", name: "buddy.mapMeadow", load: "buddy.loadMeadow" },
@@ -338,9 +337,8 @@ export function BuddyGame({ value, onChange, onClose, onBrowse, save }: { value:
         </button>
         <span className="bd-route" aria-label={`${Math.min(step, total)} / ${total}`}>
           {Array.from({ length: total + 1 }, (_, i) => {
-            // glass beads on a thread: each answered step lights one with a feeling's colour, the current one glows
             const state = i < routeAt - 1 ? "on" : i === routeAt - 1 ? "now" : "";
-            return <img key={i} className={state} src={`/mallow/ui/orb-${state ? BEAD_COLOURS[i % BEAD_COLOURS.length] : "off"}.webp`} alt="" width={48} height={48} draggable={false} />;
+            return <i key={i} className={state} />;
           })}
         </span>
         <span className="bdg-right">

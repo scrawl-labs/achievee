@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import type { Face } from "./MallowPhoto";
-import { BEAD_COLOURS, Line, MallowPhoto, parse, startPlace, useTypewriter } from "./EmotionBuddy";
+import { Line, MallowPhoto, parse, startPlace, useTypewriter } from "./EmotionBuddy";
 import type { MallowPlace } from "@/lib/mallowScene";
 import { useI18n } from "./I18n";
 
@@ -100,7 +100,7 @@ export default function MallowLetter({ ym, onClose }: { ym: string; onClose: () 
         <span className="bd-route" aria-label={`${i + 1} / ${beads}`}>
           {Array.from({ length: beads }, (_, k) => {
             const state = k < i ? "on" : k === i ? "now" : "";
-            return <img key={k} className={state} src={`/mallow/ui/orb-${state ? BEAD_COLOURS[k % BEAD_COLOURS.length] : "off"}.webp`} alt="" width={48} height={48} draggable={false} />;
+            return <i key={k} className={state} />;
           })}
         </span>
         <span className="bdg-right ml-title">{t("letter.title", { m: fmt.month(ym) })}</span>
