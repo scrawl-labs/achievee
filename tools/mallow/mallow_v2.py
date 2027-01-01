@@ -636,11 +636,437 @@ def place_subway():
     return {"target": Vector((0.25, WY - 0.45, 0.85))}
 
 
+def ground_hair(plane, count, length, mat_index, seed=3, child=8, clear=()):
+    """Grass or moss as particle hair on a ground patch (hair is sized in object space, so the scale is applied first)."""
+    for o_ in bpy.context.selected_objects:
+        o_.select_set(False)
+    bpy.context.view_layer.objects.active = plane
+    plane.select_set(True)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    plane.select_set(False)
+    if clear:
+        vg = plane.vertex_groups.new(name="grow")
+        for v in plane.data.vertices:
+            w = plane.matrix_world @ v.co
+            inside = any(((w.x - cx) / rx) ** 2 + ((w.y - cy) / ry) ** 2 < 1 for cx, cy, rx, ry in clear)
+            vg.add([v.index], 0.0 if inside else 1.0, "REPLACE")
+    plane.modifiers.new("hair", "PARTICLE_SYSTEM")
+    ps = plane.particle_systems[-1]
+    ps.seed = seed
+    st = ps.settings
+    st.type, st.count, st.hair_length = "HAIR", count, length
+    st.use_advanced_hair = True
+    st.factor_random = 0.0  # random velocity makes some strands metres long; the roughness below varies them instead
+    st.normal_factor = 1.0
+    st.length_random = 0.5
+    st.child_type = "INTERPOLATED"
+    st.child_percent = st.rendered_child_count = child
+    st.child_length = 0.85
+    st.child_length_threshold = 0.5
+    st.roughness_1 = 0.01
+    st.roughness_2 = 0.25
+    st.roughness_2_size = 0.6
+    st.roughness_endpoint = 0.02
+    st.root_radius, st.tip_radius, st.radius_scale = 1.0, 0.0, 0.004
+    st.material = mat_index
+    st.hair_step, st.render_step, st.display_step = 3, 3, 3
+    if clear:
+        plane.particle_systems[-1].vertex_group_density = "grow"
+    st.hair_length = length  # set last: switching on the advanced options resets it
+
+
+def strand_mat(name, lo, hi):
+    """Hair colour varying strand to strand, darker at the root."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    hi_ = nt.nodes.new("ShaderNodeHairInfo")
+    r = nt.nodes.new("ShaderNodeValToRGB")
+    r.color_ramp.elements[0].color, r.color_ramp.elements[1].color = (*srgb(lo), 1), (*srgb(hi), 1)
+    nt.links.new(hi_.outputs["Random"], r.inputs[0])
+    dark = nt.nodes.new("ShaderNodeMix"); dark.data_type = "RGBA"; dark.blend_type = "MULTIPLY"
+    inv = nt.nodes.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1.0
+    nt.links.new(hi_.outputs["Intercept"], inv.inputs[1])
+    pw = nt.nodes.new("ShaderNodeMath"); pw.operation = "MULTIPLY"; pw.inputs[1].default_value = 0.55
+    nt.links.new(inv.outputs[0], pw.inputs[0])
+    nt.links.new(pw.outputs[0], dark.inputs[0])
+    nt.links.new(r.outputs[0], dark.inputs[6])
+    dark.inputs[7].default_value = (0.35, 0.35, 0.3, 1)
+    nt.links.new(dark.outputs[2], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.6
+    b.inputs["Subsurface Weight"].default_value = 0.2
+    return m
+
+
+def noisy_mat(name, a, b_, scale=8.0, rough=0.9, bump=0.3, bscale=60.0):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = scale; n.inputs["Detail"].default_value = 6
+    r = nt.nodes.new("ShaderNodeValToRGB")
+    r.color_ramp.elements[0].color, r.color_ramp.elements[1].color = (*srgb(a), 1), (*srgb(b_), 1)
+    nt.links.new(n.outputs["Fac"], r.inputs[0]); nt.links.new(r.outputs[0], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = rough
+    fibres(nt, b, bscale, bump)
+    return m
+
+
+def haze_box(name, loc, size, density, color):
+    hz_m = bpy.data.materials.new(name)
+    hz_m.use_nodes = True
+    hn = hz_m.node_tree
+    hn.nodes.clear()
+    vol = hn.nodes.new("ShaderNodeVolumePrincipled")
+    vol.inputs["Density"].default_value = density
+    vol.inputs["Color"].default_value = (*srgb(color), 1)
+    hn.links.new(vol.outputs[0], hn.nodes.new("ShaderNodeOutputMaterial").inputs["Volume"])
+    return box(name, loc, size, hz_m)
+
+
+def blob(name, loc, scale, mat, rot=(0, 0, 0)):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=loc, rotation=rot)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = scale
+    for pl in o.data.polygons:
+        pl.use_smooth = True
+    o.data.materials.append(mat)
+    return o
+
+
+def cloth_sheet(name, loc, size, mat, rot_z=0.0, wrinkle=0.012):
+    """A flat cloth laid on the ground: a subdivided plane with soft wrinkles."""
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=(0, 0, rot_z))
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = (size[0], size[1], 1)
+    sd = o.modifiers.new("sub", "SUBSURF"); sd.subdivision_type = "SIMPLE"; sd.levels = sd.render_levels = 5
+    tx = bpy.data.textures.new(name + " wrinkles", "CLOUDS"); tx.noise_scale = 0.18
+    dp = o.modifiers.new("wrinkle", "DISPLACE"); dp.texture, dp.strength = tx, wrinkle
+    o.modifiers.new("thick", "SOLIDIFY").thickness = 0.006
+    for pl in o.data.polygons:
+        pl.use_smooth = True
+    o.data.materials.append(mat)
+    return o
+
+
+def pattern_mat(name, kind, c1, c2, scale, rough=0.9):
+    """Cloth with a woven pattern: gingham (checks) or stripes, in object space."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"], sep.inputs[0])
+    def band(axis):
+        mul = nt.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = scale
+        nt.links.new(sep.outputs[axis], mul.inputs[0])
+        fr = nt.nodes.new("ShaderNodeMath"); fr.operation = "FRACT"; nt.links.new(mul.outputs[0], fr.inputs[0])
+        gt = nt.nodes.new("ShaderNodeMath"); gt.operation = "GREATER_THAN"; gt.inputs[1].default_value = 0.5
+        nt.links.new(fr.outputs[0], gt.inputs[0])
+        return gt
+    bx = band("X")
+    if kind == "gingham":
+        by = band("Y")
+        add = nt.nodes.new("ShaderNodeMath"); add.operation = "ADD"
+        nt.links.new(bx.outputs[0], add.inputs[0]); nt.links.new(by.outputs[0], add.inputs[1])
+        k = nt.nodes.new("ShaderNodeMath"); k.operation = "MULTIPLY"; k.inputs[1].default_value = 0.5
+        nt.links.new(add.outputs[0], k.inputs[0])
+        fac = k
+    else:
+        fac = bx
+    r = nt.nodes.new("ShaderNodeValToRGB")
+    r.color_ramp.elements[0].color, r.color_ramp.elements[1].color = (*srgb(c1), 1), (*srgb(c2), 1)
+    nt.links.new(fac.outputs[0], r.inputs[0]); nt.links.new(r.outputs[0], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Sheen Weight"].default_value = 0.5
+    fibres(nt, b, 600, 0.3)
+    return m
+
+
+def sun_light(energy, color, elev, azim, angle=1.5):
+    sl = bpy.data.lights.new("sun", "SUN")
+    sl.energy, sl.color, sl.angle = energy, srgb(color), math.radians(angle)
+    o = link(bpy.data.objects.new("sun", sl))
+    o.rotation_euler = Euler((math.radians(90 - elev), 0, math.radians(azim)))
+    return o
+
+
+def seat_mallow(x, y, z, tilt=(-4, 5, -10)):
+    rig.scale = (0.36, 0.36, 0.36)
+    rig.location = (x, y, z)
+    rig.rotation_euler = Euler(tuple(math.radians(a) for a in tilt))
+    return {"target": Vector((x, y - 0.12, z + 0.31))}
+
+
+def place_meadow():
+    """A picnic in the late afternoon: Mallow sits on a gingham blanket in the grass, a thermos and a paperback
+    beside him, low hills and a line of trees far off in the haze."""
+    sky_world(1.0, "#cfdcea")
+    sun_light(4.2, "#ffd9a8", 24, -35)
+    soil = noisy_mat("soil", "#5d6a35", "#7b7f45", 3, 0.95, 0.2)
+    grass = strand_mat("grass", "#6f9a3e", "#a9b85a")
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 4, 0))
+    g = bpy.context.active_object
+    g.scale = (40, 40, 1)
+    g.data.materials.append(soil)
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=140, y_subdivisions=120, size=1, location=(0.6, 0.8, 0.0))
+    gp = bpy.context.active_object
+    gp.scale = (7, 6, 1)
+    gp.data.materials.append(soil)
+    gp.data.materials.append(grass)
+    ground_hair(gp, 30000, 0.14, 2, child=10, clear=((0.35, 0.15, 0.82, 0.68),))
+    # the blanket pushes the grass flat where it lies: no hair under it (a raised sheet covers it)
+    blanket = cloth_sheet("blanket", (0.35, 0.15, 0.05), (1.5, 1.2), pattern_mat("gingham", "gingham", "#f6efe3", "#e7a9b3", 9), math.radians(8), 0.01)
+    # a thermos and a paperback on the blanket
+    tin = principled("thermos", **{"Base Color": (*srgb("#9dbfae"), 1), "Roughness": 0.55, "Coat Weight": 0.2})[0]
+    cyl("thermos", (0.85, 0.05, 0.16), 0.045, 0.22, tin, 32)
+    cyl("cap", (0.85, 0.05, 0.285), 0.047, 0.035, principled("cap", **{"Base Color": (*srgb("#f2efe6"), 1), "Roughness": 0.5})[0], 32)
+    book_m = principled("book", **{"Base Color": (*srgb("#d6735f"), 1), "Roughness": 0.8})[0]
+    box("book", (-0.42, -0.22, 0.075), (0.15, 0.22, 0.025), book_m, 0.004, 2, rot=(0, 0, math.radians(-22)))
+    box("pages", (-0.42, -0.22, 0.075), (0.145, 0.212, 0.022), principled("pages", **{"Base Color": (*srgb("#f3ecdc"), 1), "Roughness": 0.9})[0], 0.002, 1, rot=(0, 0, math.radians(-22)))
+    # daisies dotted in the grass
+    petal = principled("petal", **{"Base Color": (*srgb("#fbf8f0"), 1), "Roughness": 0.6, "Subsurface Weight": 0.3})[0]
+    eye = principled("daisy eye", **{"Base Color": (*srgb("#e8b83c"), 1), "Roughness": 0.7})[0]
+    for i in range(28):
+        x, y = rng.uniform(-2.5, 3.5), rng.uniform(-0.9, 3.5)
+        if -0.5 < x < 1.3 and -0.5 < y < 0.8:
+            continue
+        h = rng.uniform(0.1, 0.17)
+        cyl("daisy", (x, y, h / 2), 0.012, 0.004 + 0.0, petal, 12)
+        d = cyl("daisy head", (x, y, h), 0.028, 0.006, petal, 16, rot=(rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4), 0))
+        cyl("daisy eye", (x, y, h + 0.005), 0.01, 0.008, eye, 12, rot=tuple(d.rotation_euler))
+    # far off: soft hills and a tree line, in the haze
+    hill = noisy_mat("hill", "#6f9150", "#8aa65e", 2, 0.95, 0.1)
+    for (x, y, sx, sz) in ((-18, 46, 22, 5.0), (10, 52, 26, 6.5), (32, 44, 16, 4.0)):
+        blob("hill", (x, y, -2.0), (sx, 10, sz), hill)
+    haze_box("haze", (0, 24, 4), (100, 36, 14), 0.02, "#f2e6d8")
+    return seat_mallow(0.25, 0.25, 0.06)
+
+
+def place_forest():
+    """A late-afternoon walk: Mallow rests on a cut stump in a clearing, fallen leaves about, a few mushrooms by the roots,
+    light coming down between tall trunks through a thin mist."""
+    sky_world(0.7, "#d6e2c8")
+    sun_light(5.5, "#ffe2b0", 34, -40, 2.0)
+    litter = noisy_mat("litter", "#5b4a33", "#7a6340", 14, 0.95, 0.5, 90)
+    moss = strand_mat("moss", "#3f5a28", "#6c8540")
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 6, 0))
+    g = bpy.context.active_object
+    g.scale = (50, 50, 1)
+    g.data.materials.append(litter)
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=100, y_subdivisions=90, size=1, location=(0.3, 1.2, 0.0))
+    mp = bpy.context.active_object
+    mp.scale = (6, 5, 1)
+    mp.data.materials.append(litter)
+    mp.data.materials.append(moss)
+    ground_hair(mp, 6000, 0.045, 2, child=6, clear=((0.25, 0.3, 0.5, 0.5),))
+    # the stump: bark round the side, rings on the cut top
+    bark = noisy_mat("bark", "#2f261d", "#55463a", 30, 0.95, 0.9, 40)
+    st = cyl("stump", (0.25, 0.3, 0.2), 0.46, 0.4, bark, 48)
+    top_m = bpy.data.materials.new("rings"); top_m.use_nodes = True
+    tn = top_m.node_tree; tb_ = tn.nodes["Principled BSDF"]
+    wv = tn.nodes.new("ShaderNodeTexWave"); wv.wave_type = "RINGS"; wv.inputs["Scale"].default_value = 9; wv.inputs["Distortion"].default_value = 1.5
+    tco = tn.nodes.new("ShaderNodeTexCoord"); tn.links.new(tco.outputs["Object"], wv.inputs["Vector"])
+    rr_ = tn.nodes.new("ShaderNodeValToRGB")
+    rr_.color_ramp.elements[0].color, rr_.color_ramp.elements[1].color = (*srgb("#a7825a"), 1), (*srgb("#bf9d72"), 1)
+    tn.links.new(wv.outputs["Fac"], rr_.inputs[0]); tn.links.new(rr_.outputs[0], tb_.inputs["Base Color"])
+    tb_.inputs["Roughness"].default_value = 0.85
+    top = cyl("stump top", (0.25, 0.3, 0.405), 0.43, 0.012, top_m, 48)
+    # tall trunks behind and to the sides
+    for i in range(60):
+        x, y = rng.uniform(-10, 12), rng.uniform(2.2, 22)
+        if abs(x - 0.3) < 1.0 and y < 4:
+            continue
+        r_ = rng.uniform(0.18, 0.45)
+        cyl("trunk", (x, y, 7), r_, 14, bark, 24)
+    # a canopy out of frame that lets the light through in patches
+    canopy = principled("canopy", **{"Base Color": (*srgb("#3f5a2c"), 1), "Roughness": 0.9})[0]
+    for i in range(60):
+        x, y = rng.uniform(-12, 12), rng.uniform(-6, 16)
+        r_ = rng.uniform(1.2, 2.4)
+        blob("leaves", (x, y, rng.uniform(8, 11)), (r_, r_, r_ * 0.6), canopy)
+    # fallen leaves
+    LEAF = ["#c8763b", "#d99a45", "#a8552f", "#b98a4a", "#8f6a3a"]
+    for i in range(140):
+        x, y = rng.uniform(-1.8, 2.8), rng.uniform(-0.8, 3.0)
+        if (x - 0.25) ** 2 + (y - 0.3) ** 2 < 0.25:
+            continue
+        lm = principled(f"leaf{i % 5}", **{"Base Color": (*srgb(LEAF[i % 5]), 1), "Roughness": 0.8, "Subsurface Weight": 0.2})[0]
+        box("leaf", (x, y, 0.004), (0.06, 0.035, 0.002), lm, 0, 1, rot=(rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2), rng.uniform(0, math.pi)))
+    # mushrooms by the stump
+    cap_m = principled("mushroom cap", **{"Base Color": (*srgb("#b5673f"), 1), "Roughness": 0.6, "Subsurface Weight": 0.2})[0]
+    stem_m = principled("mushroom stem", **{"Base Color": (*srgb("#efe6d2"), 1), "Roughness": 0.7})[0]
+    for (x, y, h) in ((0.78, 0.05, 0.07), (0.86, 0.14, 0.05), (-0.3, 0.55, 0.06)):
+        cyl("stem", (x, y, h / 2), 0.011, h, stem_m, 16)
+        blob("cap", (x, y, h), (0.035, 0.035, 0.02), cap_m)
+    haze_box("mist", (0, 12, 5), (44, 20, 12), 0.03, "#f1ead6")
+    return seat_mallow(0.25, 0.3, 0.412, (-3, 4, -8))
+
+
+def place_rain():
+    """Waiting out the rain: Mallow sits on the bench of a glass bus shelter in the early evening, a yellow umbrella
+    leaning beside him, the pavement wet and the street behind him soft in the drizzle."""
+    sky_world(0.35, "#6f7f94")
+    steel = principled("steel", **{"Base Color": (*srgb("#b9c0c7"), 1), "Roughness": 0.3, "Metallic": 1.0})[0]
+    glass = principled("shelter glass", **{"Base Color": (1, 1, 1, 1), "Roughness": 0.05, "Transmission Weight": 1.0, "IOR": 1.45})[0]
+    # wet pavement: dark, with puddles where it is smooth as a mirror
+    pav = bpy.data.materials.new("wet pavement"); pav.use_nodes = True
+    pn = pav.node_tree; pb = pn.nodes["Principled BSDF"]
+    nz = pn.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 1.2; nz.inputs["Detail"].default_value = 4
+    rr_ = pn.nodes.new("ShaderNodeValToRGB")
+    rr_.color_ramp.elements[0].position, rr_.color_ramp.elements[1].position = 0.48, 0.56
+    rr_.color_ramp.elements[0].color, rr_.color_ramp.elements[1].color = (0.03, 0.03, 0.03, 1), (0.42, 0.42, 0.42, 1)
+    pn.links.new(nz.outputs["Fac"], rr_.inputs[0]); pn.links.new(rr_.outputs[0], pb.inputs["Roughness"])
+    pb.inputs["Base Color"].default_value = (*srgb("#3e4147"), 1)
+    fibres(pn, pb, 200, 0.15)
+    box("pavement", (0, 4, -0.05), (30, 30, 0.1), pav)
+    box("kerb", (0, -1.3, 0.04), (30, 0.2, 0.08), principled("kerb", **{"Base Color": (*srgb("#8d8f92"), 1), "Roughness": 0.5})[0])
+    # the shelter
+    SY = 0.85
+    box("back glass", (0.3, SY, 1.15), (3.4, 0.02, 1.9), glass)
+    box("roof", (0.3, SY - 0.45, 2.3), (3.6, 1.2, 0.06), principled("roof", **{"Base Color": (*srgb("#4a5058"), 1), "Roughness": 0.6})[0], 0.01)
+    for x in (-1.4, 2.0):
+        box("post", (x, SY, 1.15), (0.06, 0.06, 2.3), steel, 0.005)
+        box("side glass", (x, SY - 0.45, 1.2), (0.02, 0.9, 1.6), glass)
+    wood = noisy_mat("bench wood", "#8a6342", "#a67b52", 20, 0.6, 0.2, 80)
+    for k in range(3):
+        box("slat", (0.3, SY - 0.15 - k * 0.1, 0.5), (2.4, 0.085, 0.035), wood, 0.008)
+    for x in (-0.8, 1.4):
+        box("bench leg", (x, SY - 0.25, 0.25), (0.05, 0.3, 0.5), steel, 0.005)
+    # the poster on the side panel
+    ad = bpy.data.materials.new("advert"); ad.use_nodes = True
+    an = ad.node_tree; ab = an.nodes["Principled BSDF"]
+    img = an.nodes.new("ShaderNodeTexImage")
+    img.image = bpy.data.images.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "places", "advert.png"))
+    an.links.new(img.outputs["Color"], ab.inputs["Base Color"])
+    ab.inputs["Roughness"].default_value = 0.4
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(-1.37, SY - 0.45, 1.25), rotation=(math.radians(90), 0, math.radians(90)))
+    po = bpy.context.active_object
+    po.scale = (0.75, 1.1, 1)
+    po.data.materials.append(ad)
+    # the shelter's own light under the roof, and a warm shop window across the street
+    lamp = emissive("shelter light", "#eef2f6", 4.0)
+    box("light strip", (0.3, SY - 0.45, 2.26), (2.8, 0.08, 0.015), lamp)
+    area_light("shelter fill", (0.3, SY - 0.4, 2.2), 140, "#e9eef5", 2.5, (0.3, SY - 0.3, 0.5))
+    area_light("street", (-2.5, -3.5, 3.0), 220, "#ffcf9a", 4.0, (0.3, SY, 0.8))
+    # the street behind: buildings and a few lit windows, blurred by the distance and the drizzle
+    for i in range(18):
+        x = -14 + i * 1.7 + rng.uniform(-0.3, 0.3)
+        h = rng.uniform(4, 9)
+        tone = ["#59606b", "#646872", "#535a66"][i % 3]
+        box("building", (x, rng.uniform(7, 9), h / 2), (1.5, 1.5, h), principled(f"bld{i}", **{"Base Color": (*srgb(tone), 1), "Roughness": 0.8})[0])
+        for r_ in range(int(h / 1.2)):
+            if rng.uniform() < 0.35:
+                box("window", (x + rng.uniform(-0.4, 0.4), 6.2, 0.8 + r_ * 1.2), (0.3, 0.02, 0.36), emissive(f"win{i}{r_}", "#ffd9a0", rng.uniform(0.25, 0.6)))
+    # rain: thin falling streaks, most of them in the open in front of and beyond the shelter
+    drop = principled("rain", **{"Base Color": (*srgb("#dfe6ee"), 1), "Roughness": 0.2, "Transmission Weight": 0.5, "IOR": 1.33})[0]
+    verts, faces = [], []
+    for i in range(3000):
+        x, y, z = rng.uniform(-3.5, 4.5), rng.uniform(-2.2, 6.0), rng.uniform(0, 3.2)
+        if y < SY - 1.05 or (-1.4 < x < 2.0 and y < SY + 0.1 and z < 2.35):
+            continue  # none under the roof, and none between the camera and the shelter
+        L, w = rng.uniform(0.12, 0.22), 0.0022
+        k = len(verts)
+        verts += [(x - w, y, z), (x + w, y, z), (x + w + 0.01, y, z + L), (x - w + 0.01, y, z + L)]
+        faces.append((k, k + 1, k + 2, k + 3))
+    rm = bpy.data.meshes.new("rain")
+    rm.from_pydata(verts, [], faces)
+    link(bpy.data.objects.new("rain", rm)).data.materials.append(drop)
+    # a closed yellow umbrella leaning on the bench beside him
+    um = principled("umbrella", **{"Base Color": (*srgb("#f0c23b"), 1), "Roughness": 0.45, "Coat Weight": 0.4})[0]
+    hd = principled("handle", **{"Base Color": (*srgb("#5a3d2a"), 1), "Roughness": 0.5})[0]
+    ur = link(bpy.data.objects.new("umbrella rig", None))
+    bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.012, radius2=0.05, depth=0.6, location=(0, 0, 0.36))
+    c_ = bpy.context.active_object; c_.data.materials.append(um); c_.parent = ur
+    sh = cyl("shaft", (0, 0, 0.45), 0.006, 0.9, steel, 12); sh.parent = ur
+    cyl("tip", (0, 0, 0.03), 0.004, 0.06, steel, 8).parent = ur
+    cyl("strap", (0, 0, 0.5), 0.047, 0.03, um, 16).parent = ur
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.04, minor_radius=0.011, location=(0.04, 0, 0.9), rotation=(math.radians(90), 0, 0))
+    hk = bpy.context.active_object; hk.data.materials.append(hd); hk.parent = ur
+    ur.location = (0.66, SY - 0.2, 0.56)
+    ur.rotation_euler = Euler((0, math.radians(90), math.radians(-14)))  # lying on the bench beside him
+    haze_box("drizzle", (0, 6, 3), (30, 6, 8), 0.05, "#aeb8c6")
+    return seat_mallow(0.15, SY - 0.33, 0.535)
+
+
+def place_beach():
+    """The end of a beach day: Mallow sits on a striped towel in the sand, a small bucket and spade beside him,
+    the sea calm behind him under a low, warm sun."""
+    sky_world(1.0, "#95bfe6")
+    sun_light(4.5, "#ffd7a6", 22, -40)
+    sand = bpy.data.materials.new("sand"); sand.use_nodes = True
+    sn = sand.node_tree; sb_ = sn.nodes["Principled BSDF"]
+    nz = sn.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 6; nz.inputs["Detail"].default_value = 6
+    rr_ = sn.nodes.new("ShaderNodeValToRGB")
+    rr_.color_ramp.elements[0].color, rr_.color_ramp.elements[1].color = (*srgb("#d9c39b"), 1), (*srgb("#e8d7b4"), 1)
+    sn.links.new(nz.outputs["Fac"], rr_.inputs[0]); sn.links.new(rr_.outputs[0], sb_.inputs["Base Color"])
+    sb_.inputs["Roughness"].default_value = 0.95
+    wv = sn.nodes.new("ShaderNodeTexWave"); wv.inputs["Scale"].default_value = 2.5; wv.inputs["Distortion"].default_value = 6
+    grain = sn.nodes.new("ShaderNodeTexNoise"); grain.inputs["Scale"].default_value = 700
+    bm1 = sn.nodes.new("ShaderNodeBump"); bm1.inputs["Strength"].default_value = 0.15
+    bm2 = sn.nodes.new("ShaderNodeBump"); bm2.inputs["Strength"].default_value = 0.3
+    sn.links.new(wv.outputs["Fac"], bm1.inputs["Height"]); sn.links.new(grain.outputs["Fac"], bm2.inputs["Height"])
+    sn.links.new(bm1.outputs[0], bm2.inputs["Normal"]); sn.links.new(bm2.outputs[0], sb_.inputs["Normal"])
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 2, 0))
+    sp = bpy.context.active_object
+    sp.scale = (40, 14, 1)
+    sp.data.materials.append(sand)
+    # wet sand near the water line, then the sea
+    wet = principled("wet sand", **{"Base Color": (*srgb("#a99371"), 1), "Roughness": 0.25})[0]
+    box("wet sand", (0, 9.4, -0.01), (60, 1.2, 0.02), wet)
+    sea = bpy.data.materials.new("sea"); sea.use_nodes = True
+    en = sea.node_tree; eb = en.nodes["Principled BSDF"]
+    eb.inputs["Base Color"].default_value = (*srgb("#1f7f9e"), 1)
+    eb.inputs["Roughness"].default_value = 0.18
+    eb.inputs["Specular IOR Level"].default_value = 0.12
+    ew = en.nodes.new("ShaderNodeTexWave"); ew.inputs["Scale"].default_value = 0.6; ew.inputs["Distortion"].default_value = 4; ew.inputs["Detail"].default_value = 4
+    tco = en.nodes.new("ShaderNodeTexCoord"); en.links.new(tco.outputs["Object"], ew.inputs["Vector"])
+    ebm = en.nodes.new("ShaderNodeBump"); ebm.inputs["Strength"].default_value = 0.08
+    en.links.new(ew.outputs["Fac"], ebm.inputs["Height"]); en.links.new(ebm.outputs[0], eb.inputs["Normal"])
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 60, -0.02))
+    so_ = bpy.context.active_object
+    so_.scale = (200, 100, 1)
+    so_.data.materials.append(sea)
+    # a thin line of foam where the water meets the sand
+    foam = principled("foam", **{"Base Color": (*srgb("#f4f2ea"), 1), "Roughness": 0.6})[0]
+    verts, faces = [], []
+    xs = np.linspace(-30, 30, 240)
+    for i, x in enumerate(xs):
+        y = 10.0 + 0.15 * math.sin(x * 0.7) + 0.08 * math.sin(x * 2.3 + 1)
+        wdt = 0.05 + 0.04 * (0.5 + 0.5 * math.sin(x * 1.7))
+        verts += [(x, y - wdt, 0.0), (x, y + wdt, 0.0)]
+        if i:
+            k = 2 * i
+            faces.append((k - 2, k, k + 1, k - 1))
+    fm = bpy.data.meshes.new("foam")
+    fm.from_pydata(verts, [], faces)
+    link(bpy.data.objects.new("foam", fm)).data.materials.append(foam)
+    # the towel, the bucket and spade, two shells
+    towel = cloth_sheet("towel", (0.3, 0.2, 0.03), (1.4, 0.9), pattern_mat("stripes", "stripes", "#f6efe3", "#ee9fb2", 5), math.radians(-6), 0.008)
+    bucket_m = principled("bucket", **{"Base Color": (*srgb("#7fb6d6"), 1), "Roughness": 0.35, "Coat Weight": 0.3})[0]
+    bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=0.075, radius2=0.095, depth=0.15, location=(0.95, -0.05, 0.075))
+    bk = bpy.context.active_object
+    bk.data.materials.append(bucket_m)
+    bk.modifiers.new("wall", "SOLIDIFY").thickness = 0.005
+    box("sand in bucket", (0.95, -0.05, 0.13), (0.15, 0.15, 0.01), sand, 0.0)
+    spade_m = principled("spade", **{"Base Color": (*srgb("#f2a65a"), 1), "Roughness": 0.4})[0]
+    box("spade", (1.12, 0.12, 0.012), (0.07, 0.11, 0.008), spade_m, 0.003, rot=(0, 0, math.radians(30)))
+    box("spade handle", (1.05, 0.25, 0.015), (0.02, 0.18, 0.014), spade_m, 0.004, rot=(0, 0, math.radians(30)))
+    shell = principled("shell", **{"Base Color": (*srgb("#f1d9c9"), 1), "Roughness": 0.5, "Subsurface Weight": 0.3})[0]
+    for (x, y) in ((-0.55, -0.35), (1.35, -0.4)):
+        blob("shell", (x, y, 0.008), (0.028, 0.022, 0.012), shell, (0, 0, rng.uniform(0, 3)))
+    haze_box("sea haze", (0, 60, 3), (200, 40, 10), 0.004, "#f0e3d4")
+    return seat_mallow(0.3, 0.25, 0.04)
+
+
 def place_default():
     raise SystemExit(f"place {PLACE!r} has no second look yet")
 
 
-info = {"subway": place_subway}.get(PLACE, place_default)()
+info = {"subway": place_subway, "meadow": place_meadow, "forest": place_forest, "rain": place_rain, "beach": place_beach}.get(PLACE, place_default)()
 stage("place")
 
 # ================================================================ camera: a person's eye level, off to the side
