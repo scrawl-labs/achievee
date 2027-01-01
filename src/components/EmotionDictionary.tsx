@@ -56,12 +56,10 @@ export default function EmotionDictionary({ onWrite }: Props) {
       <section className="emodict-fam" aria-label={f[lang]}>
         <dl>
           {wordsOfFamily(f.id).map((w) => {
-            const a = drawn.get(w.id);
             return (
-              <div key={w.id} className={a ? "drawn" : undefined}>
+              <div key={w.id}>
                 <dt><button type="button" className="emodict-open" onClick={() => { setFam(w.family); show(w.id); }}>{w[lang][0]}</button></dt>
                 <dd>{w[lang][1]}</dd>
-                {a && <span className="art-mini"><img className="art-img" src={a.src} alt="" loading="lazy" /></span>}
               </div>
             );
           })}

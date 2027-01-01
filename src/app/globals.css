@@ -507,7 +507,9 @@ body:has(textarea:focus, input:focus) .bori-fab { opacity: 0; visibility: hidden
 .mp-base { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
 .mp-face { position: absolute; display: block; opacity: 0; user-select: none;
   -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); }
-.mp-face.on { opacity: 1; }
+.mp-face.was { opacity: 1; z-index: 1; }
+.mp-face.on { opacity: 1; z-index: 2; transition: opacity .09s ease-out; }
+.mp-face.on.slow { transition-duration: .38s; }
 /* rain falling over the picture at the bus stop: two layers of soft streaks at different speeds */
 .mp-rain, .mp-rain::after { position: absolute; inset: -20% 0 0; pointer-events: none;
   background-image: repeating-linear-gradient(100deg, transparent 0 18px, rgba(220, 232, 255, .22) 18px 19px, transparent 19px 47px),
@@ -516,17 +518,10 @@ body:has(textarea:focus, input:focus) .bori-fab { opacity: 0; visibility: hidden
 .mp-rain::after { content: ""; inset: 0; background-size: 100% 90px, 100% 170px; opacity: .6; animation-duration: .9s; }
 @keyframes mp-rain { to { background-position: -24px 140px, -40px 230px; } }
 .mp-emote { position: absolute; translate: -10% -90%; filter: drop-shadow(0 2px 3px rgb(60 40 10 / .25)); animation: mp-pop .5s cubic-bezier(.3, 1.8, .5, 1) both, mp-float 2.4s ease-in-out .5s infinite; }
-/* little feelings drifting up out of the jar */
-.mp-feelings { position: absolute; width: 0; height: 0; }
-.mp-feelings i { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; opacity: 0;
-  box-shadow: 0 0 10px 3px currentColor; animation: mp-drift 6.9s ease-out infinite; }
 @keyframes mp-breathe { 50% { scale: 1.012; } }
 @keyframes mp-pop { from { scale: 0; opacity: 0; } to { scale: 1; opacity: 1; } }
 @keyframes mp-float { 50% { translate: -10% -100%; } }
-@keyframes mp-drift { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 12% { opacity: .95; }
-  38% { transform: translate(calc(var(--dx) * .9), calc(var(--dy) * .06)) scale(.85); } 75% { opacity: .55; }
-  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.1); } }
-@media (prefers-reduced-motion: reduce) { .mp-pic, .mp-emote, .mp-feelings i, .mp-rain, .mp-rain::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mp-pic, .mp-emote, .mp-rain, .mp-rain::after { animation: none; } }
 /* while the scene gets ready: Mallow bouncing, "Looking for Mallow…" */
 .bdg-loading { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
   background: radial-gradient(120% 90% at 50% 35%, #fffaf0, #f1e7d6 70%); color: #6f5a3c; transition: opacity .5s ease, visibility .5s; }
@@ -1194,53 +1189,52 @@ a, button, input, select, textarea, label, summary, [role="button"], [role="tab"
 a.bori-fab-btn { display: block; }
 .land .bori-fab-hint { box-shadow: var(--land-shadow); }
 
-/* ---------- Mallow's screen: clay and glass, lit like the meadow ----------
-   Surfaces look like soft clay (a puffy cream with light from the upper left and a fine paper grain); the progress is
-   glass beads on a thread (rendered in Blender); the name tag is a cork tab like the jar's lid. Text stays HTML. */
-.bd {
-  --clay-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .18 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --clay: var(--clay-grain), linear-gradient(170deg, #fffbf3 0%, #fbf1e1 55%, #f3e3cc 100%);
-  --clay-warm: var(--clay-grain), linear-gradient(170deg, #fff6df, #ffe8bd 60%, #f9d79c);
-  --clay-shadow: inset 0 2px 1px rgba(255, 255, 255, .95), inset 0 -5px 12px rgba(176, 128, 70, .2), inset 3px 0 6px rgba(255, 255, 255, .4),
-    0 22px 34px -16px rgba(72, 44, 14, .55), 0 4px 10px -3px rgba(72, 44, 14, .22);
-  --bd-ink: #5b4630; --bd-key: #e47a12; --bd-name: #4f9a63;
-}
-.bd-box, .bd-choice, .bd-mini, .bd-lang, .bd-card, .bd-note, .bd-scroll { background: var(--clay); box-shadow: var(--clay-shadow); backdrop-filter: none; -webkit-backdrop-filter: none; }
-.bd-mini:hover, .bd-scroll:hover { background: var(--clay-warm); }
-.bd-box { padding-top: 34px; }
-.bd-next { left: auto; right: 30px; margin-left: 0; }
-/* name tag: a cork tab, the name pressed into it */
-.bd-tag { top: -26px; min-width: 120px; height: 48px; padding: 0 26px; display: grid; place-items: center; border-radius: 0; box-shadow: none;
-  background: url("/mallow/ui/cork.webp") center / 100% 100% no-repeat; filter: drop-shadow(0 6px 6px rgba(72, 44, 14, .35));
-  color: #4b2c12; font-size: 16px; font-weight: 850; letter-spacing: .02em; text-shadow: 0 1px 0 rgba(255, 235, 200, .55), 0 -1px 0 rgba(60, 30, 5, .35); }
-/* language switch: the chosen side is a little orange jelly */
-.bd-lang button.on { color: #fff; background: linear-gradient(170deg, #ffb35c, #ef8b2c); box-shadow: inset 0 2px 1px rgba(255, 255, 255, .55), inset 0 -3px 6px rgba(150, 70, 0, .3), 0 4px 8px -2px rgba(150, 80, 10, .45); }
-/* progress: glass beads on a thread */
-.bd-route { gap: 10px; padding: 7px 16px; align-items: center; background: rgba(255, 250, 240, .38); backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 10px 24px -14px rgba(60, 40, 10, .5); }
-.bd-route::before { left: 26px; right: 26px; height: 2px; margin-top: -1px; background: rgba(140, 100, 60, .35); }
-.bd-route img { position: relative; width: 30px; height: 30px; transition: width .35s cubic-bezier(.3, 1.6, .5, 1), height .35s cubic-bezier(.3, 1.6, .5, 1); }
-.bd-route img.on { filter: drop-shadow(0 0 5px rgba(255, 255, 255, .6)); }
-.bd-route img.now { width: 40px; height: 40px; filter: drop-shadow(0 0 9px rgba(255, 170, 60, .85)); animation: bd-bead 2.4s ease-in-out infinite; }
-@keyframes bd-bead { 50% { filter: drop-shadow(0 0 14px rgba(255, 170, 60, .95)); } }
-/* replies: on hover (or while pressed) a small glowing bead grows in at the front instead of a triangle */
-.bd-choice::before { width: 0; height: 24px; border: 0; background: url("/mallow/ui/orb-amber.webp") center / contain no-repeat; filter: drop-shadow(0 0 5px rgba(255, 170, 60, .9));
-  transition: width .2s ease, opacity .2s ease; }
-.bd-choice:focus-visible::before, .bd-choice:active:not(:disabled)::before { width: 24px; }
-@media (hover: hover) { .bd-choice:hover:not(:disabled)::before { width: 24px; } }
-.bd-choice:focus-visible, .bd-choice:active:not(:disabled) { background: var(--clay-warm); }
-@media (hover: hover) { .bd-choice:hover:not(:disabled) { background: var(--clay-warm); } }
-/* the main reply ("save it", "that's the one"): a green jelly */
-.bd-choice-main, .bd-choice-main:hover:not(:disabled), .bd-choice-main:focus-visible, .bd-choice-main:active:not(:disabled) { color: #fff;
-  background: var(--clay-grain), linear-gradient(170deg, #79c48a, #4f9a63 70%); box-shadow: inset 0 2px 1px rgba(255, 255, 255, .5), inset 0 -4px 8px rgba(20, 70, 30, .3), 0 18px 28px -14px rgba(30, 70, 40, .6); }
-.bd-choice-main::before { background-image: url("/mallow/ui/orb-mint.webp"); filter: drop-shadow(0 0 5px rgba(255, 255, 255, .8)); }
-/* word cards: clay; the chosen one is lit green at the edge */
-.bd-card { border-color: transparent; }
-.bd-card.on { border-color: #79c48a; background: var(--clay-grain), linear-gradient(170deg, #f7fff6, #e5f5e3); }
-.bd-card:hover:not(:disabled) { border-color: #f6c77c; }
-.bd-note:focus { box-shadow: 0 0 0 3px rgba(242, 154, 58, .45), var(--clay-shadow); }
-@media (max-width: 420px) { .bd-route { gap: 6px; padding: 6px 10px; } .bd-route img { width: 24px; height: 24px; } .bd-route img.now { width: 32px; height: 32px; } }
-@media (prefers-reduced-motion: reduce) { .bd-route img.now { animation: none; } }
+/* ---------- Mallow's screen: quiet paper over the picture ----------
+   The picture carries the mood, so everything on it stays plain: soft white buttons, a thin step bar, a white speech
+   box with Mallow's name in small grey letters, bold for the words that matter. No colour accents. */
+.bd { --bd-ink: #2b2522; --bd-soft: #8f847c; --bd-paper: rgba(255, 253, 250, .94); --bd-paper-on: #fff; --bd-lift: 0 6px 22px -6px rgba(0, 0, 0, .22); }
+.bdg-vignette { background: linear-gradient(to top, rgba(20, 16, 14, .5), rgba(20, 16, 14, 0) 55%); }
+.bd-mini, .bd-lang { background: rgba(255, 255, 255, .82); color: var(--bd-ink); box-shadow: none; font-weight: 600;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.bd-mini:hover { background: #fff; }
+.bd-lang button { color: var(--bd-soft); font-weight: 600; background: none; box-shadow: none; }
+.bd-lang button.on { color: var(--bd-ink); font-weight: 800; background: none; box-shadow: none; }
+.bd-voice, .bd-voice.on { color: var(--bd-ink); }
+/* progress: one short bar per step */
+.bd-route { flex: 1; min-width: 0; justify-content: center; gap: 5px; padding: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.bd-route::before { content: none; }
+.bd-route i { flex: 0 1 28px; min-width: 10px; width: auto; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .45); box-shadow: none; animation: none; transition: background .3s; }
+.bd-route i.on, .bd-route i.now { background: #fff; box-shadow: none; }
+/* the speech box */
+.bd-box { padding: 16px 22px 20px; min-height: 0; border-radius: 18px; background: var(--bd-paper); color: var(--bd-ink); box-shadow: var(--bd-lift);
+  animation: bd-rise .4s .2s ease-out both; }
+.bd-tag { position: static; display: block; margin: 0 0 4px; padding: 0; rotate: none; background: none; box-shadow: none;
+  color: var(--bd-soft); font-size: 13px; font-weight: 600; letter-spacing: 0; }
+.bd-text { font-weight: 500; }
+.bd-n { color: inherit; font-weight: 500; }
+.bd-k { color: inherit; font-weight: 750; }
+.bd-next { left: auto; right: 18px; bottom: 12px; margin: 0; width: 12px; height: 9px; fill: var(--bd-soft); }
+/* replies: plain white buttons */
+.bd-choice, .bd-card, .bd-note, .bd-scroll { background: var(--bd-paper); color: var(--bd-ink); box-shadow: var(--bd-lift); }
+.bd-choice { min-height: 44px; padding: 11px 18px; border-radius: 12px; font-weight: 600; transition: background .15s, transform .15s; }
+.bd-choice::before { content: none; }
+.bd-choices.on .bd-choice { animation: bd-rise .3s ease-out both; }
+.bd-choice:focus-visible, .bd-choice:active:not(:disabled) { gap: 0; padding-left: 18px; background: var(--bd-paper-on); outline: 2px solid var(--bd-ink); outline-offset: 2px; }
+@media (hover: hover) { .bd-choice:hover:not(:disabled) { gap: 0; padding-left: 18px; background: var(--bd-paper-on); } }
+.bd-choice-main, .bd-choice-main:hover:not(:disabled), .bd-choice-main:focus-visible, .bd-choice-main:active:not(:disabled) { background: var(--bd-ink); color: #fff; }
+/* word cards */
+.bd-card { border-radius: 14px; border: 2px solid transparent; }
+.bdg-cards.on .bd-card { animation: bd-rise .3s ease-out both; }
+.bd-card:hover:not(:disabled) { border-color: rgba(43, 37, 34, .18); transform: none; }
+.bd-card.on { border-color: var(--bd-ink); }
+.bd-card-h b { color: var(--bd-ink); }
+.bd-card-h small, .bd-card-d { color: var(--bd-soft); }
+.bd-card-h i { background: rgba(43, 37, 34, .08); color: var(--bd-soft); }
+.bd-card.on .bd-card-h i { background: var(--bd-ink); color: #fff; }
+.bd-note { border-radius: 14px; }
+.bd-note:focus { box-shadow: 0 0 0 2px var(--bd-ink), var(--bd-lift); }
+.bd-scroll:hover { background: var(--bd-paper-on); transform: translateY(-50%); }
+@media (max-width: 420px) { .bd-route { gap: 4px; } }
 
 /* Home day panel: to-dos first, the rest as tiles, the diary as a preview card */
 .dp-h { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
@@ -2690,7 +2684,6 @@ button.chipday { cursor: pointer; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --art-paper: #fff; --art-pad: 6%; } }
 :root[data-theme="dark"] { --art-paper: #fff; --art-pad: 6%; }
 .art-card > .art-img, .art-body figure .art-img { background: var(--art-paper, none); border-radius: 16px; padding: var(--art-pad, 0); box-sizing: border-box; }
-.emodict-fam dl > div.drawn .art-mini { background: var(--art-paper, none); }
 .art-new { display: flex; flex-direction: column; gap: 14px; margin-bottom: var(--s3); }
 .art-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .art-head h3 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.02em; color: var(--fg); }
@@ -2709,10 +2702,7 @@ button.chipday { cursor: pointer; }
 .art-past > span { flex: none; font-size: 12px; font-weight: 600; color: var(--fg-3); }
 .art-thumbs { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .art-thumb { flex: none; width: 72px; height: 54px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--art-paper, none); cursor: pointer; display: flex; align-items: center; }
-/* a drawn word in the list: the whole row opens it, with a small picture at the end */
-.emodict-fam dl > div.drawn { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 72px; column-gap: 14px; align-items: center; }
-.emodict-fam dl > div.drawn dt, .emodict-fam dl > div.drawn dd { grid-column: 1; }
-.emodict-fam dl > div.drawn .art-mini { grid-column: 2; grid-row: 1 / span 2; padding: 4px 6px; border: 1px solid var(--line); border-radius: 10px; }
+/* a word in the list: the whole row opens it */
 .emodict-open { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
 .emodict-open::after { content: ""; position: absolute; inset: 0; }
 .emodict-fam dl > div { position: relative; }
