@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getUser } from "@/lib/auth";
 import { roadmap } from "@/lib/db";
 import { bad, unauthorized } from "@/lib/api";
-import { MAX_ITEMS, parseRoad } from "@/lib/roadmap";
+import { MAX_AFTER, MAX_ITEMS, parseRoad } from "@/lib/roadmap";
 import { goalTotals, NO_SUMS } from "@/lib/moneyGoals";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ export async function GET() {
     savings: sav.map((g) => {
       const t = goalTotals({ name: g.name, tier: "short", target: g.target, due: g.due, baseSaving: g.baseSaving, baseInvest: g.baseInvest, investValue: g.investValue },
         { ...NO_SUMS, saving: g.saving, invest: g.invest });
-      return { id: g.id, name: g.name, created: g.created, due: g.due, done: g.done || t.reached, share: t.share };
+      return { id: g.id, name: g.name, created: g.created, due: g.due, done: g.done || t.reached, share: t.share, after: g.after };
     }),
   }, { headers: noStore });
 }
@@ -45,11 +45,20 @@ export async function POST(req: Request) {
   return NextResponse.json({ id: await roadmap.add(u.id, g) }, { status: 201 });
 }
 
-/** {id, ...goal} edits it; {id, done} marks it reached or not. */
+/** {id, ...goal} edits it; {id, done} marks it reached or not; {saving, after} sets what a saving goal comes after. */
 export async function PATCH(req: Request) {
   const u = await getUser();
   if (!u) return unauthorized();
   const b = await body(req);
+  if ("saving" in b) {
+    const id = b.saving;
+    if (!Number.isInteger(id) || (id as number) <= 0) return bad("bad id");
+    const raw = b.after;
+    if (!Array.isArray(raw) || raw.length > MAX_AFTER || !raw.every((a) => Number.isInteger(a) && a !== 0)) return bad("bad after");
+    const after = [...new Set(raw as number[])].filter((a) => a !== -(id as number));
+    if (!(await ownsAll(u.id, after))) return bad("bad after");
+    return (await roadmap.setSavingAfter(u.id, id as number, after)) ? NextResponse.json({ ok: true }) : notFound();
+  }
   if (!Number.isInteger(b.id) || (b.id as number) <= 0) return bad("bad id");
   const id = b.id as number;
   if ("done" in b) {

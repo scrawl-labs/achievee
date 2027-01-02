@@ -3034,6 +3034,11 @@ span.pl-done { cursor: default; opacity: .5; }
 .rm-link-btn:disabled { opacity: .5; }
 .rm-x { position: absolute; top: -4px; right: 0; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--fg-3); display: grid; place-items: center; cursor: pointer; }
 .rm-x:hover { background: var(--surface-2); color: var(--fg); }
+.rm-h3row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.rm-h3row h3 { margin: 0 !important; }
+.rm-h3btn { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--accent); cursor: pointer; }
+.rm-h3btn:hover { text-decoration: underline; }
+.rm-h3btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .rm-detail h3 { margin: 0 0 8px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--fg-3); }
 .rm-detail ul { list-style: none; margin: 0; padding: 0; }
 .rm-detail li { font-size: 15px; line-height: 22px; padding: 4px 0; overflow-wrap: anywhere; }

@@ -104,6 +104,8 @@ async function sql() {
     s`ALTER TABLE saving ADD COLUMN IF NOT EXISTS goal_ids INTEGER[] NOT NULL DEFAULT '{}'`,
     s`UPDATE saving SET goal_ids = ARRAY[goal_id] WHERE goal_id IS NOT NULL AND cardinality(goal_ids) = 0`,
     s`ALTER TABLE settings ADD COLUMN IF NOT EXISTS saving_goal INTEGER NOT NULL DEFAULT 0`,
+    // on the roadmap a saving goal can come after other goals too (ids as in roadmap.after)
+    s`ALTER TABLE money_goal ADD COLUMN IF NOT EXISTS road_after INTEGER[] NOT NULL DEFAULT '{}'`,
     // the roadmap: goals on a timeline, ten years out down to this quarter. The title is encrypted. "after" holds the goals
     // this one comes after: a roadmap goal's id, or a saving goal's id made negative.
     s`CREATE TABLE IF NOT EXISTS roadmap (
@@ -1048,6 +1050,7 @@ export const moneyGoals = {
       s`UPDATE saving SET goal_ids = array_remove(goal_ids, ${id}::int), goal_id = (array_remove(goal_ids, ${id}::int))[1] WHERE "user"=${user} AND ${id}::int = ANY(goal_ids)`,
       s`UPDATE settings SET saving_goal=0 WHERE "user"=${user} AND saving_goal=${id}`,
       s`UPDATE roadmap SET after = array_remove(after, ${-id}::int) WHERE "user"=${user} AND ${-id}::int = ANY(after)`,
+      s`UPDATE money_goal SET road_after = array_remove(road_after, ${-id}::int) WHERE "user"=${user} AND ${-id}::int = ANY(road_after)`,
       s`UPDATE goal SET road=0 WHERE "user"=${user} AND road=${-id}`,
       s`DELETE FROM money_goal WHERE "user"=${user} AND id=${id}`,
     ]);
@@ -1067,7 +1070,7 @@ import type { GoalInput, GoalTier, MoneyGoalRow } from "./moneyGoals";
 
 type RoadDb = { id: number; title: string; area: string; start: string; end: string; prec: string; after: number[]; done: boolean };
 /** A saving goal as the roadmap shows it: from the day it was made to the end of its month, with how far the money is. */
-export type RoadSavingRow = { id: number; name: string; created: string; due: string; done: boolean; target: number; baseSaving: number; baseInvest: number; investValue: number | null; saving: number; invest: number };
+export type RoadSavingRow = { id: number; name: string; created: string; due: string; done: boolean; target: number; baseSaving: number; baseInvest: number; investValue: number | null; saving: number; invest: number; after: number[] };
 
 export const roadmap = {
   async list(user: string): Promise<RoadItem[]> {
@@ -1114,24 +1117,31 @@ export const roadmap = {
     const s = await sql();
     await s.transaction([
       s`UPDATE roadmap SET after = array_remove(after, ${id}::int) WHERE "user"=${user} AND ${id}::int = ANY(after)`,
+      s`UPDATE money_goal SET road_after = array_remove(road_after, ${id}::int) WHERE "user"=${user} AND ${id}::int = ANY(road_after)`,
       s`UPDATE goal SET road=0 WHERE "user"=${user} AND road=${id}`,
       s`DELETE FROM roadmap WHERE "user"=${user} AND id=${id}`,
     ]);
+  },
+  /** What a saving goal comes after on the roadmap. False when the goal isn't the user's. */
+  async setSavingAfter(user: string, id: number, after: number[]): Promise<boolean> {
+    const s = await sql();
+    const rows = (await s`UPDATE money_goal SET road_after=${after}::int[] WHERE "user"=${user} AND id=${id} RETURNING id`) as { id: number }[];
+    return rows.length > 0;
   },
   /** Saving goals with a date, and the money linked to each (amounts only). */
   async savings(user: string): Promise<RoadSavingRow[]> {
     const s = await sql();
     const [goals, sums] = await Promise.all([
-      s`SELECT id, name, due, done, target, base_saving, base_invest, invest_value, to_char(created_at, 'YYYY-MM-DD') AS created FROM money_goal WHERE "user"=${user} AND due <> '' ORDER BY id`,
+      s`SELECT id, name, due, done, target, base_saving, base_invest, invest_value, road_after, to_char(created_at, 'YYYY-MM-DD') AS created FROM money_goal WHERE "user"=${user} AND due <> '' ORDER BY id`,
       s`SELECT g AS goal_id, COALESCE(SUM(amount) FILTER (WHERE kind = 'saving'), 0)::float8 AS saving, COALESCE(SUM(amount) FILTER (WHERE kind = 'invest'), 0)::float8 AS invest
         FROM saving, unnest(goal_ids) AS g WHERE "user"=${user} GROUP BY g`,
-    ]) as [(MoneyGoalDb & { created: string })[], { goal_id: number; saving: number; invest: number }[]];
+    ]) as [(MoneyGoalDb & { created: string; road_after: number[] | null })[], { goal_id: number; saving: number; invest: number }[]];
     return goals.map((g) => {
       const m = sums.find((r) => Number(r.goal_id) === g.id);
       return {
         id: g.id, name: decrypt(g.name), created: g.created, due: g.due, done: !!g.done, target: g.target,
         baseSaving: g.base_saving, baseInvest: g.base_invest, investValue: g.invest_value ?? null,
-        saving: Number(m?.saving ?? 0), invest: Number(m?.invest ?? 0),
+        saving: Number(m?.saving ?? 0), invest: Number(m?.invest ?? 0), after: (g.road_after ?? []).map(Number),
       };
     });
   },
