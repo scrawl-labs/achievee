@@ -193,3 +193,12 @@ export function visible(nodes: readonly Node[], win: Window, today: string) {
   }
   return { shown, links };
 }
+
+/** The view to switch to so a goal can be seen: the current one if it already shows it, else the nearest wider one. */
+export function spanShowing(nodes: readonly Node[], id: NodeId, span: Span, today: string): Span {
+  const order: Span[] = ["quarter", "year", "5y", "10y"];
+  const seen = (s: Span) => visible(nodes, windowOf(s, today), today).shown.some((n) => n.id === id);
+  if (seen(span)) return span;
+  const wider = order.slice(order.indexOf(span) + 1), narrower = order.slice(0, order.indexOf(span)).reverse();
+  return [...wider, ...narrower].find(seen) ?? span;
+}

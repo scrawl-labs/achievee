@@ -854,10 +854,18 @@ def place_forest():
     sun_light(5.5, "#ffe2b0", 34, -40, 2.0)
     litter = noisy_mat("litter", "#5b4a33", "#7a6340", 14, 0.95, 0.5, 90)
     moss = strand_mat("moss", "#3f5a28", "#6c8540")
+    # the forest floor is green all the way back: a mossy ground colour, and a sparser, coarser grass further off
+    floor = noisy_mat("forest floor", "#34461f", "#55652e", 6, 0.95, 0.4, 60)
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 6, 0))
     g = bpy.context.active_object
     g.scale = (50, 50, 1)
-    g.data.materials.append(litter)
+    g.data.materials.append(floor)
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=60, y_subdivisions=60, size=1, location=(0.5, 11.5, -0.002))
+    fp = bpy.context.active_object
+    fp.scale = (24, 16, 1)
+    fp.data.materials.append(floor)
+    fp.data.materials.append(moss)
+    ground_hair(fp, 40000, 0.08, 2, seed=7, child=6)
     bpy.ops.mesh.primitive_grid_add(x_subdivisions=100, y_subdivisions=90, size=1, location=(0.3, 1.2, 0.0))
     mp = bpy.context.active_object
     mp.scale = (6, 5, 1)
