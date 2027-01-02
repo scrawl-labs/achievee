@@ -3124,3 +3124,8 @@ span.pl-done { cursor: default; opacity: .5; }
   .mcell .more { font-size: 10px; line-height: 14px; padding: 0 3px; color: var(--fg-3); }
 }
 
+/* The phone's day view and plan view put a list above the grid. In a page that is exactly the screen's height that list
+   could take all of it and leave the grid 0px tall (nothing to scroll to). Now the page scrolls and the grid keeps a height. */
+.sched-page .tlbox.has-head { flex: none; }
+.sched-page .tlbox.has-head .tl { flex: none; height: max(360px, calc(100dvh - 260px)); }
+

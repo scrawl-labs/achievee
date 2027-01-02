@@ -220,7 +220,8 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
   const side = (i: number) => (days.length > 2 && i >= days.length - 2 ? "right" : "left"); // keep the popover inside the grid
 
   return (
-    <div className="tlbox">
+    // a header above the grid (the phone's day tasks, the plan's list) can grow long: then the page scrolls and the grid keeps its own height
+    <div className={header && !aside ? "tlbox has-head" : "tlbox"}>
       {typeof header === "function" ? header(onCreate ? taskDragApi : undefined) : header}
       {onCreate && hint && (
         <div className="tl-tip" role="note">
