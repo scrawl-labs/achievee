@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getUser } from "@/lib/auth";
 import { todos } from "@/lib/db";
+import { fillRoutines } from "@/lib/routinesDb";
 import { bad, unauthorized } from "@/lib/api";
 import { parseTodoCreate, parseTodoId, parseTodoPatch, parseTodoQuery } from "@/lib/todos";
 
@@ -18,6 +19,7 @@ export async function GET(req: Request) {
   if (!u) return unauthorized();
   const q = parseTodoQuery(new URL(req.url).searchParams);
   if (!q.ok) return bad(q.error);
+  await fillRoutines(u.id, q.value.from, q.value.to, new URL(req.url).searchParams.get("tz"));
   return NextResponse.json(await todos.range(u.id, q.value.from, q.value.to));
 }
 

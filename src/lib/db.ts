@@ -113,6 +113,18 @@ async function sql() {
     s`CREATE INDEX IF NOT EXISTS roadmap_user ON roadmap ("user")`,
     // the roadmap goal a week's goal serves (0 = none; negative = a saving goal)
     s`ALTER TABLE goal ADD COLUMN IF NOT EXISTS road INTEGER NOT NULL DEFAULT 0`,
+    // routines: something done on set weekdays over a stretch of days, put in by itself (see lib/routines). The title is
+    // encrypted. dows: 0 = Sunday; no time: start_min = -1; until '' = no end; fill_from: the day it was made or last changed.
+    s`CREATE TABLE IF NOT EXISTS routine (
+      id SERIAL PRIMARY KEY, "user" TEXT NOT NULL, title TEXT NOT NULL, dows INTEGER[] NOT NULL, start_min INTEGER NOT NULL DEFAULT -1,
+      end_min INTEGER NOT NULL DEFAULT -1, "from" TEXT NOT NULL, until TEXT NOT NULL DEFAULT '', fill_from TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+    s`CREATE INDEX IF NOT EXISTS routine_user ON routine ("user")`,
+    // each (routine, day) put in once, so a day deleted by hand stays deleted
+    s`CREATE TABLE IF NOT EXISTS routine_made ("user" TEXT NOT NULL, routine INTEGER NOT NULL, date TEXT NOT NULL, PRIMARY KEY ("user", routine, date))`,
+    // the routine a to-do or a plan block was put in by (0 = none)
+    s`ALTER TABLE todo ADD COLUMN IF NOT EXISTS routine INTEGER NOT NULL DEFAULT 0`,
+    s`ALTER TABLE native_event ADD COLUMN IF NOT EXISTS routine INTEGER NOT NULL DEFAULT 0`,
   ]).catch((e) => { _ready = undefined; throw e; });
   await _ready;
   return s;
@@ -173,7 +185,7 @@ export async function deleteUserData(user: string) {
   const s = await sql();
   await s.transaction([
     s`DELETE FROM diary WHERE "user"=${user}`, s`DELETE FROM expense WHERE "user"=${user}`,
-    s`DELETE FROM income WHERE "user"=${user}`, s`DELETE FROM saving WHERE "user"=${user}`, s`DELETE FROM workout WHERE "user"=${user}`, s`DELETE FROM body WHERE "user"=${user}`, s`DELETE FROM intake WHERE "user"=${user}`, s`DELETE FROM settings WHERE "user"=${user}`, s`DELETE FROM weekly_review WHERE "user"=${user}`, s`DELETE FROM goal WHERE "user"=${user}`, s`DELETE FROM goal_check WHERE "user"=${user}`, s`DELETE FROM todo WHERE "user"=${user}`, s`DELETE FROM native_event WHERE "user"=${user}`, s`DELETE FROM weekly_plan WHERE "user"=${user}`, s`DELETE FROM integration WHERE "user"=${user}`, s`DELETE FROM push_sub WHERE "user"=${user}`, s`DELETE FROM monthly_letter WHERE "user"=${user}`, s`DELETE FROM money_note WHERE "user"=${user}`, s`DELETE FROM money_goal WHERE "user"=${user}`, s`DELETE FROM roadmap WHERE "user"=${user}`,
+    s`DELETE FROM income WHERE "user"=${user}`, s`DELETE FROM saving WHERE "user"=${user}`, s`DELETE FROM workout WHERE "user"=${user}`, s`DELETE FROM body WHERE "user"=${user}`, s`DELETE FROM intake WHERE "user"=${user}`, s`DELETE FROM settings WHERE "user"=${user}`, s`DELETE FROM weekly_review WHERE "user"=${user}`, s`DELETE FROM goal WHERE "user"=${user}`, s`DELETE FROM goal_check WHERE "user"=${user}`, s`DELETE FROM todo WHERE "user"=${user}`, s`DELETE FROM native_event WHERE "user"=${user}`, s`DELETE FROM weekly_plan WHERE "user"=${user}`, s`DELETE FROM integration WHERE "user"=${user}`, s`DELETE FROM push_sub WHERE "user"=${user}`, s`DELETE FROM monthly_letter WHERE "user"=${user}`, s`DELETE FROM money_note WHERE "user"=${user}`, s`DELETE FROM money_goal WHERE "user"=${user}`, s`DELETE FROM roadmap WHERE "user"=${user}`, s`DELETE FROM routine WHERE "user"=${user}`, s`DELETE FROM routine_made WHERE "user"=${user}`,
     s`DELETE FROM accounts WHERE user_id=${user}`, s`DELETE FROM users WHERE id=${user}`,
   ]);
 }
@@ -257,7 +269,10 @@ import type { BodyRow, BodyValues } from "./body";
 import type { IntakeRow, IntakeKind } from "./intake";
 import { TODO_HARD_LIMIT, type TodoCountRow, type TodoCreate, type TodoPatch, type TodoRow } from "./todos";
 import { isOutcome, NATIVE_EVENT_HARD_LIMIT, type EventKind, type NativeEventCreate, type NativeEventPatch, type NativeEventRow } from "./nativeEvents";
-import { WEEKLY_MAX, type WeeklyCreate, type WeeklyRow } from "./weekly";
+import { groupWeekly } from "./weekly";
+import { daysOn, fillWindow, ROUTINE_MAX, timed, type RoutineInput, type RoutineRow } from "./routines";
+import { sameTitle } from "./weekPlan";
+import { addDays } from "./dates";
 import { GOAL_HARD_LIMIT, type GoalCreate, type GoalPatch, type GoalRow, type GoalScope } from "./goals";
 export type SavingRow = { id: number; date: string; kind: "saving" | "invest"; memo: string; amount: number; goals: number[] };
 
@@ -614,15 +629,15 @@ export const goalChecks = {
   },
 };
 
-type TodoDb = Omit<TodoRow, "text"> & { text: string };
-const toTodo = (r: TodoDb): TodoRow => ({ ...r, text: decrypt(r.text) });
+type TodoDb = Omit<TodoRow, "text" | "routine"> & { text: string; routine?: number };
+const toTodo = ({ routine, ...r }: TodoDb): TodoRow => ({ ...r, text: decrypt(r.text), ...(routine ? { routine: Number(routine) } : {}) });
 
 /** Own (non-Google) todos, one row per item, keyed by calendar day. The text is encrypted at rest. */
 export const todos = {
   /** [from, to] inclusive, ordered date → position → id. */
   async range(user: string, from: string, to: string): Promise<TodoRow[]> {
     const s = await sql();
-    const rows = (await s`SELECT id, date, text, done, position FROM todo
+    const rows = (await s`SELECT id, date, text, done, position, routine FROM todo
       WHERE "user"=${user} AND date >= ${from} AND date <= ${to}
       ORDER BY date, position, id`) as TodoDb[];
     return rows.map(toTodo);
@@ -636,11 +651,11 @@ export const todos = {
   /** Appends after the last position. Returns null when the per-day hard limit is already reached. One statement, so the race window is small, but under READ COMMITTED concurrent requests are not serialized: the limit is a loose abuse guard (it can be exceeded by a few) and MAX(position)+1 can repeat (ordering stays deterministic via position, id). */
   async add(user: string, t: TodoCreate): Promise<TodoRow | null> {
     const s = await sql();
-    const rows = (await s`INSERT INTO todo ("user", date, text, position)
-      SELECT ${user}::text, ${t.date}::text, ${encrypt(t.text)}::text, COALESCE(MAX(position) + 1, 0)
+    const rows = (await s`INSERT INTO todo ("user", date, text, position, routine)
+      SELECT ${user}::text, ${t.date}::text, ${encrypt(t.text)}::text, COALESCE(MAX(position) + 1, 0), ${t.routine ?? 0}::int
       FROM todo WHERE "user"=${user} AND date=${t.date}
       HAVING COUNT(*) < ${TODO_HARD_LIMIT}::int
-      RETURNING id, date, text, done, position`) as TodoDb[];
+      RETURNING id, date, text, done, position, routine`) as TodoDb[];
     return rows[0] ? toTodo(rows[0]) : null;
   },
   /**
@@ -658,7 +673,7 @@ export const todos = {
       WHERE id=${p.id} AND "user"=${user}
         AND (${date}::text IS NULL OR ${date}::text = date
           OR (SELECT COUNT(*) FROM todo c WHERE c."user"=${user} AND c.date=${date}::text) < ${TODO_HARD_LIMIT}::int)
-      RETURNING id, date, text, done, position`) as TodoDb[];
+      RETURNING id, date, text, done, position, routine`) as TodoDb[];
     if (rows[0]) return toTodo(rows[0]);
     if (date === null) return null;
     const owned = (await s`SELECT id FROM todo WHERE id=${p.id} AND "user"=${user}`) as { id: number }[];
@@ -671,32 +686,111 @@ export const todos = {
   },
 };
 
-type NativeDb = { id: number; date: string; end_date?: string; all_day?: boolean; start_min: number; end_min: number; title: string; kind: string; outcome?: string; extra_min?: number };
+type NativeDb = { id: number; date: string; end_date?: string; all_day?: boolean; start_min: number; end_min: number; title: string; kind: string; outcome?: string; extra_min?: number; routine?: number };
 const toNative = (r: NativeDb): NativeEventRow => ({
   id: r.id, date: r.date, endDate: r.end_date && r.end_date > r.date ? r.end_date : r.date, allDay: r.all_day === true,
   startMin: r.start_min, endMin: r.end_min, title: decrypt(r.title), kind: r.kind === "plan" ? "plan" : "appointment",
   ...(isOutcome(r.outcome) ? { outcome: r.outcome, extraMin: r.extra_min ?? 0 } : {}),
+  ...(r.routine ? { routine: Number(r.routine) } : {}),
 });
 
 /** Own calendar events (created in Achievee, shown beside the Google ones). The title is encrypted at rest. */
-export const weeklyPlans = {
-  async list(user: string): Promise<WeeklyRow[]> {
+type RoutineDb = { id: number; title: string; dows: number[]; start_min: number; end_min: number; from: string; until: string; fill_from: string };
+const toRoutine = (r: RoutineDb): RoutineRow & { fillFrom: string } => ({
+  id: r.id, title: decrypt(r.title), dows: (r.dows ?? []).map(Number), startMin: r.start_min, endMin: r.end_min, from: r.from, until: r.until, fillFrom: r.fill_from,
+});
+
+/** Routines (see lib/routines). The title is encrypted at rest. */
+export const routines = {
+  /** The old "every week" templates become timed routines once (the DELETE … RETURNING makes only one caller do it). */
+  async adoptWeekly(user: string, today: string): Promise<void> {
     const s = await sql();
-    const rows = (await s`SELECT id, title, dow, start_min, end_min FROM weekly_plan WHERE "user"=${user} ORDER BY start_min, id`) as { id: number; title: string; dow: number; start_min: number; end_min: number }[];
-    return rows.map((r) => ({ id: r.id, title: decrypt(r.title), dow: r.dow, startMin: r.start_min, endMin: r.end_min }));
+    const old = (await s`DELETE FROM weekly_plan WHERE "user"=${user} RETURNING id, title, dow, start_min, end_min`) as { id: number; title: string; dow: number; start_min: number; end_min: number }[];
+    if (old.length === 0) return;
+    const groups = groupWeekly(old.map((r) => ({ id: r.id, title: decrypt(r.title), dow: r.dow, startMin: r.start_min, endMin: r.end_min })));
+    for (const g of groups) {
+      await s`INSERT INTO routine ("user", title, dows, start_min, end_min, "from", until, fill_from)
+        VALUES (${user}, ${encrypt(g.title)}, ${g.dows}::int[], ${g.startMin}, ${g.endMin}, ${today}, '', ${today})`;
+    }
   },
-  /** Null when the user already has WEEKLY_MAX. */
-  async add(user: string, w: WeeklyCreate): Promise<WeeklyRow | null> {
+  async list(user: string): Promise<(RoutineRow & { fillFrom: string })[]> {
     const s = await sql();
-    const rows = (await s`INSERT INTO weekly_plan ("user", title, dow, start_min, end_min)
-      SELECT ${user}::text, ${encrypt(w.title)}::text, ${w.dow}::int, ${w.startMin}::int, ${w.endMin}::int
-      FROM weekly_plan WHERE "user"=${user} HAVING COUNT(*) < ${WEEKLY_MAX}::int
+    const rows = (await s`SELECT id, title, dows, start_min, end_min, "from", until, fill_from FROM routine WHERE "user"=${user} ORDER BY id`) as RoutineDb[];
+    return rows.map(toRoutine);
+  },
+  /** Null when the user already has ROUTINE_MAX. */
+  async add(user: string, r: RoutineInput, today: string): Promise<RoutineRow | null> {
+    const s = await sql();
+    const rows = (await s`INSERT INTO routine ("user", title, dows, start_min, end_min, "from", until, fill_from)
+      SELECT ${user}::text, ${encrypt(r.title)}::text, ${r.dows}::int[], ${r.startMin}::int, ${r.endMin}::int, ${r.from}::text, ${r.until}::text, ${today}::text
+      FROM routine WHERE "user"=${user} HAVING COUNT(*) < ${ROUTINE_MAX}::int
       RETURNING id`) as { id: number }[];
-    return rows[0] ? { id: rows[0].id, ...w } : null;
+    return rows[0] ? { id: rows[0].id, ...r } : null;
   },
-  async remove(user: string, id: number) {
+  /**
+   * What it put in from today on and nobody touched goes (a to-do not done; a block still at the routine's time and not
+   * told about), and from today the days are put in again as it is now. Days before today are left as they are.
+   */
+  async clearAhead(user: string, id: number, today: string): Promise<boolean> {
     const s = await sql();
-    await s`DELETE FROM weekly_plan WHERE "user"=${user} AND id=${id}`;
+    const mine = (await s`SELECT start_min, end_min FROM routine WHERE id=${id} AND "user"=${user}`) as { start_min: number; end_min: number }[];
+    if (mine.length === 0) return false;
+    const { start_min, end_min } = mine[0];
+    if (start_min >= 0) {
+      const gone = (await s`DELETE FROM native_event WHERE "user"=${user} AND routine=${id} AND date >= ${today} AND outcome = ''
+        AND start_min=${start_min} AND end_min=${end_min} RETURNING date`) as { date: string }[];
+      const dates = gone.map((g) => g.date);
+      if (dates.length) await s`DELETE FROM todo WHERE "user"=${user} AND routine=${id} AND done = false AND date = ANY(${dates}::text[])`;
+    } else await s`DELETE FROM todo WHERE "user"=${user} AND routine=${id} AND done = false AND date >= ${today}`;
+    await s`DELETE FROM routine_made WHERE "user"=${user} AND routine=${id} AND date >= ${today}`;
+    return true;
+  },
+  async update(user: string, id: number, r: RoutineInput, today: string): Promise<RoutineRow | null> {
+    if (!(await routines.clearAhead(user, id, today))) return null;
+    const s = await sql();
+    const rows = (await s`UPDATE routine SET title=${encrypt(r.title)}, dows=${r.dows}::int[], start_min=${r.startMin}, end_min=${r.endMin},
+      "from"=${r.from}, until=${r.until}, fill_from=${today} WHERE id=${id} AND "user"=${user} RETURNING id`) as { id: number }[];
+    return rows[0] ? { id, ...r } : null;
+  },
+  async remove(user: string, id: number, today: string): Promise<boolean> {
+    if (!(await routines.clearAhead(user, id, today))) return false;
+    const s = await sql();
+    await s`DELETE FROM routine WHERE id=${id} AND "user"=${user}`;
+    await s`DELETE FROM routine_made WHERE "user"=${user} AND routine=${id}`;
+    return true;
+  },
+  /**
+   * Puts in the routines' days in [from, to] not put in yet (see fillWindow), each (routine, day) once. A day that already
+   * has a to-do (or, for a timed routine, a block) with the same title gets nothing more. Returns how many things it added.
+   */
+  async fill(user: string, from: string, to: string, today: string): Promise<number> {
+    await routines.adoptWeekly(user, today);
+    const all = await routines.list(user);
+    if (all.length === 0) return 0;
+    const s = await sql();
+    const claimed: { r: RoutineRow; date: string }[] = [];
+    for (const r of all) {
+      const w = fillWindow(from, to, today, r.fillFrom);
+      const days = w ? daysOn(r, w[0], w[1]) : [];
+      if (days.length === 0) continue;
+      const got = (await s`INSERT INTO routine_made ("user", routine, date) SELECT ${user}::text, ${r.id}::int, d FROM unnest(${days}::text[]) AS d
+        ON CONFLICT DO NOTHING RETURNING date`) as { date: string }[];
+      for (const g of got) claimed.push({ r, date: g.date });
+    }
+    if (claimed.length === 0) return 0;
+    const lo = claimed.reduce((a, c) => (c.date < a ? c.date : a), claimed[0].date);
+    const hi = claimed.reduce((a, c) => (c.date > a ? c.date : a), claimed[0].date);
+    const have = await todos.range(user, lo, hi);
+    const blocks = claimed.some((c) => timed(c.r)) ? await nativeEvents.range(user, lo, addDays(hi, 1)) : [];
+    let n = 0;
+    for (const { r, date } of claimed) {
+      const hasTodo = have.some((x) => x.date === date && sameTitle(x.text, r.title));
+      if (timed(r) && !blocks.some((e) => e.date === date && sameTitle(e.title, r.title))) {
+        if (await nativeEvents.add(user, { date, startMin: r.startMin, endMin: r.endMin, title: r.title, kind: "plan", routine: r.id })) n++;
+      }
+      if (!hasTodo && (await todos.add(user, { date, text: r.title, routine: r.id }))) n++;
+    }
+    return n;
   },
 };
 
@@ -704,25 +798,25 @@ export const nativeEvents = {
   /** Events touching [from, to): `to` exclusive, like /api/events. A several-day event counts from any of its days. */
   async range(user: string, from: string, to: string): Promise<NativeEventRow[]> {
     const s = await sql();
-    const rows = (await s`SELECT id, date, end_date, all_day, start_min, end_min, title, kind, outcome, extra_min FROM native_event
+    const rows = (await s`SELECT id, date, end_date, all_day, start_min, end_min, title, kind, outcome, extra_min, routine FROM native_event
       WHERE "user"=${user} AND date < ${to} AND GREATEST(date, end_date) >= ${from} ORDER BY date, start_min, id`) as NativeDb[];
     return rows.map(toNative);
   },
   /** One month (any day of it), for the day panel's event count and list. */
   async month(user: string, ym: string): Promise<NativeEventRow[]> {
     const s = await sql(), [a, b] = bounds(ym);
-    const rows = (await s`SELECT id, date, end_date, all_day, start_min, end_min, title, kind, outcome, extra_min FROM native_event
+    const rows = (await s`SELECT id, date, end_date, all_day, start_min, end_min, title, kind, outcome, extra_min, routine FROM native_event
       WHERE "user"=${user} AND date <= ${b} AND GREATEST(date, end_date) >= ${a} ORDER BY date, start_min, id`) as NativeDb[];
     return rows.map(toNative);
   },
   /** Returns null when the per-day hard limit is already reached (a loose abuse guard, like todos). */
   async add(user: string, e: NativeEventCreate): Promise<NativeEventRow | null> {
     const s = await sql();
-    const rows = (await s`INSERT INTO native_event ("user", date, end_date, all_day, start_min, end_min, title, kind)
-      SELECT ${user}::text, ${e.date}::text, ${e.endDate ?? e.date}::text, ${e.allDay === true}::boolean, ${e.startMin}::int, ${e.endMin}::int, ${encrypt(e.title)}::text, ${e.kind}::text
+    const rows = (await s`INSERT INTO native_event ("user", date, end_date, all_day, start_min, end_min, title, kind, routine)
+      SELECT ${user}::text, ${e.date}::text, ${e.endDate ?? e.date}::text, ${e.allDay === true}::boolean, ${e.startMin}::int, ${e.endMin}::int, ${encrypt(e.title)}::text, ${e.kind}::text, ${e.routine ?? 0}::int
       FROM native_event WHERE "user"=${user} AND date=${e.date}
       HAVING COUNT(*) < ${NATIVE_EVENT_HARD_LIMIT}::int
-      RETURNING id, date, end_date, all_day, start_min, end_min, title, kind, outcome, extra_min`) as NativeDb[];
+      RETURNING id, date, end_date, all_day, start_min, end_min, title, kind, outcome, extra_min, routine`) as NativeDb[];
     return rows[0] ? toNative(rows[0]) : null;
   },
   /** Partial update; null when there is no such event for this user. */
@@ -738,7 +832,7 @@ export const nativeEvents = {
       start_min=COALESCE(${p.startMin ?? null}::int, start_min), end_min=COALESCE(${p.endMin ?? null}::int, end_min),
       kind=COALESCE(${p.kind ?? null}::text, kind), outcome=COALESCE(${outcome}::text, outcome), extra_min=COALESCE(${extra}::int, extra_min)
       WHERE id=${p.id} AND "user"=${user}
-      RETURNING id, date, end_date, all_day, start_min, end_min, title, kind, outcome, extra_min`) as NativeDb[];
+      RETURNING id, date, end_date, all_day, start_min, end_min, title, kind, outcome, extra_min, routine`) as NativeDb[];
     return rows[0] ? toNative(rows[0]) : null;
   },
   async remove(user: string, id: number): Promise<boolean> {
@@ -748,7 +842,7 @@ export const nativeEvents = {
   },
   async one(user: string, id: number): Promise<NativeEventRow | null> {
     const s = await sql();
-    const rows = (await s`SELECT id, date, end_date, all_day, start_min, end_min, title, kind, outcome, extra_min FROM native_event
+    const rows = (await s`SELECT id, date, end_date, all_day, start_min, end_min, title, kind, outcome, extra_min, routine FROM native_event
       WHERE id=${id} AND "user"=${user}`) as NativeDb[];
     return rows[0] ? toNative(rows[0]) : null;
   },

@@ -3,7 +3,7 @@ import type { TodoRow } from "./todosUi";
 
 /** One row of the unified task list: an own to-do (editable) or a Google task (read-only). Pure helpers, no React, no I/O. */
 export type TaskEntry =
-  | { source: "own"; key: string; id: number; text: string; done: boolean }
+  | { source: "own"; key: string; id: number; text: string; done: boolean; routine?: boolean }
   | { source: "google"; key: string; text: string; done: boolean };
 
 /**
@@ -12,7 +12,7 @@ export type TaskEntry =
  */
 export function mergeTasks(own: readonly TodoRow[], google: readonly TaskItem[]): TaskEntry[] {
   const all: TaskEntry[] = [
-    ...own.map((r): TaskEntry => ({ source: "own", key: `o${r.id}`, id: r.id, text: r.text, done: r.done })),
+    ...own.map((r): TaskEntry => ({ source: "own", key: `o${r.id}`, id: r.id, text: r.text, done: r.done, ...(r.routine ? { routine: true } : {}) })),
     ...google.map((g, i): TaskEntry => ({ source: "google", key: `g${i}`, text: g.title, done: g.done })),
   ];
   return [...all.filter((e) => !e.done), ...all.filter((e) => e.done)];

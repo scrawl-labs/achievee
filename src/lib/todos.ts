@@ -2,8 +2,9 @@ import { isYmd } from "./dates";
 import { GOAL_ID_MAX, GOAL_POSITION_MAX, GOAL_TEXT_MAX, fail, isGoalId, isRecord, parseText, type Parsed } from "./goals";
 import type { DayData } from "./types";
 
-export type TodoRow = { id: number; date: string; text: string; done: boolean; position: number };
-export type TodoCreate = { date: string; text: string };
+/** `routine`: the routine that put it in (absent for one added by hand). */
+export type TodoRow = { id: number; date: string; text: string; done: boolean; position: number; routine?: number };
+export type TodoCreate = { date: string; text: string; routine?: number };
 export type TodoPatch = { id: number; text?: string; done?: boolean; date?: string; position?: number };
 export type TodoQuery = { from: string; to: string };
 /** What the month aggregation needs: no text, so nothing has to be decrypted. */

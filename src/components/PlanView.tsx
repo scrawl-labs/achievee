@@ -4,21 +4,19 @@ import { addDays, dow, mondayOf } from "@/lib/dates";
 import { todayStr } from "@/lib/clientTime";
 import type { GoalRow } from "@/lib/goals";
 import type { DayEvent } from "@/lib/types";
-import { groupWeekly, weekFill } from "@/lib/weekly";
 import { isPlan, plannedMinutes, sameTitle, slotChoices, DEFAULT_BLOCK } from "@/lib/weekPlan";
 import { useEvents } from "./useEvents";
 import { useGoals } from "./useGoals";
-import { useGoalChecks } from "./useGoalChecks";
 import { useTasksRange } from "./useTasksRange";
 import { useNativeEvents } from "./useNativeEvents";
 import { useI18n } from "./I18n";
 import { useWide } from "./useWide";
 import { useDur } from "./useDur";
 import TimeGrid, { hhmm, nowMinutes } from "./TimeGrid";
-import { useWeekly } from "./useWeekly";
+import { useRoutines } from "./useRoutines";
+import RoutineList, { RoutineSeed } from "./RoutineList";
 import GoalInput from "./GoalInput";
 import RoadLink, { useRoadChoices } from "./RoadLink";
-import KeepDots from "./KeepDots";
 import Icon from "./Icon";
 import type { DragItem, TaskDrag } from "./TaskChip";
 
@@ -28,8 +26,9 @@ const LENS = [30, 60, 90, 120, 180, 240] as const;
 type Slot = { date: string; startMin: number; endMin: number };
 
 /**
- * Planning a week. Only a few big things get time on the calendar ("this week's to-dos", up to about three); things kept up day by day get no time, just the days they were done ticked; last week's
- * unfinished to-dos can go to a day's to-dos. Nothing asks to fill the week: what is left free is time to rest.
+ * Planning a week. Only a few big things get time on the calendar ("this week's to-dos", up to about three); routines go in
+ * by themselves on their days (see RoutineList); last week's unfinished to-dos can go to a day's to-dos. Nothing asks to fill
+ * the week: what is left free is time to rest.
  * Dragging any of them onto the calendar still makes a plan block.
  */
 export default function PlanView({ date, onPickDay }: { date: string; onPickDay: (d: string) => void }) {
@@ -40,10 +39,9 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
   const { events, error } = useEvents(start, addDays(start, 7));
   const own = useNativeEvents();
   const goals = useGoals("week", start);
-  const checks = useGoalChecks(start, addDays(start, 6));
   const before = useTasksRange(addDays(start, -7), addDays(start, -1));
   const week = useTasksRange(start, addDays(start, 6));
-  const weekly = useWeekly();
+  const routines = useRoutines();
   const dur = useDur();
 
   const all = events ?? NO_EVENTS;
@@ -52,8 +50,9 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
   const thisWeek = mondayOf(today);
   const w = t(start === addDays(thisWeek, 7) ? "plan.wk.next" : start === thisWeek ? "plan.wk.this" : "plan.wk.other");
 
+  // goals from before routines that were "kept up day by day" are no longer shown (routines took their place)
   const doing = goals.rows.filter((g) => !g.done && g.kind !== "keep");
-  const keeping = goals.rows.filter((g) => g.kind === "keep");
+  const [seeding, setSeeding] = useState<GoalRow | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
   const [linking, setLinking] = useState<GoalRow | null>(null);
   const road = useRoadChoices();
@@ -88,31 +87,6 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
     </div>
   );
 
-  // every week: the templates as lines, and putting the missing ones into this week at once
-  const groups = groupWeekly(weekly.rows);
-  const fill = weekFill(weekly.rows, all, start, isPlan);
-  const [fillNote, setFillNote] = useState<string | null>(null);
-  const [filling, setFilling] = useState(false);
-  const fillWeek = async () => {
-    setFilling(true);
-    let n = 0;
-    for (const x of fill.add) {
-      if (await own.create({ date: x.date, startMin: x.startMin, endMin: x.endMin, title: x.title, kind: "plan" })) n++;
-    }
-    setFilling(false);
-    setFillNote([t("plan.weeklyAdded", { n }), fill.clash.length ? t("plan.weeklyClash", { n: fill.clash.length }) : ""].filter(Boolean).join(". "));
-  };
-  type Group = (typeof groups)[number];
-  // a weekly line is in once nothing of it is left to add (a time that clashes stays out and is noted when filling)
-  const missing = (g: Group) => fill.add.filter((x) => g.rows.some((r) => r.dow === x.dow && r.startMin === x.startMin && r.title === x.title));
-  const putWeekly = async (g: Group) => {
-    for (const x of missing(g)) {
-      await own.create({ date: x.date, startMin: x.startMin, endMin: x.endMin, title: x.title, kind: "plan" });
-    }
-  };
-  const weeklyOf = (title: string) => groups.find((g) => sameTitle(g.title, title)) ?? null;
-  const weeklyText = (g: Group) => t("plan.kWeekly", { d: `${g.dows.map((d) => fmt.weekdayShort(d)).join(", ")} ${hhmm(g.startMin)} – ${hhmm(g.endMin)}` });
-
   /** The times set for a title this week, one line a day ("월 21:00 – 22:00" / "화 10:00 – 11:00, 14:00 – 15:00"); a time never breaks. */
   const booked = (title: string) => {
     const byDay = new Map<string, string[]>();
@@ -133,7 +107,8 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
       onCancel={() => setPlacing(null)}
       onPut={async (s, every) => {
         if (!(await own.create({ date: s.date, startMin: s.startMin, endMin: s.endMin, title, kind: "plan" }))) return false;
-        if (every) await weekly.sync(null, { title, ...s }, true);
+        // every week at this time: a routine from this day on (today's block is already in, so it is not put in twice)
+        if (every) await routines.add({ title, dows: [dow(s.date)], startMin: s.startMin, endMin: s.endMin, from: s.date, until: "" });
         setPlacing(null);
         return true;
       }} />
@@ -161,22 +136,19 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
     : <b>{g.text}</b>;
 
   const doItem = (drag: TaskDrag | undefined, g: GoalRow) => {
-    const wk = weeklyOf(g.text);
     const times = booked(g.text);
-    const sub = wk ? weeklyText(wk) : times || t("plan.notYet");
+    const sub = times || t("plan.notYet");
     const key = `g${g.id}`;
     return (
       <div key={g.id}>
         {item(drag, { text: g.text, minutes: DEFAULT_BLOCK }, (
           <>
-            <span className="pl-txt">{title(g)}<small className={times || wk ? "num on" : undefined}>{sub}</small></span>
-            {wk && missing(wk).length > 0 ? <button type="button" className="pl-plus" aria-label={t("plan.putAria", { t: g.text })} onClick={() => void putWeekly(wk)}>{t("plan.put")}</button>
-              : setBtn(key, g.text)}
+            <span className="pl-txt">{title(g)}<small className={times ? "num on" : undefined}>{sub}</small></span>
+            {setBtn(key, g.text)}
             <RowMenu title={g.text} items={[
               { label: t("plan.rename"), run: () => setEditing(g.id) },
-              { label: t("plan.toKeep"), run: () => void goals.patch(g.id, { kind: "keep" }) },
+              { label: t("rt.toRoutine"), run: () => setSeeding(g) },
               roadItem(g),
-              ...(wk ? [{ label: t("plan.stopWeekly"), run: () => void weekly.remove(wk.rows.map((r) => r.id)) }] : []),
               { label: t("common.delete"), danger: true, run: () => void goals.remove(g.id) },
             ]} />
           </>
@@ -186,27 +158,6 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
     );
   };
 
-  const keepItem = (g: GoalRow) => {
-    const n = checks.count(g.id, days);
-    return (
-      <div key={g.id}>
-        <div className="pl-item keep">
-          <span className="pl-txt">{title(g)}
-            <KeepDots title={g.text} days={days} today={today} has={(d) => checks.has(g.id, d)} onTick={(d) => void checks.toggle(g.id, d)} />
-            {n > 0 && <small>{t("plan.keepDays", { n })}</small>}
-          </span>
-          <RowMenu title={g.text} items={[
-            { label: t("plan.rename"), run: () => setEditing(g.id) },
-            { label: t("plan.toDo"), run: () => void goals.patch(g.id, { kind: "do" }) },
-            roadItem(g),
-            { label: t("common.delete"), danger: true, run: () => void goals.remove(g.id) },
-          ]} />
-        </div>
-      </div>
-    );
-  };
-
-  const shownGroups = groups.filter((g) => !doing.some((x) => sameTitle(x.text, g.title)));
   const tray = (drag: TaskDrag | undefined) => (
     <section className="pl-tray" aria-label={t("plan.tray")}>
       {wide && <p className="pl-tip">{t("plan.roomTip")}</p>}
@@ -214,31 +165,13 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
       <div className="pl-g">
         <div className="pl-gh"><small className="pl-one-l">{t("plan.doHead")}</small><span>{t("plan.doHint")}</span></div>
         {doing.map((g) => doItem(drag, g))}
-        {shownGroups.map((g) => {
-          const set = missing(g).length === 0;
-          return <div key={g.key}>{item(drag, { text: g.title, minutes: g.endMin - g.startMin }, (
-            <>
-              <span className="pl-txt"><b>{g.title}</b><small className="num on">{weeklyText(g)}</small></span>
-              {set ? <span className="pl-in">{t("plan.isIn")}</span>
-                : <button type="button" className="pl-plus" aria-label={t("plan.putAria", { t: g.title })} onClick={() => void putWeekly(g)}>{t("plan.put")}</button>}
-              <RowMenu title={g.title} items={[{ label: t("plan.stopWeekly"), danger: true, run: () => void weekly.remove(g.rows.map((r) => r.id)) }]} />
-            </>
-          ))}</div>;
-        })}
-        {fill.add.length > 1 && <button type="button" className="pl-link" disabled={filling} onClick={() => void fillWeek()}>{t("plan.weeklyFill", { w })}</button>}
-        {fillNote && <p className="pl-note" role="status">{fillNote}</p>}
-        {goals.settled && weekly.ready && doing.length === 0 && shownGroups.length === 0 && draft === null && <p className="pl-empty">{t("plan.empty")}</p>}
+        {goals.settled && doing.length === 0 && draft === null && <p className="pl-empty">{t("plan.empty")}</p>}
         {draft !== null
           ? <GoalInput initial={draft} allowUnchanged label={t("goal.new")} placeholder={t("goal.placeholder")} returnFocus={addBtn} onSubmit={addGoal} onCancel={() => setDraft(null)} />
           : <button type="button" ref={addBtn} className="pl-add" onClick={() => setDraft("")}><Icon name="plus" size={14} />{t("goal.add")}</button>}
       </div>
 
-      {keeping.length > 0 && (
-        <div className="pl-g">
-          <div className="pl-gh"><small>{t("plan.keepHead")}</small><span>{t("plan.keepHint")}</span></div>
-          {keeping.map(keepItem)}
-        </div>
-      )}
+      <RoutineList routines={routines} />
 
       {leftover.length > 0 && (
         <div className="pl-g pl-left">
@@ -273,8 +206,9 @@ export default function PlanView({ date, onPickDay }: { date: string; onPickDay:
       <TimeGrid days={days} events={events} error={error} onPickDay={onPickDay} taskRow="none"
         header={wide ? summary : (drag) => <>{summary}{tray(drag)}</>}
         aside={wide ? tray : undefined} asideFirst
-        onCreate={own.create} onRename={own.rename} newKind="plan" weekly={weekly} onRemove={own.remove}
+        onCreate={own.create} onRename={own.rename} newKind="plan" routines={routines} onRemove={own.remove}
         onMove={(id, to) => own.update({ id, ...to })} />
+      {seeding && <RoutineSeed routines={routines} seed={{ title: seeding.text }} onClose={() => setSeeding(null)} onSaved={() => void goals.remove(seeding.id)} />}
       {linking && <RoadLink goal={linking} onClose={() => setLinking(null)} onPick={(r) => void goals.patch(linking.id, { road: r })} />}
     </>
   );
