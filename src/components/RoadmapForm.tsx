@@ -50,9 +50,6 @@ export default function RoadmapForm({ id, items, savings, all, onClose, onSaved,
   const y0 = Number(today.slice(0, 4));
   const years = Array.from({ length: 41 }, (_, i) => y0 - 5 + i);
 
-  const others = all.filter((n) => n.id !== id).sort((a, b) => a.start - b.start);
-  const loops = (n: Node) => id !== undefined && makesLoop(all, id, n.id);
-  const areaOf = (n: Node) => t(`rm.a.${n.area}`);
   void savings;
 
   const dateInput = (v: string, set: (v: string) => void, label: string, edge: "start" | "end" | "moment") => {
@@ -130,24 +127,7 @@ export default function RoadmapForm({ id, items, savings, all, onClose, onSaved,
 
         <div className="rm-f">
           <span className="ac-label">{t("rm.after")}</span>
-          {others.length === 0 ? <p className="rm-hint">{t("rm.afterNone")}</p> : (
-            <>
-              <p className="rm-hint">{t("rm.afterHint")}</p>
-              <ul className="rm-after">
-                {others.map((n) => {
-                  const on = after.includes(n.id), off = !on && (loops(n) || after.length >= MAX_AFTER);
-                  return (
-                    <li key={n.id}>
-                      <label className={off ? "off" : ""} title={loops(n) ? t("rm.loop") : undefined}>
-                        <input type="checkbox" checked={on} disabled={off} onChange={() => setAfter(on ? after.filter((x) => x !== n.id) : [...after, n.id])} />
-                        <span>{n.title}</span><small>{areaOf(n)}</small>
-                      </label>
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
-          )}
+          <AfterList id={id} all={all} after={after} setAfter={setAfter} />
         </div>
 
         {err && <p className="qa-err" role="alert">{err}</p>}
@@ -155,6 +135,71 @@ export default function RoadmapForm({ id, items, savings, all, onClose, onSaved,
           {id !== undefined && <button type="button" className="rm-del" disabled={busy} onClick={() => void remove()}>{t("rm.delete")}</button>}
           <Button type="button" onClick={onClose}>{t("rm.cancel")}</Button>
           <Button type="submit" variant="primary" disabled={busy || !title.trim() || endBefore}>{t("rm.save")}</Button>
+        </div>
+      </form>
+    </div>,
+    document.body,
+  );
+}
+
+/** The goals to pick from as what comes first: not itself, and not one that would make a loop (it already leads there). */
+function AfterList({ id, all, after, setAfter }: { id?: NodeId; all: Node[]; after: NodeId[]; setAfter: (a: NodeId[]) => void }) {
+  const { t } = useI18n();
+  const others = all.filter((n) => n.id !== id).sort((a, b) => a.start - b.start);
+  const loops = (n: Node) => id !== undefined && makesLoop(all, id, n.id);
+  if (others.length === 0) return <p className="rm-hint">{t("rm.afterNone")}</p>;
+  return (
+    <>
+      <p className="rm-hint">{t("rm.afterHint")}</p>
+      <ul className="rm-after">
+        {others.map((n) => {
+          const on = after.includes(n.id), off = !on && (loops(n) || after.length >= MAX_AFTER);
+          return (
+            <li key={n.id}>
+              <label className={off ? "off" : ""} title={loops(n) ? t("rm.loop") : undefined}>
+                <input type="checkbox" checked={on} disabled={off} onChange={() => setAfter(on ? after.filter((x) => x !== n.id) : [...after, n.id])} />
+                <span>{n.title}</span><small>{t(`rm.a.${n.area}`)}</small>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+/**
+ * Only what a goal comes after, picked straight from its panel. A saving goal has nothing else to change here (its name,
+ * amount and date live in Money), so this is where its arrows are set.
+ */
+export function BeforePick({ node, all, onClose, onSave }: { node: Node; all: Node[]; onClose: () => void; onSave: (after: NodeId[]) => Promise<boolean> }) {
+  const { t } = useI18n();
+  const [after, setAfter] = useState<NodeId[]>(node.after);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [onClose]);
+  const save = async () => {
+    setBusy(true); setErr("");
+    const ok = await onSave(after);
+    setBusy(false);
+    if (ok) onClose(); else setErr(t("rm.fail"));
+  };
+  return createPortal(
+    <div className="qa-dim" onMouseDown={(ev) => { if (ev.target === ev.currentTarget) onClose(); }}>
+      <form className="qa-sheet rm-form" role="dialog" aria-modal="true" aria-labelledby="rm-before-title" onSubmit={(ev) => { ev.preventDefault(); void save(); }}>
+        <header className="qa-head">
+          <h2 id="rm-before-title">{t("rm.beforeFor", { t: node.title })}</h2>
+          <button type="button" className="qa-x" onClick={onClose} aria-label={t("common.close")}><Icon name="close" /></button>
+        </header>
+        <div className="rm-f"><AfterList id={node.id} all={all} after={after} setAfter={setAfter} /></div>
+        {err && <p className="qa-err" role="alert">{err}</p>}
+        <div className="rm-f-acts">
+          <Button type="button" onClick={onClose}>{t("rm.cancel")}</Button>
+          <Button type="submit" variant="primary" disabled={busy}>{t("rm.save")}</Button>
         </div>
       </form>
     </div>,

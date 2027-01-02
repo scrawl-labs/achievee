@@ -13,9 +13,9 @@ import {
 import { useI18n } from "./I18n";
 import { useApi } from "./useApi";
 import Icon from "./Icon";
-import RoadmapForm from "./RoadmapForm";
+import RoadmapForm, { BeforePick } from "./RoadmapForm";
 
-export type RoadSaving = { id: number; name: string; created: string; due: string; done: boolean; share: number | null };
+export type RoadSaving = { id: number; name: string; created: string; due: string; done: boolean; share: number | null; after?: NodeId[] };
 export type RoadData = { items: RoadItem[]; savings: RoadSaving[] };
 
 /** One colour per area: soft enough to sit behind white text as a tint, clear enough as a diamond. */
@@ -34,7 +34,7 @@ const monthAfter = (ym: string) => {
 /** A saving goal on the timeline: from the day it was made to the end of the month it's due, in the money lane. */
 const savingNode = (g: RoadSaving): Node => {
   const end = yearT(monthAfter(g.due)), made = yearT(g.created);
-  return { id: -g.id, area: "money", title: g.name, after: [], share: g.done ? 1 : g.share, done: g.done, start: Math.min(made, end - 1 / 12), end };
+  return { id: -g.id, area: "money", title: g.name, after: g.after ?? [], share: g.done ? 1 : g.share, done: g.done, start: Math.min(made, end - 1 / 12), end };
 };
 
 let canvas: HTMLCanvasElement | null = null;
@@ -241,7 +241,16 @@ export default function RoadmapView({ onOpen }: { onOpen: (t: Tab) => void }) {
 
       {selected && <Detail node={selected} all={all} items={items} savings={api.data?.savings ?? []} week={(week.data ?? []).filter((g) => g.road === selected.id)}
         onClose={() => setSel(null)} onEdit={() => setForm({ id: selected.id })} onOpen={onOpen} onPick={show}
-        onDone={async (done) => { await fetch("/api/roadmap", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: selected.id, done }) }); await api.reload(); }} />}
+        onDone={async (done) => { await fetch("/api/roadmap", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: selected.id, done }) }); await api.reload(); }}
+        onBefore={async (after) => {
+          // a saving goal keeps only its arrows here; a roadmap goal is sent whole with the new ones
+          const it = items.find((i) => i.id === selected.id);
+          const body = selected.id < 0 ? { saving: -selected.id, after } : it && { id: it.id, title: it.title, area: it.area, start: it.start, end: it.end, prec: it.prec, after };
+          if (!body) return false;
+          const ok = (await fetch("/api/roadmap", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null))?.ok ?? false;
+          if (ok) await api.reload();
+          return ok;
+        }} />}
 
       {form && <RoadmapForm id={form.id} items={items} savings={api.data?.savings ?? []} all={all}
         onClose={() => setForm(null)}
@@ -273,13 +282,15 @@ export function useWhen() {
   };
 }
 
-function Detail({ node, all, items, savings, week, onClose, onEdit, onDone, onOpen, onPick }: {
+function Detail({ node, all, items, savings, week, onClose, onEdit, onDone, onOpen, onPick, onBefore }: {
   node: Node; all: Node[]; items: RoadItem[]; savings: RoadSaving[]; week: GoalRow[];
   onClose: () => void; onEdit: () => void; onDone: (done: boolean) => Promise<void>; onOpen: (t: Tab) => void; onPick: (id: NodeId) => void;
+  onBefore: (after: NodeId[]) => Promise<boolean>;
 }) {
   const { t } = useI18n();
   const when = useWhen();
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
   const before = node.after.map((id) => all.find((n) => n.id === id)).filter((n): n is Node => !!n).sort((a, b) => a.start - b.start);
   const next = all.filter((n) => n.after.includes(node.id)).sort((a, b) => a.start - b.start);
   const saving = node.id < 0;
@@ -309,7 +320,14 @@ function Detail({ node, all, items, savings, week, onClose, onEdit, onDone, onOp
         </div>
         <button type="button" className="rm-x" aria-label={t("common.close")} onClick={onClose}><Icon name="close" size={18} /></button>
       </div>
-      <div><h3>{t("rm.before")}</h3>{list(before)}</div>
+      <div>
+        <div className="rm-h3row">
+          <h3>{t("rm.before")}</h3>
+          {all.length > 1 && <button type="button" className="rm-h3btn" onClick={() => setPicking(true)}>{t(before.length ? "rm.changeBefore" : "rm.pickBefore")}</button>}
+        </div>
+        {list(before)}
+      </div>
+      {picking && <BeforePick node={node} all={all} onClose={() => setPicking(false)} onSave={onBefore} />}
       <div><h3>{t("rm.next")}</h3>{list(next)}</div>
       <div>
         <h3>{t("rm.doing")}</h3>
