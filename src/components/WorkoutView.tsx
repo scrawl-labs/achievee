@@ -34,10 +34,13 @@ export default function WorkoutView({ sel, setSel, goal, onGoal, intakeGoals, on
   const { data, reload } = useApi<WorkoutRow[]>(`/api/workouts?from=${addDays(month, -7)}&to=${addDays(nextMonth, 7)}`);
   const rows = data ?? [];
   const monthRows = rows.filter((r) => r.date >= month && r.date < nextMonth);
+  // the list also keeps this week's days from last month, so on the 1st it doesn't say "nothing" under "3 this week"
+  const listFrom = week < month ? week : month;
+  const listRows = rows.filter((r) => r.date >= listFrom && r.date < nextMonth);
   const w = tally(rows, week, weekEnd), m = tally(rows, month, nextMonth);
   const today = todayStr();
   // the month's sessions under one heading per day, newest day first
-  const byDay = [...monthRows].sort((a, b) => b.date.localeCompare(a.date)).reduce<[string, WorkoutRow[]][]>((out, r) => {
+  const byDay = [...listRows].sort((a, b) => b.date.localeCompare(a.date)).reduce<[string, WorkoutRow[]][]>((out, r) => {
     const last = out[out.length - 1];
     if (last && last[0] === r.date) last[1].push(r); else out.push([r.date, [r]]);
     return out;
@@ -141,8 +144,8 @@ export default function WorkoutView({ sel, setSel, goal, onGoal, intakeGoals, on
                 <Button type="submit" variant="primary">{t("common.add")}</Button>
               </form>
             )}
-            {monthRows.length === 0 && <p className="muted">{t("wo.empty")}</p>}
-            <div className="ex-days" hidden={monthRows.length === 0}>
+            {listRows.length === 0 && <p className="muted">{t("wo.empty")}</p>}
+            <div className="ex-days" hidden={listRows.length === 0}>
             {byDay.map(([date, rows]) => (
             <div key={date}>
             <DayHeader day={dayLabel(date, today, fmt, { today: t("common.today"), yesterday: t("common.yesterday") })} total={rows.length > 1 ? dur(rows.reduce((n, r) => n + r.minutes, 0)) : undefined} />
