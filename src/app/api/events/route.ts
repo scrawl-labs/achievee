@@ -9,6 +9,7 @@ import { resolveGoogleAccess } from "@/lib/googleToken";
 import { bad, privateCache, unauthorized } from "@/lib/api";
 import { safeTz } from "@/lib/tz";
 import { hiddenCalendarsOf } from "@/lib/hiddenCalendars";
+import { fillRoutinesUntil } from "@/lib/routinesDb";
 
 export const dynamic = "force-dynamic";
 const noStore = { "Cache-Control": "private, no-store" }; // a revoked/none answer must not be replayed after the user reconnects
@@ -28,7 +29,8 @@ export async function GET(req: Request) {
   if (!YMD.test(from) || !YMD.test(to) || to <= from) return bad("bad range");
   const u = await getUser();
   if (!u) return unauthorized();
-  const own = ownEvents(u.id, from, to); // runs alongside the Google calls; never rejects
+  // routines first, so what they put in for these days is in the answer; then own events run alongside the Google calls (never rejects)
+  const own = fillRoutinesUntil(u.id, from, to, p.get("tz")).then(() => ownEvents(u.id, from, to));
   const hidden = hiddenCalendarsOf(u.id, "events"); // never rejects either
   try {
     const access = await resolveGoogleAccess(u);

@@ -13,8 +13,9 @@ export const isOutcome = (v: unknown): v is Outcome => v === "done" || v === "ov
 /** The longest "it took longer" that can be told (minutes). */
 export const EXTRA_MAX = 8 * 60;
 /** `endDate` is the last day (inclusive), the same as `date` for a one-day event. Only all-day events span several days. */
-export type NativeEventRow = { id: number; date: string; endDate: string; allDay: boolean; startMin: number; endMin: number; title: string; kind: EventKind; outcome?: Outcome; extraMin?: number };
-export type NativeEventCreate = { date: string; endDate?: string; allDay?: boolean; startMin: number; endMin: number; title: string; kind: EventKind };
+/** `routine`: the routine that put it in (absent for one made by hand). */
+export type NativeEventRow = { id: number; date: string; endDate: string; allDay: boolean; startMin: number; endMin: number; title: string; kind: EventKind; outcome?: Outcome; extraMin?: number; routine?: number };
+export type NativeEventCreate = { date: string; endDate?: string; allDay?: boolean; startMin: number; endMin: number; title: string; kind: EventKind; routine?: number };
 /** `outcome` "" clears it. Moving an event to another day or time clears it too (the db layer does that). */
 export type NativeEventPatch = { id: number; title?: string; date?: string; endDate?: string; allDay?: boolean; startMin?: number; endMin?: number; kind?: EventKind; outcome?: Outcome | ""; extraMin?: number };
 
@@ -144,6 +145,7 @@ export function toDayEvents(r: NativeEventRow, from?: string, to?: string): DayE
     allDay: r.allDay === true, startMin: r.startMin, endMin: r.endMin, source: "native", kind: r.kind,
     ...(multi ? { spanFrom: r.date, spanTo: r.endDate } : {}),
     ...(r.outcome ? { outcome: r.outcome, ...(r.outcome === "over" ? { extraMin: r.extraMin ?? 0 } : {}) } : {}),
+    ...(r.routine ? { routine: true } : {}),
   }));
 }
 /** One-day events only (the single entry); kept for callers that have one row of one day. */

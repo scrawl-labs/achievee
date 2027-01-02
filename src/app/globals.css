@@ -3129,3 +3129,22 @@ span.pl-done { cursor: default; opacity: .5; }
 .sched-page .tlbox.has-head { flex: none; }
 .sched-page .tlbox.has-head .tl { flex: none; height: max(360px, calc(100dvh - 260px)); }
 
+/* ---- routines: the list in the week's plan (tap a line to change it) and the form */
+.rt-list .rt-row { display: flex; align-items: center; gap: var(--s3); width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.rt-list .rt-row:hover .rt-txt b { color: var(--accent); }
+.rt-list .rt-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.rt-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rt-txt b { font-size: 15px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; }
+.rt-txt small { font-size: 13px; line-height: 18px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
+.rt-txt small.soon { color: var(--accent); }
+.rt-tag { flex: none; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--fg-2); background: var(--surface-2); padding: 4px 8px; border-radius: 6px; }
+.rt-row.over { opacity: .5; }
+.rt-list .pl-add { margin-top: var(--s2); }
+.rt-dows { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.rt-dows button { aspect-ratio: 1; max-width: 48px; width: 100%; justify-self: center; border: 0; border-radius: 99px; background: var(--surface-2); color: var(--fg-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.rt-dows button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.rt-dows button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rt-where { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 14px; line-height: 20px; color: var(--fg-3); }
+.rt-where.on { color: var(--fg); }
+.tk-src.rt { color: var(--accent); background: color-mix(in oklab, var(--accent) 14%, transparent); }
+

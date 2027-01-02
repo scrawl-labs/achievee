@@ -2,7 +2,7 @@ import { GOAL_TEXT_MAX } from "./goals";
 
 /** Pure helpers behind the day panel's own to-dos (the server owns the real rules; this mirrors the contract). */
 
-export type TodoRow = { id: number; date: string; text: string; done: boolean; position: number };
+export type TodoRow = { id: number; date: string; text: string; done: boolean; position: number; routine?: number };
 export type TodoEdit = Partial<Pick<TodoRow, "text" | "done">>;
 
 /** Same cap as goals (the server reuses it); anything longer is rejected with 400. */

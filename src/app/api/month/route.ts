@@ -8,6 +8,7 @@ import { mergeTodoCounts, type TodoCountRow } from "@/lib/todos";
 import { bad, privateCache, unauthorized } from "@/lib/api";
 import { safeTz } from "@/lib/tz";
 import { hiddenCalendarsOf } from "@/lib/hiddenCalendars";
+import { fillRoutines } from "@/lib/routinesDb";
 import type { MonthData } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -38,8 +39,10 @@ export async function GET(req: Request) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) return bad("bad ym");
   const u = await getUser();
   if (!u) return unauthorized();
-  const own = ownTodoCounts(u.id, ym); // started now so it runs alongside the Google calls; never rejects
-  const ownEv = ownEventRows(u.id, ym);
+  // routines put in first (never rejects), then the own to-dos and events, alongside the Google calls; none of them rejects
+  const filled = fillRoutines(u.id, `${ym}-01`, `${ym}-31`, p.get("tz"));
+  const own = filled.then(() => ownTodoCounts(u.id, ym));
+  const ownEv = filled.then(() => ownEventRows(u.id, ym));
   const hidden = hiddenCalendarsOf(u.id, "month"); // never rejects
   try {
     const access = await resolveGoogleAccess(u);

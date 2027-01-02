@@ -22,6 +22,7 @@ export default function TaskChip({ task, badge = false, onToggle, drag }: { task
     <>
       <span className="check" aria-hidden="true" />
       <span className="tk-title">{task.text || t("common.untitled")}</span>
+      {task.source === "own" && task.routine && badge && <span className="tk-src rt" title={t("rt.mark")}>{t("rt.mark")}</span>}
       {task.source === "google" && <>{badge && <span className="tk-src" aria-hidden="true">Google</span>}<span className="sr-only">{t("task.google")}</span></>}
     </>
   );
