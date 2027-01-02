@@ -9,7 +9,8 @@ What changed from mallow_places.py, and why (the first look read as a generic AI
 - Felt with fine fibres and a stitched face (thread eyes and mouth), no glossy beads, no pink blush ovals.
 - The body is a little lopsided: the head tilts, one ear droops.
 - The jar holds folded paper notes, not glowing orbs; nothing in the scene glows for decoration.
-- The camera sits off to the side at a person's eye level, with only mild depth of field.
+- The camera sits a little to the side at a person's eye level, with only mild depth of field. On wide screens Mallow
+  sits in the middle, a little above centre, so the talk box fits under him.
 """
 import math
 import os
@@ -1073,10 +1074,10 @@ stage("place")
 cam = bpy.data.cameras.new("cam")
 cam_o = link(bpy.data.objects.new("cam", cam))
 target = info["target"]
-if VIEW == "wide":   # Mallow left of centre; the replies sit on the right
-    cam.lens = 40
-    cam_o.location = target + Vector((0.75, -2.3, 0.45))
-    look = target + Vector((0.42, 0, 0.12))
+if VIEW == "wide":   # Mallow in the middle, a little above centre, so the talk box fits under him
+    cam.lens = float(os.environ.get("LENS", 40))
+    cam_o.location = target + Vector((float(os.environ.get("CX", 0.6)), -float(os.environ.get("CD", 2.9)), 0.45))
+    look = target + Vector((float(os.environ.get("LX", 0.0)), 0, float(os.environ.get("LZ", -0.1))))
 else:                # phone: Mallow in the upper half
     cam.lens = 35
     # phones are narrower than 9:16 and the picture is cropped at both sides, so keep Mallow near the middle
