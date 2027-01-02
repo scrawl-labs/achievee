@@ -84,7 +84,7 @@ export default function RoadmapView({ onOpen }: { onOpen: (t: Tab) => void }) {
   useEffect(() => {
     if (reveal === null || !all.some((n) => n.id === reveal)) return;
     const s = spanShowing(all, reveal, span, today);
-    if (s !== span) pick(s);
+    if (s !== span) setSpan(s); // only for now: the view you chose stays your default
     setReveal(null);
   }, [reveal, all, span, today]); // eslint-disable-line react-hooks/exhaustive-deps
   const when = useWhen();
@@ -183,12 +183,18 @@ export default function RoadmapView({ onOpen }: { onOpen: (t: Tab) => void }) {
             {AREAS.map((a) => <line key={a} className="rm-lane" x1={0} x2={W} y1={(laneY.get(a) ?? 0) + (rows.get(a) ?? 1) * ROW_H + 2 * PAD} y2={(laneY.get(a) ?? 0) + (rows.get(a) ?? 1) * ROW_H + 2 * PAD} />)}
             {nowX >= 0 && nowX < W && <g className="rm-now"><line x1={nowX} x2={nowX} y1={TOP - 30} y2={H} /><text x={nowX + 6} y={TOP - 32}>{t("rm.now")}</text></g>}
 
-            {[...next].map(([a, n]) => (
-              <text key={`next-${a}`} className="rm-next" x={nowX >= 0 && nowX < 160 ? nowX + 10 : 12} y={(laneY.get(a) ?? 0) + PAD + ROW_H / 2 + FS * 0.34} role="button" tabIndex={0}
-                onClick={() => show(n.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(n.id); } }}>
-                {t("rm.later", { title: n.title, when: when(n, items, api.data?.savings ?? [], true) })} →
-              </text>
-            ))}
+            {[...next].map(([a, n]) => {
+              const label = `${t("rm.later", { title: n.title, when: when(n, items, api.data?.savings ?? [], true) })} →`;
+              const x = nowX >= 0 && nowX < 160 ? nowX + 10 : 12, top = (laneY.get(a) ?? 0) + PAD;
+              return (
+                <g key={`next-${a}`} className="rm-next" role="button" tabIndex={0} aria-label={label}
+                  onClick={() => show(n.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(n.id); } }}>
+                  {/* the whole row is the target, not just the 13px line of text */}
+                  <rect x={x - 8} y={top - 3} width={textW(label, 400) * 13 / FS + 16} height={ROW_H + 6} rx={8} />
+                  <text x={x} y={top + ROW_H / 2 + FS * 0.34}>{label}</text>
+                </g>
+              );
+            })}
 
             {arrows.map(({ a, b, hot }) => (
               <path key={`${a.id}>${b.id}`} d={arrowPath(a, b)} className={hot ? "rm-link hot" : "rm-link"} markerEnd={`url(#${hot ? "rm-ahp" : "rm-ah"})`} />

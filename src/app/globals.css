@@ -3000,8 +3000,11 @@ span.pl-done { cursor: default; opacity: .5; }
 .rm-now text { fill: var(--accent); font-size: 11px; font-weight: 700; }
 .rm-week rect { fill: var(--accent); fill-opacity: .07; }
 .rm-week text { fill: var(--accent); font-size: 11px; opacity: .85; }
-.rm-next { fill: var(--fg-3); font-size: 13px; cursor: pointer; }
-.rm-next:hover, .rm-next:focus-visible { fill: var(--fg); outline: none; }
+.rm-next { cursor: pointer; outline: none; }
+.rm-next text { fill: var(--fg-3); font-size: 13px; }
+.rm-next rect { fill: transparent; }
+.rm-next:hover text, .rm-next:focus-visible text { fill: var(--fg); }
+.rm-next:focus-visible rect { stroke: var(--accent); stroke-width: 2; }
 .rm-link { fill: none; stroke: var(--fg-3); stroke-opacity: .7; stroke-width: 1.2; }
 .rm-link.hot { stroke: var(--accent); stroke-opacity: 1; stroke-width: 1.6; }
 .rm-ah { fill: var(--fg-3); }
