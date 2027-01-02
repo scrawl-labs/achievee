@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ getUser: vi.fn(), list: vi.fn(), count: vi.fn(), own: vi.fn(), add: vi.fn(), update: vi.fn(), done: vi.fn(), remove: vi.fn(), savings: vi.fn(), savAfter: vi.fn() }));
+const m = vi.hoisted(() => ({ getUser: vi.fn(), list: vi.fn(), count: vi.fn(), own: vi.fn(), add: vi.fn(), update: vi.fn(), done: vi.fn(), remove: vi.fn(), savings: vi.fn(), savAfter: vi.fn(), next: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ getUser: m.getUser }));
 vi.mock("@/lib/db", () => ({
-  roadmap: { list: m.list, count: m.count, ownNodes: m.own, add: m.add, update: m.update, setDone: m.done, remove: m.remove, savings: m.savings, setSavingAfter: m.savAfter },
+  roadmap: { list: m.list, count: m.count, ownNodes: m.own, add: m.add, update: m.update, setDone: m.done, remove: m.remove, savings: m.savings, setSavingAfter: m.savAfter, setNext: m.next },
 }));
 
 import { DELETE, GET, PATCH, POST } from "@/app/api/roadmap/route";
@@ -74,5 +74,16 @@ describe("/api/roadmap", () => {
     m.savAfter.mockResolvedValue(false);
     expect((await PATCH(req("PATCH", { saving: 7, after: [] }))).status).toBe(404);
     expect(m.update).not.toHaveBeenCalled();
+  });
+
+  it("sets what comes after a goal, saving goals included, only among the user's own", async () => {
+    expect((await PATCH(req("PATCH", { next: -4, targets: [1, 2, -4, 1] }))).status).toBe(200);
+    expect(m.next).toHaveBeenCalledWith("me", -4, [1, 2]);
+    expect((await PATCH(req("PATCH", { next: 1, targets: [] }))).status).toBe(200);
+    expect(m.next).toHaveBeenLastCalledWith("me", 1, []);
+    expect((await PATCH(req("PATCH", { next: 1, targets: [99] }))).status).toBe(400);
+    expect((await PATCH(req("PATCH", { next: 77, targets: [1] }))).status).toBe(400);
+    expect((await PATCH(req("PATCH", { next: 0, targets: [] }))).status).toBe(400);
+    expect(m.next).toHaveBeenCalledTimes(2);
   });
 });

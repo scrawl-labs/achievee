@@ -45,11 +45,20 @@ export async function POST(req: Request) {
   return NextResponse.json({ id: await roadmap.add(u.id, g) }, { status: 201 });
 }
 
-/** {id, ...goal} edits it; {id, done} marks it reached or not; {saving, after} sets what a saving goal comes after. */
+/** {id, ...goal} edits it; {id, done} marks it reached or not; {saving, after} sets what a saving goal comes after; {next, targets} sets what comes after a goal. */
 export async function PATCH(req: Request) {
   const u = await getUser();
   if (!u) return unauthorized();
   const b = await body(req);
+  if ("next" in b) {
+    const id = b.next, raw = b.targets;
+    if (!Number.isInteger(id) || id === 0) return bad("bad id");
+    if (!Array.isArray(raw) || raw.length > MAX_ITEMS || !raw.every((a) => Number.isInteger(a) && a !== 0)) return bad("bad targets");
+    const targets = [...new Set(raw as number[])].filter((a) => a !== id);
+    if (!(await ownsAll(u.id, [id as number, ...targets]))) return bad("bad targets");
+    await roadmap.setNext(u.id, id as number, targets);
+    return NextResponse.json({ ok: true });
+  }
   if ("saving" in b) {
     const id = b.saving;
     if (!Number.isInteger(id) || (id as number) <= 0) return bad("bad id");

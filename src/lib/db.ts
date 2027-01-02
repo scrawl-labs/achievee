@@ -4,7 +4,7 @@ import { NO_BUDGET, type Budget } from "./budget";
 import { decrypt, encrypt, EncryptionConfigError, fingerprint } from "./crypto";
 import { parseHiddenCalendars } from "./calendarSources";
 import { knownIds } from "./emotions";
-import type { Area, Precision, RoadInput, RoadItem } from "./roadmap";
+import { MAX_AFTER, type Area, type Precision, type RoadInput, type RoadItem } from "./roadmap";
 
 // Diary + expenses live in Postgres (Neon via Vercel Marketplace; sets DATABASE_URL). Rows are keyed by the Google account id.
 let _sql: ReturnType<typeof neon> | undefined;
@@ -1120,6 +1120,20 @@ export const roadmap = {
       s`UPDATE money_goal SET road_after = array_remove(road_after, ${id}::int) WHERE "user"=${user} AND ${id}::int = ANY(road_after)`,
       s`UPDATE goal SET road=0 WHERE "user"=${user} AND road=${id}`,
       s`DELETE FROM roadmap WHERE "user"=${user} AND id=${id}`,
+    ]);
+  },
+  /**
+   * The goals that come after `id` (a roadmap goal, or a saving goal as its negative id): each of `targets` gets an arrow
+   * from it (unless already holding as many as it can), every other goal loses one.
+   */
+  async setNext(user: string, id: number, targets: number[]) {
+    const s = await sql();
+    const road = targets.filter((x) => x > 0), sav = targets.filter((x) => x < 0).map((x) => -x);
+    await s.transaction([
+      s`UPDATE roadmap SET after = array_remove(after, ${id}::int) WHERE "user"=${user} AND ${id}::int = ANY(after) AND NOT (id = ANY(${road}::int[]))`,
+      s`UPDATE money_goal SET road_after = array_remove(road_after, ${id}::int) WHERE "user"=${user} AND ${id}::int = ANY(road_after) AND NOT (id = ANY(${sav}::int[]))`,
+      s`UPDATE roadmap SET after = array_append(after, ${id}::int) WHERE "user"=${user} AND id = ANY(${road}::int[]) AND NOT (${id}::int = ANY(after)) AND cardinality(after) < ${MAX_AFTER}`,
+      s`UPDATE money_goal SET road_after = array_append(road_after, ${id}::int) WHERE "user"=${user} AND id = ANY(${sav}::int[]) AND NOT (${id}::int = ANY(road_after)) AND cardinality(road_after) < ${MAX_AFTER}`,
     ]);
   },
   /** What a saving goal comes after on the roadmap. False when the goal isn't the user's. */
