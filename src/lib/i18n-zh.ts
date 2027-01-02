@@ -15,7 +15,7 @@ export const ZH = {
   "mr.ask": "讀完幫你挑情緒詞？", "mr.short": "再多寫一點就能讀了。", "mr.reading": "瑪洛正在讀", "mr.q": "會不會是這樣的心情？", "mr.none": "嗯…找不到剛好的詞。要我一個一個問你嗎？", "mr.full": "一天最多三個情緒詞。拿掉一個就能加進來。", "mr.game": "不太確定的話，我一個一個問你", "mr.again": "再讀一次", "mr.retry": "再試一次", "mr.close": "不是這樣", "mr.fail": "哎呀，現在讀不太到…等一下再試試？", "mr.busy": "現在要讀的日記好多…等一下再試試？",
   "common.close": "關閉", "common.edit": "編輯", "common.cancel": "取消", "inc.income": "收入", "inc.balance": "剩餘", "inc.new": "新增收入", "inc.addAria": "新增收入", "inc.empty": "還沒有收入", "inc.startDay": "支出月份起始日", "inc.startHint": "從這一天起算，到下個月的前一天為一個月。", "inc.day": "{n} 日",
   "inc.payTitle": "依月份指定發薪日", "inc.startOf": "{m} 起始日", "inc.payReset": "恢復預設（{n} 日）", "inc.payHint": "若因週末或假日提早發薪，請在此指定當月起始日。只會改變該月。",
-  "rem.turnOn": "晚上 9 點提醒我", "rem.turnOff": "晚上 9 點提醒：已開啟（關閉）", "rem.needInstall": "加入主畫面後即可收到提醒。", "rem.denied": "瀏覽器設定已封鎖通知。",
+  "rem.turnOn": "晚上 9 點提醒我", "rem.turnOff": "晚上 9 點提醒：已開啟（關閉）", "rem.needInstall": "加入主畫面後即可收到提醒。", "rem.denied": "瀏覽器設定已封鎖通知。", "rem.failed": "沒能開啟，請稍後再試一次。",
   "nav.settings": "設定", "set.notify": "通知", "set.reminder": "晚上 9 點提醒", "set.reminderDesc": "若當天還沒選情緒詞，晚上 9 點會提醒你。", "rem.turnOffShort": "關閉", "rem.turnOnShort": "開啟", "set.look": "畫面與語言", "set.goals": "目標與基準", "set.workoutGoal": "每週運動目標", "set.perWeek": "每週 {n} 次", "set.water": "每日飲水目標", "set.protein": "每日蛋白質目標", "set.about": "關於", "set.contact": "聯絡我們", "set.deleteTitle": "要刪除所有紀錄嗎？", "set.deleteDetail": "日記、支出、運動、行程都會被刪除，並登出。", "set.deleteAck": "我了解這無法復原", "set.danger": "危險區域", "set.deleteBtn": "刪除", "set.deleteDesc": "這會刪除你在 Achievee 儲存的所有紀錄。", "set.vocab": "到目前為止你用過 {n} 個情緒詞。",
   "set.startDay": "支出月份起始日", "set.startHint": "支出與收入以這一天為一個月的起點（例如發薪日），算到下個月的前一天。",
   "set.currency": "貨幣", "set.currencyNote": "只會改變符號，你輸入的金額不會換算。",

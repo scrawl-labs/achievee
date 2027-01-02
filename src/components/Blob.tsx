@@ -10,7 +10,9 @@ export default function Blob({ level, label }: { level: number; label?: string |
       </g>
       {level === 4 && <path className="spark" d="M38 2l1.6 4.4L44 8l-4.4 1.6L38 14l-1.6-4.4L32 8l4.4-1.6z" />}
       {label !== undefined && label !== "" && (
-        <text x="22" y="22" textAnchor="middle" dominantBaseline="central" className="lbl">{label}</text>
+        // longer labels ("2/4", "12/15") shrink to stay inside the flower
+        <text x="22" y="22" textAnchor="middle" dominantBaseline="central" className="lbl"
+          style={String(label).length >= 4 ? { fontSize: 11 } : String(label).length === 3 ? { fontSize: 14 } : undefined}>{label}</text>
       )}
     </svg>
   );

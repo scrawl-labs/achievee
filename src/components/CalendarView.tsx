@@ -74,7 +74,8 @@ export default function CalendarView({ ym, month, stats, sel, setSel, onDiary, o
               <button key={i} className={`hm-cell${date === sel ? " sel" : ""}${date === today ? " today" : ""}${date > today ? " ahead" : ""}`} onClick={() => setSel(date)}
                 aria-label={`${fmt.monthDay(date)}${v && v.total ? ` · ${t("task.count", { done: v.done, total: v.total })}` : ""}`} aria-pressed={date === sel}>
                 <span className="stamp">
-                  <Blob level={lv} label={v && v.total ? v.done : ""} />
+                  {/* done out of all, so it never reads as a second date above the day number */}
+                  <Blob level={lv} label={v && v.total ? `${v.done}/${v.total}` : ""} />
                   {date === sel && lv === 4 && <Confetti key={sel} />}
                 </span>
                 <span className={`dnum${col === 5 ? " sat" : col === 6 ? " sun" : ""}`}>{d}</span>

@@ -14,6 +14,7 @@ const supported = () => typeof window !== "undefined" && "serviceWorker" in navi
 export default function ReminderToggle({ variant = "link" }: { variant?: "link" | "btn" | "switch" }) {
   const { t, locale } = useI18n();
   const [state, setState] = useState<State>("loading");
+  const [failed, setFailed] = useState(false); // said out loud, so a switch that did not move is not a mystery
 
   useEffect(() => {
     if (!KEY) return;
@@ -38,6 +39,7 @@ export default function ReminderToggle({ variant = "link" }: { variant?: "link" 
   if (state === "denied") return <small className="muted">{t("rem.denied")}</small>;
 
   const toggle = async () => {
+    setFailed(false);
     try {
       const reg = await navigator.serviceWorker.ready;
       const existing = await reg.pushManager.getSubscription();
@@ -49,10 +51,11 @@ export default function ReminderToggle({ variant = "link" }: { variant?: "link" 
       if ((await Notification.requestPermission()) !== "granted") { setState(Notification.permission === "denied" ? "denied" : "off"); return; }
       const sub = existing ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(KEY) });
       const r = await fetch("/api/push/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subscription: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, locale }) });
-      if (!r.ok) { await sub.unsubscribe(); return; }
+      if (!r.ok) { await sub.unsubscribe(); setFailed(true); return; }
       setState("on");
-    } catch { /* the toggle simply stays where it was */ }
+    } catch { setFailed(true); }
   };
-  if (variant === "switch") return <button type="button" role="switch" aria-checked={state === "on"} aria-label={state === "on" ? t("rem.turnOff") : t("rem.turnOn")} className="sx-switch" onClick={toggle}><i /></button>;
-  return <button type="button" className={variant === "btn" ? "btn" : undefined} onClick={toggle} aria-pressed={state === "on"}>{variant === "btn" ? (state === "on" ? t("rem.turnOffShort") : t("rem.turnOnShort")) : state === "on" ? t("rem.turnOff") : t("rem.turnOn")}</button>;
+  const note = failed ? <small className="muted" role="status">{t("rem.failed")}</small> : null;
+  if (variant === "switch") return <>{note}<button type="button" role="switch" aria-checked={state === "on"} aria-label={state === "on" ? t("rem.turnOff") : t("rem.turnOn")} className="sx-switch" onClick={toggle}><i /></button></>;
+  return <>{note}<button type="button" className={variant === "btn" ? "btn" : undefined} onClick={toggle} aria-pressed={state === "on"}>{variant === "btn" ? (state === "on" ? t("rem.turnOffShort") : t("rem.turnOnShort")) : state === "on" ? t("rem.turnOff") : t("rem.turnOn")}</button></>;
 }
