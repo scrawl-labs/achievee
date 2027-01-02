@@ -142,18 +142,22 @@ export default function RoadmapForm({ id, items, savings, all, onClose, onSaved,
   );
 }
 
-/** The goals to pick from as what comes first: not itself, and not one that would make a loop (it already leads there). */
-function AfterList({ id, all, after, setAfter }: { id?: NodeId; all: Node[]; after: NodeId[]; setAfter: (a: NodeId[]) => void }) {
+/**
+ * Goals to tick. "before": what this one comes after (not itself, and not one it already leads to). "next": what comes
+ * after this one (not one that already leads here, and not one already holding as many arrows as it can).
+ */
+function AfterList({ id, all, after, setAfter, mode = "before" }: { id?: NodeId; all: Node[]; after: NodeId[]; setAfter: (a: NodeId[]) => void; mode?: "before" | "next" }) {
   const { t } = useI18n();
   const others = all.filter((n) => n.id !== id).sort((a, b) => a.start - b.start);
-  const loops = (n: Node) => id !== undefined && makesLoop(all, id, n.id);
+  const loops = (n: Node) => id !== undefined && (mode === "before" ? makesLoop(all, id, n.id) : makesLoop(all, n.id, id));
+  const full = (n: Node) => (mode === "before" ? after.length >= MAX_AFTER : n.after.filter((x) => x !== id).length >= MAX_AFTER);
   if (others.length === 0) return <p className="rm-hint">{t("rm.afterNone")}</p>;
   return (
     <>
-      <p className="rm-hint">{t("rm.afterHint")}</p>
+      <p className="rm-hint">{t(mode === "before" ? "rm.afterHint" : "rm.nextHint")}</p>
       <ul className="rm-after">
         {others.map((n) => {
-          const on = after.includes(n.id), off = !on && (loops(n) || after.length >= MAX_AFTER);
+          const on = after.includes(n.id), off = !on && (loops(n) || full(n));
           return (
             <li key={n.id}>
               <label className={off ? "off" : ""} title={loops(n) ? t("rm.loop") : undefined}>
@@ -169,12 +173,12 @@ function AfterList({ id, all, after, setAfter }: { id?: NodeId; all: Node[]; aft
 }
 
 /**
- * Only what a goal comes after, picked straight from its panel. A saving goal has nothing else to change here (its name,
- * amount and date live in Money), so this is where its arrows are set.
+ * What a goal comes after ("before") or what comes after it ("next"), picked straight from its panel. A saving goal has
+ * nothing else to change here (its name, amount and date live in Money), so this is where its arrows are set.
  */
-export function BeforePick({ node, all, onClose, onSave }: { node: Node; all: Node[]; onClose: () => void; onSave: (after: NodeId[]) => Promise<boolean> }) {
+export function LinkPick({ node, all, mode, onClose, onSave }: { node: Node; all: Node[]; mode: "before" | "next"; onClose: () => void; onSave: (ids: NodeId[]) => Promise<boolean> }) {
   const { t } = useI18n();
-  const [after, setAfter] = useState<NodeId[]>(node.after);
+  const [ids, setIds] = useState<NodeId[]>(mode === "before" ? node.after : all.filter((n) => n.after.includes(node.id)).map((n) => n.id));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   useEffect(() => {
@@ -184,18 +188,18 @@ export function BeforePick({ node, all, onClose, onSave }: { node: Node; all: No
   }, [onClose]);
   const save = async () => {
     setBusy(true); setErr("");
-    const ok = await onSave(after);
+    const ok = await onSave(ids);
     setBusy(false);
     if (ok) onClose(); else setErr(t("rm.fail"));
   };
   return createPortal(
     <div className="qa-dim" onMouseDown={(ev) => { if (ev.target === ev.currentTarget) onClose(); }}>
-      <form className="qa-sheet rm-form" role="dialog" aria-modal="true" aria-labelledby="rm-before-title" onSubmit={(ev) => { ev.preventDefault(); void save(); }}>
+      <form className="qa-sheet rm-form" role="dialog" aria-modal="true" aria-labelledby="rm-link-title" onSubmit={(ev) => { ev.preventDefault(); void save(); }}>
         <header className="qa-head">
-          <h2 id="rm-before-title">{t("rm.beforeFor", { t: node.title })}</h2>
+          <h2 id="rm-link-title">{t(mode === "before" ? "rm.beforeFor" : "rm.nextFor", { t: node.title })}</h2>
           <button type="button" className="qa-x" onClick={onClose} aria-label={t("common.close")}><Icon name="close" /></button>
         </header>
-        <div className="rm-f"><AfterList id={node.id} all={all} after={after} setAfter={setAfter} /></div>
+        <div className="rm-f"><AfterList id={node.id} all={all} after={ids} setAfter={setIds} mode={mode} /></div>
         {err && <p className="qa-err" role="alert">{err}</p>}
         <div className="rm-f-acts">
           <Button type="button" onClick={onClose}>{t("rm.cancel")}</Button>
