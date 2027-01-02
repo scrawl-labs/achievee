@@ -4,7 +4,7 @@ import type { Locale } from "./i18n";
 const en = {
   "nav.roadmap": "Roadmap",
   "rm.s.10y": "10 years", "rm.s.5y": "5 years", "rm.s.year": "This year", "rm.s.quarter": "This quarter",
-  "rm.until": "Through {y}", "rm.add": "Add", "rm.now": "Now", "rm.week": "This week",
+  "rm.until": "Through {y}", "rm.add": "Add", "rm.now": "Now", "rm.week": "This week", "rm.later": "Next: {title}, {when}",
   "rm.a.work": "Work", "rm.a.health": "Health", "rm.a.money": "Money", "rm.a.people": "People", "rm.a.me": "Me",
   "rm.before": "Comes first", "rm.next": "Leads to", "rm.doing": "This week, toward it", "rm.none": "Nothing yet",
   "rm.noWeek": "Pick this goal when you write this week's goals and they show up here.",
@@ -27,7 +27,7 @@ type K = keyof typeof en;
 const ko: Record<K, string> = {
   "nav.roadmap": "로드맵",
   "rm.s.10y": "10년", "rm.s.5y": "5년", "rm.s.year": "올해", "rm.s.quarter": "이번 분기",
-  "rm.until": "{y}년까지", "rm.add": "적기", "rm.now": "지금", "rm.week": "이번 주",
+  "rm.until": "{y}년까지", "rm.add": "적기", "rm.now": "지금", "rm.week": "이번 주", "rm.later": "다음은 {when} ‘{title}’",
   "rm.a.work": "일", "rm.a.health": "건강", "rm.a.money": "돈", "rm.a.people": "사람", "rm.a.me": "나",
   "rm.before": "먼저 이뤄야 할 것", "rm.next": "다음으로 이어지는 것", "rm.doing": "이번 주에 하는 일", "rm.none": "없어요",
   "rm.noWeek": "이번 주 할 일을 적을 때 이 목표를 고르면 여기에 보여요.",
@@ -49,7 +49,7 @@ const ko: Record<K, string> = {
 const ja: Record<K, string> = {
   "nav.roadmap": "ロードマップ",
   "rm.s.10y": "10年", "rm.s.5y": "5年", "rm.s.year": "今年", "rm.s.quarter": "今四半期",
-  "rm.until": "{y}年まで", "rm.add": "書く", "rm.now": "今", "rm.week": "今週",
+  "rm.until": "{y}年まで", "rm.add": "書く", "rm.now": "今", "rm.week": "今週", "rm.later": "次は{when}の「{title}」",
   "rm.a.work": "仕事", "rm.a.health": "健康", "rm.a.money": "お金", "rm.a.people": "人", "rm.a.me": "自分",
   "rm.before": "先に叶えること", "rm.next": "次につながること", "rm.doing": "今週やること", "rm.none": "まだありません",
   "rm.noWeek": "今週の目標を書くときにこの目標を選ぶと、ここに表示されます。",
@@ -71,7 +71,7 @@ const ja: Record<K, string> = {
 const es: Record<K, string> = {
   "nav.roadmap": "Hoja de ruta",
   "rm.s.10y": "10 años", "rm.s.5y": "5 años", "rm.s.year": "Este año", "rm.s.quarter": "Este trimestre",
-  "rm.until": "Hasta {y}", "rm.add": "Añadir", "rm.now": "Ahora", "rm.week": "Esta semana",
+  "rm.until": "Hasta {y}", "rm.add": "Añadir", "rm.now": "Ahora", "rm.week": "Esta semana", "rm.later": "Lo próximo: {title}, {when}",
   "rm.a.work": "Trabajo", "rm.a.health": "Salud", "rm.a.money": "Dinero", "rm.a.people": "Personas", "rm.a.me": "Yo",
   "rm.before": "Va antes", "rm.next": "Lleva a", "rm.doing": "Esta semana, hacia ella", "rm.none": "Nada aún",
   "rm.noWeek": "Elige esta meta al escribir los objetivos de la semana y aparecerán aquí.",
@@ -93,7 +93,7 @@ const es: Record<K, string> = {
 const zh: Record<K, string> = {
   "nav.roadmap": "路線圖",
   "rm.s.10y": "10 年", "rm.s.5y": "5 年", "rm.s.year": "今年", "rm.s.quarter": "本季",
-  "rm.until": "到 {y} 年", "rm.add": "寫下", "rm.now": "現在", "rm.week": "本週",
+  "rm.until": "到 {y} 年", "rm.add": "寫下", "rm.now": "現在", "rm.week": "本週", "rm.later": "下一個：{when}「{title}」",
   "rm.a.work": "工作", "rm.a.health": "健康", "rm.a.money": "金錢", "rm.a.people": "人", "rm.a.me": "自己",
   "rm.before": "要先達成的", "rm.next": "接下來的", "rm.doing": "本週在做的事", "rm.none": "還沒有",
   "rm.noWeek": "寫本週目標時選這個目標，就會出現在這裡。",

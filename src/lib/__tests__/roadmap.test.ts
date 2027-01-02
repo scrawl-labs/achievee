@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chainOf, makesLoop, nodeOf, onChain, pack, parseRoad, windowOf, yearT, type Node } from "@/lib/roadmap";
+import { chainOf, makesLoop, nodeOf, onChain, pack, parseRoad, spanShowing, windowOf, yearT, type Node } from "@/lib/roadmap";
 
 const base = { title: "영어로 회의", area: "work", start: "2027-07-01", end: "2027-11-30", prec: "month" };
 
@@ -127,4 +127,12 @@ describe("visible", () => {
     expect(v.shown.map((x) => x.id)).toEqual([1, 3]);
     expect(v.links).toEqual([[1, 3]]);
   });
+});
+
+describe("spanShowing", () => {
+  // a goal for June to December 2027, seen in January 2027
+  const nodes = [n(1, yearT("2027-06-01"), yearT("2027-12-31"), [], "me"), n(2, 2031, 2033)];
+  it("stays when the view already shows the goal", () => expect(spanShowing(nodes, 1, "year", "2027-01-02")).toBe("year"));
+  it("widens the quarter to the year for a goal later this year", () => expect(spanShowing(nodes, 1, "quarter", "2027-01-02")).toBe("year"));
+  it("widens to five years for a goal a few years off", () => expect(spanShowing(nodes, 2, "quarter", "2027-01-02")).toBe("5y"));
 });

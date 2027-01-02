@@ -7,7 +7,7 @@ import { goalsUrl } from "@/lib/goalsUi";
 import { todayStr } from "@/lib/clientTime";
 import { mondayOf } from "@/lib/dates";
 import {
-  AREAS, SPANS, chainOf, nodeOf, onChain, pack, visible, windowOf, yearT,
+  AREAS, SPANS, chainOf, nodeOf, onChain, pack, spanShowing, visible, windowOf, yearT,
   type Area, type Node, type NodeId, type RoadItem, type Span,
 } from "@/lib/roadmap";
 import { useI18n } from "./I18n";
@@ -64,6 +64,9 @@ export default function RoadmapView({ onOpen }: { onOpen: (t: Tab) => void }) {
     if ((SPANS as readonly string[]).includes(v ?? "")) setSpan(v as Span);
   }, []);
   const pick = (s: Span) => { setSpan(s); localStorage.setItem(SPAN_KEY, s); };
+  // a goal just saved or picked from a list may fall outside this view: open it in one that shows it
+  const [reveal, setReveal] = useState<NodeId | null>(null);
+  const show = (id: NodeId) => { setSel(id); setReveal(id); };
 
   useLayoutEffect(() => {
     const el = box.current;
@@ -78,6 +81,23 @@ export default function RoadmapView({ onOpen }: { onOpen: (t: Tab) => void }) {
   const all = useMemo(() => [...items.map(nodeOf), ...(api.data?.savings ?? []).map(savingNode)], [items, api.data]);
   const win = useMemo(() => windowOf(span, today), [span, today]);
   const { shown, links } = useMemo(() => visible(all, win, today), [all, win, today]);
+  useEffect(() => {
+    if (reveal === null || !all.some((n) => n.id === reveal)) return;
+    const s = spanShowing(all, reveal, span, today);
+    if (s !== span) pick(s);
+    setReveal(null);
+  }, [reveal, all, span, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const when = useWhen();
+  // an area with nothing in this view says what comes next in it, so a goal further off doesn't look lost
+  const next = useMemo(() => {
+    const m = new Map<Area, Node>();
+    for (const a of AREAS) {
+      if (shown.some((n) => n.area === a)) continue;
+      const later = all.filter((n) => n.area === a && !n.done && n.start >= win.to).sort((p, q) => p.start - q.start)[0];
+      if (later) m.set(a, later);
+    }
+    return m;
+  }, [all, shown, win]);
 
   const W = Math.max(MIN_W[span], boxW - LANE_W);
   const yr = (W - 16) / (win.to - win.from);
@@ -163,6 +183,13 @@ export default function RoadmapView({ onOpen }: { onOpen: (t: Tab) => void }) {
             {AREAS.map((a) => <line key={a} className="rm-lane" x1={0} x2={W} y1={(laneY.get(a) ?? 0) + (rows.get(a) ?? 1) * ROW_H + 2 * PAD} y2={(laneY.get(a) ?? 0) + (rows.get(a) ?? 1) * ROW_H + 2 * PAD} />)}
             {nowX >= 0 && nowX < W && <g className="rm-now"><line x1={nowX} x2={nowX} y1={TOP - 30} y2={H} /><text x={nowX + 6} y={TOP - 32}>{t("rm.now")}</text></g>}
 
+            {[...next].map(([a, n]) => (
+              <text key={`next-${a}`} className="rm-next" x={nowX >= 0 && nowX < 160 ? nowX + 10 : 12} y={(laneY.get(a) ?? 0) + PAD + ROW_H / 2 + FS * 0.34} role="button" tabIndex={0}
+                onClick={() => show(n.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(n.id); } }}>
+                {t("rm.later", { title: n.title, when: when(n, items, api.data?.savings ?? [], true) })} →
+              </text>
+            ))}
+
             {arrows.map(({ a, b, hot }) => (
               <path key={`${a.id}>${b.id}`} d={arrowPath(a, b)} className={hot ? "rm-link hot" : "rm-link"} markerEnd={`url(#${hot ? "rm-ahp" : "rm-ah"})`} />
             ))}
@@ -207,12 +234,12 @@ export default function RoadmapView({ onOpen }: { onOpen: (t: Tab) => void }) {
       </div>
 
       {selected && <Detail node={selected} all={all} items={items} savings={api.data?.savings ?? []} week={(week.data ?? []).filter((g) => g.road === selected.id)}
-        onClose={() => setSel(null)} onEdit={() => setForm({ id: selected.id })} onOpen={onOpen} onPick={setSel}
+        onClose={() => setSel(null)} onEdit={() => setForm({ id: selected.id })} onOpen={onOpen} onPick={show}
         onDone={async (done) => { await fetch("/api/roadmap", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: selected.id, done }) }); await api.reload(); }} />}
 
       {form && <RoadmapForm id={form.id} items={items} savings={api.data?.savings ?? []} all={all}
         onClose={() => setForm(null)}
-        onSaved={async (id) => { setForm(null); await api.reload(); if (id) setSel(id); }}
+        onSaved={async (id) => { setForm(null); await api.reload(); if (id) show(id); }}
         onDeleted={async () => { setForm(null); setSel(null); await api.reload(); }} />}
     </div>
   );
