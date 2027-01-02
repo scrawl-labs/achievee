@@ -3085,3 +3085,27 @@ span.pl-done { cursor: default; opacity: .5; }
 .rm-bar-base { fill: var(--bg); }
 /* phones zoom into any input under 16px on focus, so text fields keep 16px there */
 @media (max-width: 640px) { .ac-field { font-size: 16px; } }
+
+/* ---- the week on a phone: all seven days in the width, like a paper diary's week page.
+   Events keep only their title, all-day events stay thin bars, and each day's to-dos fold into one "done/all" count
+   that opens the day (where they can be ticked, added and dragged onto the grid). Wider screens keep the full week. */
+.tk-count { display: none; }
+@media (max-width: 600px) {
+  .tlw.multi { min-width: 0; }
+  .tlw.multi .gut { width: 34px; }
+  .tlw.multi .hour span { left: -34px; width: 28px; font-size: 10px; font-weight: 500; color: var(--fg-3); }
+  .tlw.multi .nowtime { display: none; }
+  .tlw.multi .tl-head small { font-size: 11px; }
+  .tlw.multi .tl-head b { font-size: 15px; min-width: 28px; height: 28px; line-height: 28px; }
+  .tlw.multi .tl-allday .cols > div { padding: 2px 1px; gap: 2px; }
+  .tlw.multi .tl-allday .tkc, .tlw.multi .tl-allday .tk-more, .tlw.multi .tl-allday .tk-add { display: none; }
+  .tlw.multi .chipday { font-size: 11px; padding: 2px 4px; border-radius: 4px; }
+  .tlw.multi .tk-count { display: flex; align-items: center; justify-content: center; gap: 3px; height: 22px; border-radius: 5px; background: var(--surface-2); font-size: 11px; font-weight: 600; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+  .tlw.multi .tk-count .check { width: 9px; height: 9px; border-radius: 99px; border: 1.5px solid currentColor; }
+  .tlw.multi .tk-count.all { color: var(--accent); }
+  .tlw.multi .tk-count.all .check { background: currentColor; }
+  .tlw.multi .ev { padding: 2px 3px; border-radius: 5px; border-left-width: 2px; }
+  .tlw.multi .ev span { display: none; }
+  .tlw.multi .ev b { font-size: 11px; line-height: 1.25; -webkit-line-clamp: 4; word-break: keep-all; overflow-wrap: anywhere; }
+}
+

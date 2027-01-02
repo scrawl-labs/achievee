@@ -27,13 +27,15 @@ export type AllDayEdit = {
  * With `onAdd` each day gets a "+" that opens a small box for a new own to-do; with `drag` the tasks can be dragged onto the grid;
  * with `edit` own all-day events open the event composer.
  */
-export default function AllDayRow({ days, byDay, tasks, cols, badge, onToggle, onAdd, drag, fmtDay, chips = false, edit }: {
+export default function AllDayRow({ days, byDay, tasks, cols, badge, onToggle, onAdd, drag, fmtDay, chips = false, edit, onPickDay }: {
   days: string[]; byDay: Record<string, DayEvent[]>; tasks: Record<string, TaskEntry[]>; cols: React.CSSProperties;
   badge: boolean; onToggle?: (id: number, done: boolean) => void;
   onAdd?: (date: string, text: string) => Promise<boolean>; drag?: TaskDrag; fmtDay?: (date: string) => string;
   /** One day only: every to-do as a chip in one sideways-scrolling row (no "+N more"). */
   chips?: boolean;
   edit?: AllDayEdit;
+  /** Several days: each day also gets a small "done/all" count that opens that day (the phone week shows it instead of the chips). */
+  onPickDay?: (date: string) => void;
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -93,6 +95,15 @@ export default function AllDayRow({ days, byDay, tasks, cols, badge, onToggle, o
                   </span>
                 );
               })}
+              {!wide && !chips && onPickDay && ts.length > 0 && (() => {
+                const done = ts.filter((tk) => tk.done).length;
+                return (
+                  <button type="button" className={`tk-count${done === ts.length ? " all" : ""}`} onClick={() => onPickDay(d)}
+                    aria-label={`${fmt(d)} · ${t("task.count", { done, total: ts.length })}`}>
+                    <span className="check" aria-hidden="true" />{`${done}/${ts.length}`}
+                  </button>
+                );
+              })()}
               {shown.map((tk) => <TaskChip key={tk.key} task={tk} badge={badge} onToggle={onToggle} drag={drag} />)}
               {hidden > 0 && <button type="button" className="more tk-more" aria-expanded={false} onClick={() => setOpen(true)}>{t("g.more", { n: hidden })}</button>}
               {open && ts.length > TASK_CAP && <button type="button" className="more tk-more" aria-expanded onClick={() => setOpen(false)}>{t("task.less")}</button>}

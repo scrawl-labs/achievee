@@ -246,7 +246,7 @@ export default function TimeGrid({ days, events, error, onPickDay, header, aside
         )}
         {taskRow === "none"
           ? days.some((d) => byDay[d].some((e) => e.allDay)) && <AllDayRow days={days} byDay={byDay} tasks={NO_TASKS} cols={cols} badge={badge} fmtDay={fmt.monthDay} edit={ownEdit} />
-          : (anyAllDay || onAddTask) && <AllDayRow days={days} byDay={byDay} tasks={tasks} cols={cols} badge={badge} onToggle={onToggleTask} onAdd={onAddTask} fmtDay={fmt.monthDay} drag={onCreate ? taskDragApi : undefined} chips={taskRow === "chips"} edit={ownEdit} />}
+          : (anyAllDay || onAddTask) && <AllDayRow days={days} byDay={byDay} tasks={tasks} cols={cols} badge={badge} onToggle={onToggleTask} onAdd={onAddTask} fmtDay={fmt.monthDay} drag={onCreate ? taskDragApi : undefined} chips={taskRow === "chips"} edit={ownEdit} onPickDay={multi ? onPickDay : undefined} />}
         {error && <p className="error" style={{ padding: 16 }}>{t("common.loadFail")}</p>}
         <div className="tl" ref={scroller}>
           <div className="tl-in" style={{ height: 24 * H }}>
