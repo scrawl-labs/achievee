@@ -18,23 +18,23 @@ export const MALLOW_VIEWS: Record<MallowView, ViewMeta> = {
 /** Places in the second look (now all of them), each with its own face, head and jar positions. */
 const PLACE_VIEWS: Partial<Record<MallowPlace, Record<MallowView, ViewMeta>>> = {
   subway: {
-    wide: { w: 1920, h: 1080, face: [415, 317, 775, 570], head: [727, 344], jar: [492, 645] },
+    wide: { w: 1920, h: 1080, face: [818, 204, 1119, 418], head: [1073, 231], jar: [899, 469] },
     tall: { w: 1080, h: 1920, face: [282, 379, 643, 628], head: [591, 402], jar: [380, 702] },
   },
   meadow: {
-    wide: { w: 1920, h: 1080, face: [415, 317, 775, 570], head: [727, 344], jar: [492, 645] },
+    wide: { w: 1920, h: 1080, face: [818, 204, 1119, 418], head: [1073, 231], jar: [899, 469] },
     tall: { w: 1080, h: 1920, face: [282, 379, 643, 628], head: [591, 402], jar: [380, 702] },
   },
   forest: {
-    wide: { w: 1920, h: 1080, face: [409, 320, 767, 571], head: [717, 342], jar: [495, 652] },
+    wide: { w: 1920, h: 1080, face: [815, 207, 1113, 419], head: [1065, 230], jar: [902, 475] },
     tall: { w: 1080, h: 1920, face: [278, 382, 635, 629], head: [581, 400], jar: [384, 708] },
   },
   rain: {
-    wide: { w: 1920, h: 1080, face: [415, 317, 775, 570], head: [727, 344], jar: [492, 645] },
+    wide: { w: 1920, h: 1080, face: [818, 204, 1119, 418], head: [1073, 231], jar: [899, 469] },
     tall: { w: 1080, h: 1920, face: [282, 379, 643, 628], head: [591, 402], jar: [380, 702] },
   },
   beach: {
-    wide: { w: 1920, h: 1080, face: [415, 317, 775, 570], head: [727, 344], jar: [492, 645] },
+    wide: { w: 1920, h: 1080, face: [818, 204, 1119, 418], head: [1073, 231], jar: [899, 469] },
     tall: { w: 1080, h: 1920, face: [282, 379, 643, 628], head: [591, 402], jar: [380, 702] },
   },
 };
