@@ -3109,3 +3109,18 @@ span.pl-done { cursor: default; opacity: .5; }
   .tlw.multi .ev b { font-size: 11px; line-height: 1.25; -webkit-line-clamp: 4; word-break: keep-all; overflow-wrap: anywhere; }
 }
 
+/* ---- the month on a phone: the whole month on one screen. Each event is one line that ends in "…" (it was cut
+   through the middle of a letter), the rows are only as tall as what's in them, and the day's to-do count sits on
+   the date line instead of taking a line of its own. */
+@media (max-width: 600px) {
+  .mcell { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; row-gap: 2px; min-height: 92px; padding: 2px; }
+  .mcell > * { grid-column: 1 / -1; }
+  .mcell .dnum { grid-column: 1; grid-row: 1; margin: 0 0 1px 2px; font-size: 12px; }
+  .mcell .mtasks { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; margin: 0; padding: 0 1px; font-size: 10px; gap: 2px; }
+  .mcell .mtasks .check { width: 8px; height: 8px; }
+  .mev { font-size: 10.5px; line-height: 16px; padding: 0 3px; border-left-width: 2px; border-radius: 3px; }
+  .mev:not(.span) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mev.span { margin-left: -2px; margin-right: -2px; }
+  .mcell .more { font-size: 10px; line-height: 14px; padding: 0 3px; color: var(--fg-3); }
+}
+
